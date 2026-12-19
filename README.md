@@ -27,8 +27,8 @@ place 파일(`.rbxl`)은 저장소에 올리지 않는다.
 1. https://desktop.github.com 에서 GitHub Desktop을 설치하고 GitHub 계정으로 로그인한다.
 2. `File > Clone repository`에서 `fortyplan/treasure-picnic`을 고른다.
    저장 위치는 예를 들어 `C:\Users\<내 이름>\Documents\GitHub\treasure-picnic`.
-3. 새 작업을 받을 때는 위쪽 `Current branch`에서 확인할 브랜치를 고르고 `Fetch origin` → `Pull`을 누른다.
-   (리뷰 중인 작업은 PR의 브랜치, 합쳐진 작업은 `main`)
+3. 위쪽 `Current branch`가 `main`인지 확인한다. 새 코드를 받을 때는 `Fetch origin` → `Pull origin`을 누른다.
+   (아직 합치지 않은 PR을 미리 보고 싶을 때만 `Current branch`에서 그 PR의 브랜치를 고른다)
 
 ### 3. Rojo 설치 (Rokit 사용)
 
