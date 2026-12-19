@@ -135,6 +135,7 @@ require(game.ServerScriptService.Server.Modules.LayoutBuilder).build()
 `rokit install`을 하면 Lune과 StyLua도 같이 설치된다. 저장소 폴더에서:
 
 ```powershell
+mkdir build   # 처음 한 번
 rojo build -o build/sim.rbxlx
 lune run tests/run.luau
 lune run tests/sim/run.luau build/sim.rbxlx

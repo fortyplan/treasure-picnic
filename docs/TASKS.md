@@ -17,6 +17,7 @@
 ## 자동 검증 (Studio 없이 실행)
 
 ```
+mkdir build   # 처음 한 번
 rojo build -o build/sim.rbxlx
 lune run tests/run.luau                         # 순수 로직 단위 테스트 32개
 lune run tests/sim/run.luau build/sim.rbxlx     # 서버 시뮬레이션 49개 점검

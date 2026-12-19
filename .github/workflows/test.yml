@@ -25,7 +25,7 @@ jobs:
         run: stylua --check src tests
 
       - name: Build place
-        run: rojo build -o build/sim.rbxlx
+        run: mkdir -p build && rojo build -o build/sim.rbxlx
 
       - name: Unit tests
         run: lune run tests/run.luau
