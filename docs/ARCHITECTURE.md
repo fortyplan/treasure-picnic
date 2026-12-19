@@ -42,10 +42,13 @@ src/server/
     RoundService.lua     상태 진행 (Waiting → … → Intermission)
     DevService.lua       Studio 전용 명령
   Modules/
-    MapLayout.lua        좌표 기준 (순수 데이터)
-    MapBuilder.lua       공원·대기실 파트 생성
+    MapRegistry.lua      맵 목록 (라운드마다 여기서 무작위로 고름)
+    MapLayout.lua        소풍 공원 좌표·구역·후보 지점 (순수 데이터)
+    BeachLayout.lua      햇살 해변 좌표·구역·후보 지점 (순수 데이터)
+    MapBuilder.lua       공원·대기실 파트 생성, 맵 공용 도우미
+    BeachBuilder.lua     해변 파트 생성
     SpawnPlan.lua        보물 후보 지점·소품 배치 계산 (순수 로직)
-    LayoutBuilder.lua    후보 지점·소품 배치를 ServerStorage에 생성
+    LayoutBuilder.lua    맵마다 후보 지점·소품 배치를 ServerStorage/MapData에 생성
     TreasurePlacement.lua 30개 선정, 구역 상한, 최소 거리, 반짝 쪽지 위치 (순수 로직)
     RoundRules.lua       시작·중단·획득 가능 판단 (순수 로직)
     RoundState.lua       현재 상태 공유

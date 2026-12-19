@@ -5,7 +5,16 @@
 
 local MapLayout = {}
 
+-- 맵 정보 (MapRegistry가 읽는다)
+MapLayout.ID = "PicnicPark"
+MapLayout.NAME_KEY = "Map.PicnicPark"
+MapLayout.ID_PREFIX = "PP" -- 보물 후보 지점 ID 앞머리
+MapLayout.ORIGIN = Vector3.zero -- 맵 중심의 월드 위치
+MapLayout.SEED = 101 -- 소품 배치 난수 씨앗
+MapLayout.LAYOUT_COUNT = 4
+
 MapLayout.PARK_HALF_SIZE = 150 -- 공원은 300 x 300
+MapLayout.HALF_SIZE = MapLayout.PARK_HALF_SIZE
 MapLayout.LOBBY_CENTER = Vector3.new(0, 0, 450) -- 공원 경계에서 약 240스터드 (보물 표시 반경 60보다 훨씬 멀리)
 MapLayout.LOBBY_HALF_SIZE = 70
 MapLayout.START_LINE_Z = 120
@@ -128,6 +137,99 @@ function MapLayout.isBlockedForProp(x: number, z: number): boolean
 		end
 	end
 	return false
+end
+
+-- 소품 배치(Layout)에 쓰는 소품 종류 (여러 번 넣으면 더 자주 나옴)
+MapLayout.PROP_KINDS = { "Tree", "Tree", "Tree", "Bush", "Bush", "Rock", "Rock", "Bench", "Stump" }
+
+-- 소품 종류별 보물 지점 (소품 중심에서의 거리, 개수)
+MapLayout.PROP_POINTS = {
+	Tree = { distance = 2.2, count = 2 }, -- 나무 뿌리 근처
+	Bush = { distance = 3.8, count = 1 }, -- 덤불 옆
+	Rock = { distance = 3.0, count = 1 },
+	Bench = { distance = 0, count = 1 }, -- 벤치 아래
+	Stump = { distance = 1.8, count = 1 },
+}
+
+-- 고정 구조 주변 보물 후보 지점 (SpawnPlan이 부른다)
+--   add(zone, 로컬 위치), onGround(x, z) → 땅 위 로컬 위치, polar(중심, 반지름, 각도)
+function MapLayout.fixedPoints(add, onGround, polar)
+	local Z = MapLayout.ZONES
+
+	-- 연못: 돌 바깥쪽 10곳 + 돌 사이 5곳
+	for i = 1, 10 do
+		add("Pond", polar(Z.Pond, MapLayout.POND_ROCK_RADIUS + 3.5, i * 36))
+	end
+	for i = 1, 5 do
+		add("Pond", polar(Z.Pond, MapLayout.POND_ROCK_RADIUS + 1.5, i * 72 + 18))
+	end
+
+	-- 놀이터
+	local tower = Z.Playground + MapLayout.PLAYGROUND_TOWER
+	add("Playground", onGround(tower.X, tower.Z)) -- 미끄럼틀 탑 아래
+	add("Playground", onGround(tower.X + 3.5, tower.Z - 18)) -- 미끄럼틀 끝 옆
+	add("Playground", onGround(tower.X - 3.5, tower.Z + 9)) -- 계단 옆
+	local swing = Z.Playground + MapLayout.PLAYGROUND_SWING
+	add("Playground", onGround(swing.X - 3, swing.Z - 2.5)) -- 그네 아래
+	add("Playground", onGround(swing.X + 3, swing.Z + 2.5))
+	add("Playground", onGround(swing.X - 7.5, swing.Z)) -- 그네 기둥 옆
+	local gym = Z.Playground + MapLayout.PLAYGROUND_GYM
+	add("Playground", onGround(gym.X, gym.Z)) -- 놀이대 아래
+	add("Playground", onGround(gym.X + 5, gym.Z + 5))
+	local s = MapLayout.PLAYGROUND_SANDBOX_HALF - 2
+	for _, corner in { Vector3.new(-s, 0, -s), Vector3.new(s, 0, -s), Vector3.new(-s, 0, s), Vector3.new(s, 0, s) } do
+		add("Playground", onGround(Z.Playground.X + corner.X, Z.Playground.Z + corner.Z))
+	end
+
+	-- 언덕: 꼭대기, 중턱, 기슭
+	add("Hill", onGround(Z.Hill.X, Z.Hill.Z))
+	for i = 1, 4 do
+		add("Hill", polar(Z.Hill, 10, i * 90 + 45))
+	end
+	for i = 1, 6 do
+		add("Hill", polar(Z.Hill, 18, i * 60))
+	end
+	for i = 1, 4 do
+		add("Hill", polar(Z.Hill, 25, i * 90))
+	end
+
+	-- 소풍존: 돗자리 모서리, 바구니, 벤치 아래·뒤
+	for _, mat in MapLayout.PICNIC_MATS do
+		local c = Z.Picnic + mat
+		add("Picnic", onGround(c.X + 4, c.Z + 4))
+		add("Picnic", onGround(c.X - 4, c.Z - 4))
+	end
+	add("Picnic", onGround(Z.Picnic.X - 9.5, Z.Picnic.Z - 8)) -- 바구니 옆
+	for _, bench in MapLayout.PICNIC_BENCHES do
+		local c = Z.Picnic + bench
+		add("Picnic", onGround(c.X, c.Z)) -- 벤치 아래
+		add("Picnic", onGround(c.X + 2.5, c.Z)) -- 벤치 뒤
+	end
+
+	-- 꽃밭: 화단 양 끝 + 가운데
+	for _, bed in MapLayout.FLOWER_BEDS do
+		local c = Z.Flowers + bed
+		local half = MapLayout.FLOWER_BED_SIZE.X / 2 + 1.2
+		add("Flowers", onGround(c.X - half, c.Z))
+		add("Flowers", onGround(c.X + half, c.Z))
+	end
+	add("Flowers", onGround(Z.Flowers.X, Z.Flowers.Z))
+
+	-- 캠핑존: 텐트 안, 텐트 옆, 통나무 의자 뒤
+	local tent = Z.Camp + MapLayout.CAMP_TENT
+	add("Camp", onGround(tent.X, tent.Z))
+	add("Camp", onGround(tent.X, tent.Z - 5.5))
+	add("Camp", onGround(tent.X + 5.5, tent.Z + 2))
+	local fire = Z.Camp + MapLayout.CAMP_FIRE
+	add("Camp", onGround(fire.X + 6, fire.Z + 2))
+	add("Camp", onGround(fire.X - 6, fire.Z + 2))
+	add("Camp", onGround(fire.X, fire.Z + 5))
+
+	-- 가로등 기둥 아래
+	for _, lamp in MapLayout.lampSpots() do
+		local p = onGround(lamp.X + 1.5, lamp.Z + 1.5)
+		add(MapLayout.nearestZone(p), p)
+	end
 end
 
 return MapLayout

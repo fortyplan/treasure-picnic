@@ -14,7 +14,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 
 local Modules = script.Parent.Parent.Modules
-local MapLayout = require(Modules.MapLayout)
 local RoundState = require(Modules.RoundState)
 
 local Services = script.Parent
@@ -170,8 +169,9 @@ local function pickWanderGoal(brain, from: Vector3): Vector3
 	local spots = TreasureService.getCandidatePositions()
 	local jitter = 6 + 20 * BOT.WANDER_RANDOMNESS
 	if #spots == 0 or math.random() < BOT.WANDER_RANDOMNESS * 0.3 then
-		local zone = MapLayout.ZONES[MapLayout.ZONE_ORDER[math.random(1, #MapLayout.ZONE_ORDER)]]
-		return zone + Vector3.new(math.random(-15, 15), 0, math.random(-15, 15))
+		local def = MapService.getMapDef()
+		local zone = def.ZONES[def.ZONE_ORDER[math.random(1, #def.ZONE_ORDER)]]
+		return def.ORIGIN + zone + Vector3.new(math.random(-15, 15), 0, math.random(-15, 15))
 	end
 	-- 가까운 곳을 더 자주 고르도록 3개 뽑아 가장 가까운 것
 	local best, bestDist = nil, math.huge
@@ -183,9 +183,13 @@ local function pickWanderGoal(brain, from: Vector3): Vector3
 		end
 	end
 	best = best or spots[math.random(1, #spots)]
-	local x = math.clamp(best.X + (math.random() - 0.5) * jitter, -140, 140)
-	local z = math.clamp(best.Z + (math.random() - 0.5) * jitter, -140, 140)
-	return Vector3.new(x, MapLayout.groundHeight(x, z), z)
+	-- 맵 안쪽으로 제한 (맵 중심 기준 로컬 좌표로 계산)
+	local def = MapService.getMapDef()
+	local o = def.ORIGIN
+	local edge = def.HALF_SIZE - 10
+	local lx = math.clamp(best.X - o.X + (math.random() - 0.5) * jitter, -edge, edge)
+	local lz = math.clamp(best.Z - o.Z + (math.random() - 0.5) * jitter, -edge, edge)
+	return o + Vector3.new(lx, def.groundHeight(lx, lz), lz)
 end
 
 local function followPath(brain, humanoid: Humanoid, root: BasePart)

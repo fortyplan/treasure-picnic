@@ -3,9 +3,13 @@ local MapLayout = T.load("src/server/Modules/MapLayout")
 local TreasurePlacement = T.load("src/server/Modules/TreasurePlacement")
 local GameConfig = T.load("src/shared/GameConfig")
 
-local function candidatesFor(layoutIndex)
-	local list = table.clone(SpawnPlan.fixedPoints())
-	for _, p in SpawnPlan.layout(layoutIndex).points do
+local BeachLayout = T.load("src/server/Modules/BeachLayout")
+local MAPS = { MapLayout, BeachLayout }
+
+local function candidatesFor(layoutIndex, def)
+	def = def or MapLayout
+	local list = table.clone(SpawnPlan.fixedPoints(def))
+	for _, p in SpawnPlan.layout(def, layoutIndex).points do
 		table.insert(list, p)
 	end
 	return list
@@ -20,38 +24,66 @@ local function options(avoid)
 	}
 end
 
-T.describe("SpawnPlan", function()
-	T.it("배치마다 후보 지점 약 100개, ID 중복 없음", function()
-		for i = 1, SpawnPlan.LAYOUT_COUNT do
-			local list = candidatesFor(i)
-			T.ok(#list >= 90 and #list <= 130, ("배치 %d 후보 %d개"):format(i, #list))
-			local seen = {}
-			for _, c in list do
-				T.ok(not seen[c.id], "중복 ID " .. c.id)
-				seen[c.id] = true
+for _, def in MAPS do
+	T.describe("SpawnPlan " .. def.ID, function()
+		T.it("배치마다 후보 지점 약 100개, ID 중복 없음", function()
+			for i = 1, def.LAYOUT_COUNT do
+				local list = candidatesFor(i, def)
+				T.ok(#list >= 90 and #list <= 130, ("배치 %d 후보 %d개"):format(i, #list))
+				local seen = {}
+				for _, c in list do
+					T.ok(not seen[c.id], "중복 ID " .. c.id)
+					seen[c.id] = true
+				end
 			end
-		end
-	end)
-	T.it("모든 구역(6)에 후보가 있다", function()
-		local zones = {}
-		for _, c in candidatesFor(1) do
-			zones[c.zone] = true
-		end
-		for _, z in MapLayout.ZONE_ORDER do
-			T.ok(zones[z], "구역 없음: " .. z)
-		end
-	end)
-	T.it("후보는 공원 안, 땅 위 (높이 0~11)", function()
-		for i = 1, SpawnPlan.LAYOUT_COUNT do
-			for _, c in candidatesFor(i) do
-				local p = c.position
-				T.ok(math.abs(p.X) < 145 and math.abs(p.Z) < 145, c.id .. " 공원 밖")
-				T.ok(p.Y > 0 and p.Y < 11, c.id .. " 높이 " .. p.Y)
-				T.ok(not (p.Z > 110 and math.abs(p.X) < 30), c.id .. " 출발선 근처")
+		end)
+		T.it("모든 구역(6)에 후보가 있다", function()
+			for i = 1, def.LAYOUT_COUNT do
+				local zones = {}
+				for _, c in candidatesFor(i, def) do
+					zones[c.zone] = true
+				end
+				for _, z in def.ZONE_ORDER do
+					T.ok(zones[z], "구역 없음: " .. z)
+				end
 			end
-		end
+		end)
+		T.it("후보는 맵 안, 땅 위 (높이 0~11), 출발선에서 떨어짐", function()
+			local o = def.ORIGIN
+			local edge = def.HALF_SIZE - 5
+			for i = 1, def.LAYOUT_COUNT do
+				for _, c in candidatesFor(i, def) do
+					local p = c.position - o
+					T.ok(math.abs(p.X) < edge and math.abs(p.Z) < edge, c.id .. " 맵 밖")
+					T.ok(p.Y > 0 and p.Y < 11, c.id .. " 높이 " .. p.Y)
+					T.ok(not (p.Z > def.START_LINE_Z - 10 and math.abs(p.X) < 30), c.id .. " 출발선 근처")
+				end
+			end
+		end)
+		T.it("같은 번호는 항상 같은 배치, 번호가 다르면 다른 배치", function()
+			local a, b = SpawnPlan.layout(def, 2), SpawnPlan.layout(def, 2)
+			T.eq(a.props[1].position, b.props[1].position)
+			T.ok(
+				SpawnPlan.layout(def, 1).props[1].position ~= SpawnPlan.layout(def, 3).props[1].position,
+				"배치 1과 3이 같음"
+			)
+		end)
+		T.it("소품끼리, 소품과 후보 지점이 겹치지 않는다", function()
+			for i = 1, def.LAYOUT_COUNT do
+				local plan = SpawnPlan.layout(def, i)
+				for a = 1, #plan.props do
+					for b = a + 1, #plan.props do
+						local d = (plan.props[a].position - plan.props[b].position) * Vector3.new(1, 0, 1)
+						T.ok(d.Magnitude > 6, ("배치 %d 소품 %d·%d 겹침"):format(i, a, b))
+					end
+				end
+			end
+		end)
 	end)
-	T.it("배치 지점은 고정 구조 안쪽(연못 물 위)에 없다", function()
+end
+
+T.describe("SpawnPlan 맵 구조", function()
+	T.it("배치 지점은 공원 연못 물 위에 없다", function()
 		for i = 1, SpawnPlan.LAYOUT_COUNT do
 			for _, c in SpawnPlan.layout(i).points do
 				local d = (Vector3.new(c.position.X, 0, c.position.Z) - MapLayout.ZONES.Pond).Magnitude
@@ -59,10 +91,32 @@ T.describe("SpawnPlan", function()
 			end
 		end
 	end)
-	T.it("같은 번호는 항상 같은 배치, 번호가 다르면 다른 배치", function()
-		local a, b = SpawnPlan.layout(2), SpawnPlan.layout(2)
-		T.eq(a.props[1].position, b.props[1].position)
-		T.ok(SpawnPlan.layout(1).props[1].position ~= SpawnPlan.layout(3).props[1].position, "배치 1과 3이 같음")
+	T.it("해변 후보는 갯바위 물웅덩이·오두막·부두 데크 안에 없다", function()
+		local Z = BeachLayout.ZONES
+		for i = 1, BeachLayout.LAYOUT_COUNT do
+			for _, c in candidatesFor(i, BeachLayout) do
+				local p = c.position - BeachLayout.ORIGIN
+				local flat = Vector3.new(p.X, 0, p.Z)
+				T.ok((flat - Z.RockPool).Magnitude > BeachLayout.POOL_DIAMETER / 2, c.id .. " 물웅덩이 안")
+				for _, hut in BeachLayout.HUTS do
+					local h = Z.Huts + hut
+					local inside = math.abs(p.X - h.X) < 2.6 and math.abs(p.Z - h.Z) < 3.1
+					T.ok(not inside, c.id .. " 오두막 안")
+				end
+				local deck = BeachLayout.PIER_DECK_SIZE
+				local underDeck = math.abs(p.X - Z.Pier.X) < deck.X / 2 and math.abs(p.Z - Z.Pier.Z) < deck.Z / 2
+				T.ok(not underDeck, c.id .. " 부두 데크 밑")
+			end
+		end
+	end)
+	T.it("맵 ID 접두어가 서로 달라 후보 ID가 겹치지 않는다", function()
+		local seen = {}
+		for _, def in MAPS do
+			for _, c in candidatesFor(1, def) do
+				T.ok(not seen[c.id], "맵 간 중복 ID " .. c.id)
+				seen[c.id] = true
+			end
+		end
 	end)
 end)
 
@@ -72,7 +126,8 @@ T.describe("TreasurePlacement", function()
 		local minSeen = math.huge
 		for round = 1, 1000 do
 			local layout = (round % SpawnPlan.LAYOUT_COUNT) + 1
-			local result = TreasurePlacement.select(candidatesFor(layout), options(nil), rng)
+			local def = MAPS[(round % #MAPS) + 1]
+			local result = TreasurePlacement.select(candidatesFor(layout, def), options(nil), rng)
 			T.eq(#result, 30, "개수")
 			local byType, perZone, ids = {}, {}, {}
 			for _, a in result do

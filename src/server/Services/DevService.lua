@@ -1,4 +1,4 @@
--- DevService: Studio 테스트 전용 명령 (시간대 전환, 순간이동, 단계 건너뛰기)
+-- DevService: Studio 테스트 전용 명령 (시간대 전환, 다음 판 맵 지정, 순간이동, 단계 건너뛰기)
 --
 -- RunService:IsStudio()가 true일 때만 켜진다. 게시된 실제 게임에서는 아무 일도 하지 않는다.
 -- 클라이언트 DevPanelController의 버튼이 DevCommand RemoteEvent로 요청을 보낸다.
@@ -36,6 +36,10 @@ local function onDevCommand(player: Player, action: unknown, value: unknown)
 	if action == "SetTimeOfDay" then
 		if table.find(GameConfig.TIME_OF_DAY, value) then
 			MapService.setTimeOfDay(value)
+		end
+	elseif action == "NextMap" then
+		if table.find(MapService.getMapIds(), value) then
+			MapService.forceNextMap(value)
 		end
 	elseif action == "Teleport" then
 		teleport(player, value)

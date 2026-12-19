@@ -19,6 +19,11 @@ local Strings: { [string]: { [string]: string } } = {
 	["TimeOfDay.Sunset"] = { ko = "노을", en = "Sunset" },
 	["TimeOfDay.Night"] = { ko = "밤", en = "Night" },
 
+	-- 맵 이름 (기획서 v1.4: 매 판 무작위)
+	["Map.PicnicPark"] = { ko = "소풍 공원", en = "Picnic Park" },
+	["Map.SunnyBeach"] = { ko = "햇살 해변", en = "Sunny Beach" },
+	["Map.Announce"] = { ko = "이번 맵은 {map}! 곧 출발해요!", en = "{map}! Get ready!" },
+
 	-- 보물 이름 (4.1절)
 	["Treasure.Normal"] = { ko = "일반 쪽지", en = "Paper Note" },
 	["Treasure.Golden"] = { ko = "황금 쪽지", en = "Golden Note" },
@@ -108,6 +113,8 @@ local Strings: { [string]: { [string]: string } } = {
 	["Dev.TeleportLobby"] = { ko = "이동: 대기실", en = "Go: Lobby" },
 	["Dev.TeleportStartLine"] = { ko = "이동: 출발선", en = "Go: Start line" },
 	["Dev.TeleportSafeSpawn"] = { ko = "이동: 안전 지점", en = "Go: Safe spawn" },
+	["Dev.Map"] = { ko = "맵: {value}", en = "Map: {value}" },
+	["Dev.NextMap"] = { ko = "다음 판: {map}", en = "Next: {map}" },
 }
 
 return Strings

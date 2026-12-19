@@ -75,6 +75,16 @@ local RoundService = H.require(Services.RoundService)
 local TreasureService = H.require(Services.TreasureService)
 local ScoreService = H.require(Services.ScoreService)
 local AntiExploit = H.require(SSS.Server.Modules.AntiExploit)
+local MapService = H.require(Services.MapService)
+
+-- 맵이 무작위라서 시뮬레이션은 판마다 맵을 지정한다 (1판 공원, 2·3판 해변)
+MapService.forceNextMap("PicnicPark")
+local function mapOrigin()
+	return MapService.getMapDef().ORIGIN
+end
+local function localPos(position)
+	return position - mapOrigin()
+end
 
 local function waitForState(state, timeout)
 	local started = os.clock()
@@ -122,7 +132,7 @@ local function humanBrain(player, stopFlag)
 					not wanderTarget
 					or (Vector3.new(wanderTarget.X - pos.X, 0, wanderTarget.Z - pos.Z)).Magnitude < 3
 				then
-					wanderTarget = Vector3.new(math.random(-130, 130), 0, math.random(-130, 110))
+					wanderTarget = mapOrigin() + Vector3.new(math.random(-130, 130), 0, math.random(-130, 110))
 				end
 				target = wanderTarget
 			end
@@ -147,8 +157,16 @@ local bots = H.workspace:FindFirstChild("Bots")
 check(bots and #bots:GetChildren() == 9, "봇 9명 생성", bots and #bots:GetChildren())
 check(#ScoreService.list() == 10, "참가자 항상 10명", #ScoreService.list())
 local aliceRoot = rootOf(alice)
+check(MapService.getMapId() == "PicnicPark", "1판 맵: 소풍 공원", MapService.getMapId())
+local countdownEvents = H.events("RoundStateChanged")
+local lastPayload = countdownEvents[#countdownEvents] and countdownEvents[#countdownEvents].payload
 check(
-	aliceRoot and math.abs(aliceRoot.CFrame.Position.Z - (GameConfig and 124)) < 6,
+	lastPayload and lastPayload.mapId == "PicnicPark",
+	"라운드 정보에 맵 ID",
+	lastPayload and lastPayload.mapId
+)
+check(
+	aliceRoot and math.abs(localPos(aliceRoot.CFrame.Position).Z - 124) < 6,
 	"출발선에 배치",
 	aliceRoot and aliceRoot.CFrame.Position
 )
@@ -254,9 +272,39 @@ check(#H.workspace.Bots:GetChildren() == 0, "라운드 끝나면 봇 제거")
 check(rootOf(alice) and rootOf(alice).CFrame.Position.Z > 380, "대기실로 복귀")
 check(#TreasureService.getAvailable() == 0, "남은 보물 정리")
 
-print("▶ 라운드 2: 사람 2명, 동시 줍기, 부정 요청")
+print("▶ 라운드 2: 해변 맵, 사람 2명, 동시 줍기, 부정 요청")
+MapService.forceNextMap("SunnyBeach")
 local bob = H.addPlayer("Bob")
 check(waitForState("Playing", 10), "2명 라운드 시작")
+check(MapService.getMapId() == "SunnyBeach", "2판 맵: 햇살 해변", MapService.getMapId())
+local beachRoot = rootOf(bob)
+check(
+	beachRoot and (localPos(beachRoot.CFrame.Position) * Vector3.new(1, 0, 1) - Vector3.new(0, 0, 124)).Magnitude < 30,
+	"해변 출발선에 배치",
+	beachRoot and beachRoot.CFrame.Position
+)
+local inBeach = true
+for _, t in TreasureService.getAvailable() do
+	local p = localPos(t.position)
+	if math.abs(p.X) > 150 or math.abs(p.Z) > 150 then
+		inBeach = false
+	end
+end
+check(
+	#TreasureService.getAvailable() == 30 and inBeach,
+	"보물 30개 모두 해변 안",
+	#TreasureService.getAvailable()
+)
+check(#H.workspace.Maps.PicnicPark.ActiveLayout:GetChildren() == 0, "공원 소품은 치움")
+check(#H.workspace.Maps.SunnyBeach.ActiveLayout:GetChildren() == 32, "해변 소품 32개 배치")
+local botsInBeach = true
+for _, bot in H.workspace.Bots:GetChildren() do
+	local root = bot:FindFirstChild("HumanoidRootPart")
+	if root and math.abs(localPos(root.CFrame.Position).X) > 150 then
+		botsInBeach = false
+	end
+end
+check(botsInBeach, "봇도 해변 출발선에서 시작")
 local bots2 = #H.workspace.Bots:GetChildren()
 check(bots2 == 8, "봇 8명 (2명 + 8)", bots2)
 -- 같은 보물 위에 두 사람을 세우고 같은 프레임에 요청
@@ -307,7 +355,9 @@ local scoreBefore = aliceData.score
 rootOf(alice).CFrame = CFrame.new(0, -200, 0)
 task.wait(0.4)
 check(
-	rootOf(alice).CFrame.Position.Y > -10 and rootOf(alice).CFrame.Position.Z > 110,
+	rootOf(alice).CFrame.Position.Y > -10
+		and localPos(rootOf(alice).CFrame.Position).Z > 110
+		and math.abs(localPos(rootOf(alice).CFrame.Position).X) < 30,
 	"추락하면 출발선 근처 안전 지점",
 	rootOf(alice).CFrame.Position
 )
@@ -321,11 +371,22 @@ check(waitForState("Waiting", 3), "참가자가 모두 나가면 라운드 중�
 task.wait(0.2)
 check(#H.workspace.Bots:GetChildren() == 0, "중단 시 봇 제거")
 
-print("▶ 라운드 3: Carol 혼자, 저장 실패에도 진행")
+print("▶ 라운드 3: 해변 다시, Carol 혼자, 저장 실패에도 진행")
+local layoutBefore = MapService.getLayout()
+MapService.forceNextMap("SunnyBeach")
 check(waitForState("Playing", 10), "다음 라운드에 Carol 참가")
+check(MapService.getLayout() ~= layoutBefore, "같은 맵이면 직전과 다른 소품 배치", MapService.getLayout())
+local collectedBefore = #H.events("TreasureCollected")
 check(ScoreService.isParticipant(carol), "Carol 참가자")
 H.dataFailures = 100
 check(waitForState("Results", 30), "저장소 오류가 있어도 라운드 진행")
+local beachBotClaims = 0
+for i = collectedBefore + 1, #H.events("TreasureCollected") do
+	if H.events("TreasureCollected")[i].payload.isBot then
+		beachBotClaims += 1
+	end
+end
+check(beachBotClaims > 0, "해변에서도 봇이 보물을 찾음", beachBotClaims)
 check(waitForState("Waiting", 10), "다음 대기로")
 H.dataFailures = 0
 
@@ -339,6 +400,13 @@ check(
 	"실패했던 저장을 나중에(종료 시) 다시 저장",
 	carolSaved and carolSaved.roundsPlayed
 )
+
+-- 무작위 맵 선택: 여러 번 고르면 두 맵이 모두 나온다
+local picked = {}
+for _ = 1, 40 do
+	picked[MapService.pickNextMap()] = true
+end
+check(picked.PicnicPark and picked.SunnyBeach, "무작위로 두 맵 모두 선택됨")
 
 -- 예기치 않은 오류 확인
 local errors = {}

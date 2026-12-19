@@ -1,8 +1,8 @@
 -- MapService: 맵 준비와 시간대(낮·노을·밤) 관리 (기획서 4.3절)
 --
---   * 서버 시작 시 대기실과 공원 골격을 준비한다 (Workspace에 없으면 MapBuilder로 만든다)
---   * 소품 배치(Layout)와 보물 후보 지점을 ServerStorage에 준비한다 (LayoutBuilder)
---   * 라운드마다 소품 배치를 고른다 (직전 라운드와 다른 배치)
+--   * 서버 시작 시 대기실과 모든 맵 골격을 준비한다 (Workspace에 없으면 MapRegistry로 만든다)
+--   * 맵마다 소품 배치(Layout)와 보물 후보 지점을 ServerStorage에 준비한다 (LayoutBuilder)
+--   * 라운드마다 맵을 무작위로 고르고 (기획서 v1.4), 그 맵의 소품 배치를 고른다 (같은 맵이면 직전과 다른 배치)
 --   * 시간대(낮·노을·밤)를 바꾼다
 
 local CollectionService = game:GetService("CollectionService")
@@ -13,7 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 
 local Modules = script.Parent.Parent.Modules
-local MapBuilder = require(Modules.MapBuilder)
+local MapRegistry = require(Modules.MapRegistry)
 local LayoutBuilder = require(Modules.LayoutBuilder)
 local ServerStorage = game:GetService("ServerStorage")
 local LightingPresets = require(Modules.LightingPresets)
@@ -22,6 +22,8 @@ local MapService = {}
 
 local currentTimeOfDay: string? = nil
 local currentLayout: number? = nil
+local currentMapId: string = MapRegistry.MAPS[1].def.ID
+local forcedNextMap: string? = nil
 
 -- Studio 기본 템플릿(Baseplate)의 바닥판과 스폰은 공원과 겹치므로 실행 중에는 치운다.
 -- 편집 중인 place 파일은 건드리지 않는다 (실행 중 복사본만 바뀐다).
@@ -101,9 +103,25 @@ function MapService.pickRandomTimeOfDay(): string
 	return name
 end
 
+-- 이번 판 맵의 좌표 기준 (MapLayout, BeachLayout 등)
+function MapService.getMapDef()
+	return MapRegistry.get(currentMapId)
+end
+
+function MapService.getMapId(): string
+	return currentMapId
+end
+
+function MapService.getMapIds(): { string }
+	return MapRegistry.ids()
+end
+
+function MapService.getMapFolder(): Instance
+	return workspace.Maps[currentMapId]
+end
+
 function MapService.getStartPositions(): { BasePart }
-	local park = workspace.Maps.PicnicPark
-	local list = park.StartLine.StartPositions:GetChildren()
+	local list = MapService.getMapFolder().StartLine.StartPositions:GetChildren()
 	table.sort(list, function(a, b)
 		return (a:GetAttribute("StartIndex") or 0) < (b:GetAttribute("StartIndex") or 0)
 	end)
@@ -111,36 +129,84 @@ function MapService.getStartPositions(): { BasePart }
 end
 
 function MapService.getSafeSpawn(): BasePart
-	return workspace.Maps.PicnicPark.StartLine.SafeSpawn
+	return MapService.getMapFolder().StartLine.SafeSpawn
 end
 
 function MapService.getLobbySpawn(): BasePart
 	return workspace.Lobby.LobbySpawn
 end
 
--- 소품 배치를 공원에 꺼내 놓는다 (이전 배치는 치움)
-function MapService.applyLayout(index: number)
-	local park = workspace.Maps.PicnicPark
-	local active = park:FindFirstChild("ActiveLayout")
+local function activeFolder(mapId: string): Instance?
+	local maps = workspace:FindFirstChild("Maps")
+	local map = maps and maps:FindFirstChild(mapId)
+	if not map then
+		return nil
+	end
+	local active = map:FindFirstChild("ActiveLayout")
 	if not active then
 		active = Instance.new("Folder")
 		active.Name = "ActiveLayout"
-		active.Parent = park
+		active.Parent = map
 	end
+	return active
+end
+
+local function layoutSource(index: number): Instance?
+	local layouts = LayoutBuilder.mapFolder(currentMapId):FindFirstChild("Layouts")
+	return layouts and layouts:FindFirstChild("Layout" .. index)
+end
+
+-- 소품 배치를 이번 맵에 꺼내 놓는다 (이전 배치는 치움)
+function MapService.applyLayout(index: number)
+	local active = activeFolder(currentMapId) :: Instance
 	active:ClearAllChildren()
-	local source = ServerStorage.Layouts:FindFirstChild("Layout" .. index)
+	local source = layoutSource(index)
 	if source and source:FindFirstChild("Props") then
 		for _, prop in source.Props:GetChildren() do
 			prop:Clone().Parent = active
 		end
 	end
 	currentLayout = index
-	print(("[MapService] 소품 배치: Layout%d"):format(index))
+	print(("[MapService] 소품 배치: %s Layout%d"):format(currentMapId, index))
 end
 
--- 직전 라운드와 다른 배치를 무작위로 고른다
+-- 이번 판 맵을 정한다. 다른 맵에 꺼내 둔 소품은 치운다.
+function MapService.setMap(mapId: string): boolean
+	if not MapRegistry.get(mapId) then
+		warn("[MapService] 알 수 없는 맵: " .. tostring(mapId))
+		return false
+	end
+	if mapId ~= currentMapId then
+		local oldActive = activeFolder(currentMapId)
+		if oldActive then
+			oldActive:ClearAllChildren()
+		end
+		currentMapId = mapId
+		currentLayout = nil
+	end
+	workspace:SetAttribute("CurrentMap", mapId)
+	print("[MapService] 이번 맵: " .. mapId)
+	return true
+end
+
+-- 개발 테스트용: 다음 판 맵을 지정한다 (DevService, 시뮬레이션)
+function MapService.forceNextMap(mapId: string?)
+	forcedNextMap = mapId
+	workspace:SetAttribute("NextMap", mapId)
+end
+
+-- 라운드용: 맵 목록에서 무작위로 하나 (기획서 v1.4)
+function MapService.pickNextMap(): string
+	local ids = MapRegistry.ids()
+	local mapId = forcedNextMap or ids[math.random(1, #ids)]
+	MapService.forceNextMap(nil)
+	MapService.setMap(mapId)
+	return mapId
+end
+
+-- 이번 맵에서 직전 라운드와 다른 배치를 무작위로 고른다
 function MapService.pickNextLayout(): number
-	local count = LayoutBuilder.layoutCount()
+	local count = math.max(LayoutBuilder.layoutCount(currentMapId), 1)
 	local options = {}
 	for i = 1, count do
 		if i ~= currentLayout or count == 1 then
@@ -156,11 +222,13 @@ function MapService.getLayout(): number?
 	return currentLayout
 end
 
--- 이번 배치에서 쓸 수 있는 보물 후보 지점 (고정 + 배치별)
+-- 이번 맵·배치에서 쓸 수 있는 보물 후보 지점 (고정 + 배치별)
 function MapService.getSpawnCandidates()
-	local list = LayoutBuilder.readSpawnPoints(ServerStorage.TreasureSpawns.Fixed)
+	local data = LayoutBuilder.mapFolder(currentMapId)
+	local fixed = data:FindFirstChild("Fixed")
+	local list = if fixed then LayoutBuilder.readSpawnPoints(fixed) else {}
 	if currentLayout then
-		local layout = ServerStorage.Layouts:FindFirstChild("Layout" .. currentLayout)
+		local layout = layoutSource(currentLayout)
 		if layout and layout:FindFirstChild("SpawnPoints") then
 			for _, point in LayoutBuilder.readSpawnPoints(layout.SpawnPoints) do
 				table.insert(list, point)
@@ -172,8 +240,11 @@ end
 
 function MapService.init()
 	removeTemplateLeftovers()
-	MapBuilder.build()
-	LayoutBuilder.build()
+	-- 개발 패널이 맵 버튼을 만들 때 읽는다
+	workspace:SetAttribute("MapIds", table.concat(MapRegistry.ids(), ","))
+	MapRegistry.buildAll()
+	LayoutBuilder.buildAll()
+	MapService.pickNextMap()
 	MapService.pickNextLayout()
 	MapService.pickRandomTimeOfDay()
 end
