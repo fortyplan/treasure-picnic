@@ -1,0 +1,4 @@
+# Rokit: 이 프로젝트에서 쓰는 도구 버전 고정
+# 저장소 폴더에서 `rokit install`을 실행하면 아래 버전이 설치된다.
+[tools]
+rojo = "rojo-rbx/rojo@7.8.0"

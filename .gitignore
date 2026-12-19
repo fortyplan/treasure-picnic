@@ -1,0 +1,14 @@
+# Roblox place files (the source of truth is src/, not the place file)
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm
+!assets/**/*.rbxm
+
+# Tools / editors
+/sourcemap.json
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
