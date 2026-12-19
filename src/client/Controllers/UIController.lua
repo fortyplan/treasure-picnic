@@ -1,0 +1,318 @@
+-- UIController: 대기실 안내, 게임 진행 화면(HUD), 중앙 알림, 카운트다운 (기획서 11절)
+--
+-- 화면 배치 (11.1절)
+--   상단: 남은 시간, 현재 순위       하단: 내 점수, 보물 개수
+--   오른쪽: 상위 순위표(접기 가능)   중앙: 짧은 알림
+-- 줍기 버튼은 PickupController가 따로 그린다.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared.GameConfig)
+local Localization = require(Shared.Localization)
+local Remotes = require(Shared.Remotes)
+
+local ClientState = require(script.Parent.Parent.ClientState)
+local UIKit = require(script.Parent.Parent.UI.UIKit)
+local AudioController = require(script.Parent.AudioController)
+
+local UIController = {}
+
+local L = Localization.get
+local F = Localization.format
+local C = UIKit.COLORS
+
+local gui: ScreenGui
+local lobbyPanel: Frame
+local lobbyTitle: TextLabel
+local lobbySub: TextLabel
+local hud: Frame
+local timerLabel: TextLabel
+local rankLabel: TextLabel
+local scoreLabel: TextLabel
+local countLabel: TextLabel
+local standingsFrame: Frame
+local standingsList: Frame
+local standingsOpen = true
+local announceLabel: TextLabel
+local bigLabel: TextLabel
+local announceToken = 0
+
+function UIController.announce(text: string, color: Color3?, seconds: number?)
+	announceToken += 1
+	local token = announceToken
+	announceLabel.Text = text
+	announceLabel.TextColor3 = color or C.white
+	announceLabel.Visible = true
+	announceLabel.TextTransparency = 0
+	task.delay(seconds or 2.2, function()
+		if token == announceToken then
+			announceLabel.Visible = false
+		end
+	end)
+end
+
+local function showBig(text: string, seconds: number)
+	bigLabel.Text = text
+	bigLabel.Visible = true
+	bigLabel.Size = UDim2.fromScale(0.5, 0.22)
+	TweenService:Create(bigLabel, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromScale(0.4, 0.18) })
+		:Play()
+	task.delay(seconds, function()
+		if bigLabel.Text == text then
+			bigLabel.Visible = false
+		end
+	end)
+end
+
+local function build()
+	gui = UIKit.screen("GameGui", 5)
+
+	-- 대기실 안내 (상단 가운데)
+	lobbyPanel = UIKit.frame(gui, {
+		Name = "LobbyPanel",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.new(0.5, 0, 0, 64),
+		BackgroundTransparency = 0.1,
+	})
+	UIKit.corner(lobbyPanel, 12)
+	UIKit.stroke(lobbyPanel, C.ink, 2)
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(460, 64)
+	limit.Parent = lobbyPanel
+	lobbyTitle = UIKit.label(
+		lobbyPanel,
+		{ Size = UDim2.new(1, -16, 0.6, 0), Position = UDim2.new(0, 8, 0, 2), MaxTextSize = 26 }
+	)
+	lobbySub = UIKit.label(lobbyPanel, {
+		Size = UDim2.new(1, -16, 0.38, 0),
+		Position = UDim2.new(0, 8, 0.6, 0),
+		Font = UIKit.FONT_BODY,
+		MaxTextSize = 16,
+	})
+
+	-- 게임 HUD
+	hud = UIKit.frame(gui, { Name = "HUD", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	local top = UIKit.frame(hud, {
+		Name = "Top",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 6),
+		Size = UDim2.new(0, 170, 0, 70),
+		BackgroundTransparency = 0.1,
+	})
+	UIKit.corner(top, 12)
+	UIKit.stroke(top, C.ink, 2)
+	timerLabel =
+		UIKit.label(top, { Size = UDim2.new(1, -10, 0.62, 0), Position = UDim2.new(0, 5, 0, 2), MaxTextSize = 34 })
+	rankLabel = UIKit.label(top, {
+		Size = UDim2.new(1, -10, 0.34, 0),
+		Position = UDim2.new(0, 5, 0.62, 0),
+		Font = UIKit.FONT_BODY,
+		MaxTextSize = 16,
+	})
+
+	local bottom = UIKit.frame(hud, {
+		Name = "Bottom",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -10),
+		Size = UDim2.new(0, 240, 0, 46),
+		BackgroundTransparency = 0.1,
+	})
+	UIKit.corner(bottom, 12)
+	UIKit.stroke(bottom, C.ink, 2)
+	scoreLabel =
+		UIKit.label(bottom, { Size = UDim2.new(0.55, -6, 1, -8), Position = UDim2.new(0, 6, 0, 4), MaxTextSize = 24 })
+	countLabel = UIKit.label(bottom, {
+		Size = UDim2.new(0.45, -6, 1, -8),
+		Position = UDim2.new(0.55, 0, 0, 4),
+		Font = UIKit.FONT_BODY,
+		MaxTextSize = 18,
+	})
+
+	-- 오른쪽 순위표 (접기 가능)
+	standingsFrame = UIKit.frame(hud, {
+		Name = "Standings",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -8, 0, 80),
+		Size = UDim2.new(0, 170, 0, 30),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = C.dark,
+		BackgroundTransparency = 0.35,
+	})
+	UIKit.corner(standingsFrame, 10)
+	UIKit.padding(standingsFrame, 6)
+	UIKit.list(standingsFrame, 4)
+	local toggle = UIKit.button(standingsFrame, {
+		Name = "Toggle",
+		LayoutOrder = 0,
+		Size = UDim2.new(1, 0, 0, 24),
+		Text = L("HUD.Standings") .. " ▾",
+		MaxTextSize = 16,
+	})
+	standingsList = UIKit.frame(standingsFrame, {
+		Name = "List",
+		LayoutOrder = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+	})
+	UIKit.list(standingsList, 2)
+	toggle.Activated:Connect(function()
+		standingsOpen = not standingsOpen
+		standingsList.Visible = standingsOpen
+		toggle.Text = L("HUD.Standings") .. (if standingsOpen then " ▾" else " ▸")
+	end)
+	-- 좁은 화면(모바일 세로 등)에서는 처음부터 접어 둔다 (11.2절)
+	local camera = workspace.CurrentCamera
+	if camera and camera.ViewportSize.X < 700 then
+		standingsOpen = false
+		standingsList.Visible = false
+		toggle.Text = L("HUD.Standings") .. " ▸"
+	end
+
+	-- 중앙 알림 (짧게)
+	announceLabel = UIKit.label(gui, {
+		Name = "Announce",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.3),
+		Size = UDim2.fromScale(0.7, 0.07),
+		TextColor3 = C.white,
+		TextStrokeTransparency = 0.3,
+		Visible = false,
+		MaxTextSize = 32,
+	})
+	bigLabel = UIKit.label(gui, {
+		Name = "Big",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromScale(0.4, 0.18),
+		TextColor3 = C.gold,
+		TextStrokeTransparency = 0.2,
+		Visible = false,
+		MaxTextSize = 96,
+	})
+
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local function refreshStandings()
+	for _, child in standingsList:GetChildren() do
+		if child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	for i, row in ClientState.standings do
+		if i > 5 then
+			break
+		end
+		local mine = row.participantId == ClientState.myId
+		UIKit.label(standingsList, {
+			LayoutOrder = i,
+			Size = UDim2.new(1, 0, 0, 20),
+			Text = ("%d. %s  %d"):format(row.rank, row.name, row.score),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = if mine then C.gold elseif row.isBot then C.bot else C.white,
+			Font = UIKit.FONT_BODY,
+			MaxTextSize = 15,
+		})
+	end
+	local me = ClientState.myStanding()
+	if me then
+		rankLabel.Text = F("HUD.Rank", { rank = me.rank, total = #ClientState.standings })
+		scoreLabel.Text = F("HUD.Score", { score = me.score })
+		countLabel.Text = F("HUD.Count", { count = me.count })
+	else
+		rankLabel.Text = ""
+		scoreLabel.Text = F("HUD.Score", { score = 0 })
+		countLabel.Text = F("HUD.Count", { count = 0 })
+	end
+end
+
+local lastCountdownShown = -1
+
+local function refreshEveryFrame()
+	local round = ClientState.round
+	local inRound = ClientState.isInRound()
+	local state = round.state
+	local left = ClientState.secondsLeft()
+	local playingView = inRound and (state == "Countdown" or state == "Playing" or state == "Ending")
+
+	hud.Visible = playingView
+	lobbyPanel.Visible = not playingView and state ~= "Results"
+
+	if playingView then
+		if state == "Countdown" then
+			timerLabel.Text = UIKit.formatTime(GameConfig.ROUND_SECONDS)
+			local n = left and math.ceil(left) or 0
+			if n ~= lastCountdownShown and n >= 1 and n <= 5 then
+				lastCountdownShown = n
+				showBig(tostring(n), 0.9)
+				AudioController.play("Tick")
+			end
+		else
+			timerLabel.Text = UIKit.formatTime(left or 0)
+		end
+		local urgent = round.isFinalEvent and state == "Playing"
+		timerLabel.TextColor3 = if urgent then Color3.fromRGB(230, 70, 90) else C.ink
+	else
+		lastCountdownShown = -1
+		if state == "Waiting" then
+			if left then
+				lobbyTitle.Text = F("Lobby.NextRound", { seconds = math.ceil(left) })
+			else
+				lobbyTitle.Text = L("Lobby.WaitingForPlayers")
+			end
+		elseif state == "Preparing" then
+			lobbyTitle.Text = L("Lobby.Preparing")
+		else
+			lobbyTitle.Text = L("Lobby.RoundInProgress")
+		end
+		lobbySub.Text = F("Lobby.Players", { count = round.humans or #Players:GetPlayers() })
+	end
+end
+
+function UIController.init()
+	build()
+	refreshStandings()
+	ClientState.onStandings(refreshStandings)
+	ClientState.onRound(function(payload)
+		if not ClientState.isInRound() then
+			return
+		end
+		if payload.state == "Countdown" then
+			UIController.announce(L("State.Countdown"), C.white, 2)
+		elseif payload.state == "Playing" and not payload.isFinalEvent then
+			showBig(L("State.Go"), 1.2)
+			AudioController.play("Go")
+		elseif payload.state == "Ending" then
+			showBig(L("State.Ending"), 2.5)
+			AudioController.play("End")
+		end
+	end)
+	Remotes.get("FinalEventStarted").OnClientEvent:Connect(function()
+		if ClientState.isInRound() then
+			UIController.announce(L("Event.FinalStart"), C.sky, 3.5)
+			AudioController.play("FinalEvent")
+		end
+	end)
+	Remotes.get("TreasureCollected").OnClientEvent:Connect(function(info)
+		if info.collectorId == ClientState.myId then
+			local name = L("Treasure." .. info.treasureType)
+			UIController.announce(
+				F("Collect.You", { treasure = name }) .. "  " .. F("Collect.Popup", { score = info.score }),
+				C.gold,
+				1.6
+			)
+		elseif info.treasureType == "Special" then
+			-- 특별 쪽지는 전체 알림 (획득자 이름만, 위치는 알리지 않음)
+			UIController.announce(F("Collect.SpecialAnnounce", { name = info.collectorName }), C.white, 2.5)
+		end
+	end)
+	RunService.RenderStepped:Connect(refreshEveryFrame)
+end
+
+return UIController

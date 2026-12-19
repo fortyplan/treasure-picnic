@@ -1,6 +1,7 @@
 -- DevPanelController: Studio 테스트 전용 패널
 --   * 시간대 전환 버튼 (낮 / 노을 / 밤)
 --   * 순간이동 버튼 (대기실 / 출발선 / 안전 지점)
+--   * 단계 건너뛰기 (대기 시간, 카운트다운, 라운드를 바로 끝냄)
 -- Studio에서만 보인다. 게시된 게임에서는 만들어지지 않는다.
 
 local Lighting = game:GetService("Lighting")
@@ -105,6 +106,9 @@ local function build()
 		end)
 		order += 1
 	end
+	makeButton(frame, Localization.get("Dev.SkipStage"), order, function()
+		remote:FireServer("SkipStage", "")
+	end)
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end

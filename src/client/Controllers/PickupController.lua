@@ -1,0 +1,97 @@
+-- PickupController: 줍기 버튼과 E 키 (기획서 6.2절)
+--   * 가장 가까운 보물이 5스터드 이하일 때만 버튼 표시
+--   * 화면 버튼(모바일·PC 공통) + 키보드 E / 게임패드 X (ContextActionService)
+--   * 모바일: 기본 점프 버튼의 왼쪽 위, 엄지가 닿는 위치
+--   * 서버에는 보물 ID만 보낸다. 연타해도 서버가 중복을 막는다
+
+local ContextActionService = game:GetService("ContextActionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Players = game:GetService("Players")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared.GameConfig)
+local Localization = require(Shared.Localization)
+local Remotes = require(Shared.Remotes)
+
+local UIKit = require(script.Parent.Parent.UI.UIKit)
+local TreasureFeedbackController = require(script.Parent.TreasureFeedbackController)
+
+local PickupController = {}
+
+local ACTION = "TP_Pickup"
+local PRESS_COOLDOWN = 0.2
+
+local button: TextButton
+local bound = false
+local lastPress = 0
+local requested: { [string]: number } = {}
+
+local function tryPickup()
+	local target, distance = TreasureFeedbackController.getNearest()
+	if not target or distance > GameConfig.COLLECT_DISTANCE then
+		return
+	end
+	local now = os.clock()
+	if now - lastPress < PRESS_COOLDOWN then
+		return
+	end
+	-- 같은 보물에 응답을 기다리는 중이면 다시 보내지 않음
+	if requested[target.id] and now - requested[target.id] < 1 then
+		return
+	end
+	lastPress = now
+	requested[target.id] = now
+	Remotes.get("RequestPickup"):FireServer(target.id)
+end
+
+local function onAction(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		tryPickup()
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+local function build()
+	local gui = UIKit.screen("PickupGui", 6)
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	button = UIKit.button(gui, {
+		Name = "Pickup",
+		AnchorPoint = Vector2.new(1, 1),
+		-- 터치: 점프 버튼(오른쪽 아래)의 왼쪽 위. PC: 화면 아래 가운데보다 오른쪽
+		Position = if touch then UDim2.new(1, -120, 1, -110) else UDim2.new(0.5, 190, 1, -70),
+		Size = UDim2.fromOffset(if touch then 86 else 120, if touch then 86 else 52),
+		BackgroundColor3 = UIKit.COLORS.gold,
+		Text = Localization.get("Pickup.Button") .. (if touch then "" else "  [E]"),
+		Visible = false,
+		MaxTextSize = 26,
+	})
+	if touch then
+		UIKit.corner(button, 43)
+	end
+	UIKit.stroke(button, UIKit.COLORS.ink, 3)
+	button.Activated:Connect(tryPickup)
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local function setAvailable(available: boolean)
+	button.Visible = available
+	if available and not bound then
+		ContextActionService:BindAction(ACTION, onAction, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
+		bound = true
+	elseif not available and bound then
+		ContextActionService:UnbindAction(ACTION)
+		bound = false
+	end
+end
+
+function PickupController.init()
+	build()
+	RunService.Heartbeat:Connect(function()
+		local target, distance = TreasureFeedbackController.getNearest()
+		setAvailable(target ~= nil and distance <= GameConfig.COLLECT_DISTANCE)
+	end)
+end
+
+return PickupController

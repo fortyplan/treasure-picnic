@@ -1,9 +1,9 @@
 -- MapService: 맵 준비와 시간대(낮·노을·밤) 관리 (기획서 4.3절)
 --
--- Task 1 범위
 --   * 서버 시작 시 대기실과 공원 골격을 준비한다 (Workspace에 없으면 MapBuilder로 만든다)
---   * 시간대를 바꾸는 setTimeOfDay / pickRandomTimeOfDay 제공
--- Task 2에서 소품 배치(Layout) 순환이 여기에 추가된다.
+--   * 소품 배치(Layout)와 보물 후보 지점을 ServerStorage에 준비한다 (LayoutBuilder)
+--   * 라운드마다 소품 배치를 고른다 (직전 라운드와 다른 배치)
+--   * 시간대(낮·노을·밤)를 바꾼다
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
@@ -14,11 +14,14 @@ local GameConfig = require(Shared.GameConfig)
 
 local Modules = script.Parent.Parent.Modules
 local MapBuilder = require(Modules.MapBuilder)
+local LayoutBuilder = require(Modules.LayoutBuilder)
+local ServerStorage = game:GetService("ServerStorage")
 local LightingPresets = require(Modules.LightingPresets)
 
 local MapService = {}
 
 local currentTimeOfDay: string? = nil
+local currentLayout: number? = nil
 
 -- Studio 기본 템플릿(Baseplate)의 바닥판과 스폰은 공원과 겹치므로 실행 중에는 치운다.
 -- 편집 중인 place 파일은 건드리지 않는다 (실행 중 복사본만 바뀐다).
@@ -115,9 +118,63 @@ function MapService.getLobbySpawn(): BasePart
 	return workspace.Lobby.LobbySpawn
 end
 
+-- 소품 배치를 공원에 꺼내 놓는다 (이전 배치는 치움)
+function MapService.applyLayout(index: number)
+	local park = workspace.Maps.PicnicPark
+	local active = park:FindFirstChild("ActiveLayout")
+	if not active then
+		active = Instance.new("Folder")
+		active.Name = "ActiveLayout"
+		active.Parent = park
+	end
+	active:ClearAllChildren()
+	local source = ServerStorage.Layouts:FindFirstChild("Layout" .. index)
+	if source and source:FindFirstChild("Props") then
+		for _, prop in source.Props:GetChildren() do
+			prop:Clone().Parent = active
+		end
+	end
+	currentLayout = index
+	print(("[MapService] 소품 배치: Layout%d"):format(index))
+end
+
+-- 직전 라운드와 다른 배치를 무작위로 고른다
+function MapService.pickNextLayout(): number
+	local count = LayoutBuilder.layoutCount()
+	local options = {}
+	for i = 1, count do
+		if i ~= currentLayout or count == 1 then
+			table.insert(options, i)
+		end
+	end
+	local index = options[math.random(1, #options)]
+	MapService.applyLayout(index)
+	return index
+end
+
+function MapService.getLayout(): number?
+	return currentLayout
+end
+
+-- 이번 배치에서 쓸 수 있는 보물 후보 지점 (고정 + 배치별)
+function MapService.getSpawnCandidates()
+	local list = LayoutBuilder.readSpawnPoints(ServerStorage.TreasureSpawns.Fixed)
+	if currentLayout then
+		local layout = ServerStorage.Layouts:FindFirstChild("Layout" .. currentLayout)
+		if layout and layout:FindFirstChild("SpawnPoints") then
+			for _, point in LayoutBuilder.readSpawnPoints(layout.SpawnPoints) do
+				table.insert(list, point)
+			end
+		end
+	end
+	return list
+end
+
 function MapService.init()
 	removeTemplateLeftovers()
 	MapBuilder.build()
+	LayoutBuilder.build()
+	MapService.pickNextLayout()
 	MapService.pickRandomTimeOfDay()
 end
 

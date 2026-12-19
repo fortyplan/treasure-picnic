@@ -12,6 +12,7 @@ local RemoteNames = {
 	ScoreUpdated = "ScoreUpdated",
 	FinalEventStarted = "FinalEventStarted",
 	ResultUpdated = "ResultUpdated",
+	RecordUpdated = "RecordUpdated", -- 내 누적 기록·도감 (12절)
 
 	-- 클라이언트 → 서버
 	RequestPickup = "RequestPickup",

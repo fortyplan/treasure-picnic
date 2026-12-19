@@ -1,0 +1,61 @@
+local Ranking = T.load("src/shared/Ranking")
+
+local function e(id, score, special, count, last, isBot)
+	return {
+		participantId = id,
+		score = score,
+		specialCount = special or 0,
+		collectedCount = count or 0,
+		lastCollectTime = last,
+		isBot = isBot or false,
+	}
+end
+
+T.describe("Ranking", function()
+	T.it("총점 높은 순", function()
+		local r = Ranking.rank({ e("a", 10, 0, 1, 5), e("b", 30, 0, 1, 5), e("c", 20, 0, 2, 5) })
+		T.eq(r[1].entry.participantId, "b")
+		T.eq(r[2].entry.participantId, "c")
+		T.eq(r[3].rank, 3)
+	end)
+	T.it("동점이면 특별 쪽지 → 총 개수 → 이른 시각", function()
+		local r = Ranking.rank({ e("a", 50, 0, 5, 10), e("b", 50, 1, 1, 20) })
+		T.eq(r[1].entry.participantId, "b", "특별 쪽지 우선")
+		r = Ranking.rank({ e("a", 50, 0, 3, 10), e("b", 50, 0, 5, 20) })
+		T.eq(r[1].entry.participantId, "b", "개수 우선")
+		r = Ranking.rank({ e("a", 50, 0, 5, 30), e("b", 50, 0, 5, 20) })
+		T.eq(r[1].entry.participantId, "b", "이른 시각 우선")
+	end)
+	T.it("모두 같으면 공동 순위 (1,1,3)", function()
+		local r = Ranking.rank({ e("a", 40, 0, 4, 10), e("b", 40, 0, 4, 10), e("c", 10, 0, 1, 1) })
+		T.eq(r[1].rank, 1)
+		T.eq(r[2].rank, 1)
+		T.eq(r[3].rank, 3)
+	end)
+	T.it("0점끼리는 공동 순위", function()
+		local r = Ranking.rank({ e("a", 10, 0, 1, 1), e("b", 0), e("c", 0), e("d", 0) })
+		T.eq(r[2].rank, 2)
+		T.eq(r[3].rank, 2)
+		T.eq(r[4].rank, 2)
+	end)
+	T.it("사람 2명 미만이면 우승 없음", function()
+		local r = Ranking.rank({ e("a", 10, 0, 1, 1), e("bot", 0, 0, 0, nil, true) })
+		T.eq(#Ranking.winners(r, 1, 2), 0)
+	end)
+	T.it("봇이 1위면 우승 없음", function()
+		local r = Ranking.rank({ e("a", 10, 0, 1, 1), e("h2", 0), e("bot", 30, 0, 1, 1, true) })
+		T.eq(#Ranking.winners(r, 2, 2), 0)
+	end)
+	T.it("공동 1위인 사람은 모두 우승, 0점 1위는 우승 없음", function()
+		local r = Ranking.rank({ e("a", 30, 0, 1, 5), e("b", 30, 0, 1, 5), e("c", 10, 0, 1, 1) })
+		T.eq(#Ranking.winners(r, 3, 2), 2)
+		r = Ranking.rank({ e("a", 0), e("b", 0) })
+		T.eq(#Ranking.winners(r, 2, 2), 0)
+	end)
+	T.it("사람과 봇이 공동 1위면 사람만 우승", function()
+		local r = Ranking.rank({ e("a", 30, 0, 1, 5), e("bot", 30, 0, 1, 5, true), e("c", 0) })
+		local w = Ranking.winners(r, 2, 2)
+		T.eq(#w, 1)
+		T.eq(w[1], "a")
+	end)
+end)

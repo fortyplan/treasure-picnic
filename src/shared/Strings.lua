@@ -41,7 +41,68 @@ local Strings: { [string]: { [string]: string } } = {
 	-- 공용 표기 (8.1절)
 	["Common.BotTag"] = { ko = "[BOT]", en = "[BOT]" },
 
+	-- 대기실 추가
+	["Lobby.WaitingForPlayers"] = { ko = "다른 플레이어를 기다리는 중", en = "Waiting for players" },
+	["Lobby.RoundInProgress"] = {
+		ko = "라운드 진행 중이에요. 다음 라운드에 참가해요",
+		en = "A round is in progress. You'll join the next one",
+	},
+	["Lobby.Preparing"] = { ko = "라운드 준비 중...", en = "Getting ready..." },
+
+	-- 라운드 진행 화면 (11.1절)
+	["HUD.Score"] = { ko = "점수 {score}", en = "Score {score}" },
+	["HUD.Count"] = { ko = "보물 {count}개", en = "Notes {count}" },
+	["HUD.Rank"] = { ko = "{rank}위 / {total}명", en = "#{rank} of {total}" },
+	["HUD.Standings"] = { ko = "순위", en = "Ranking" },
+	["HUD.Points"] = { ko = "{score}점", en = "{score} pts" },
+	["State.Countdown"] = { ko = "곧 출발해요!", en = "Get ready!" },
+	["State.Go"] = { ko = "출발!", en = "Go!" },
+	["State.Ending"] = { ko = "그만! 라운드 종료", en = "Time's up!" },
+
+	-- 획득 (6.5절)
+	["Collect.Popup"] = { ko = "+{score}", en = "+{score}" },
+	["Collect.You"] = { ko = "{treasure} 획득!", en = "Got a {treasure}!" },
+	["Collect.SpecialAnnounce"] = {
+		ko = "{name}님이 특별 쪽지를 찾았어요!",
+		en = "{name} found the Special Note!",
+	},
+
+	-- 결과 화면 (10.4절)
+	["Result.Title"] = { ko = "라운드 결과", en = "Round Results" },
+	["Result.Rank"] = { ko = "순위", en = "Rank" },
+	["Result.Name"] = { ko = "이름", en = "Name" },
+	["Result.Score"] = { ko = "점수", en = "Score" },
+	["Result.Count"] = { ko = "보물", en = "Notes" },
+	["Result.Detail"] = {
+		ko = "일반 {normal} · 황금 {golden} · 특별 {special} · 반짝 {event}",
+		en = "Paper {normal} · Gold {golden} · Special {special} · Sparkle {event}",
+	},
+	["Result.Winner"] = { ko = "우승", en = "Winner" },
+	["Result.You"] = { ko = "나", en = "You" },
+	["Result.NoWinBot"] = {
+		ko = "봇이 1위예요. 이번 라운드는 우승 기록이 없어요",
+		en = "A bot took first place. No win recorded this round",
+	},
+	["Result.NoWinFewHumans"] = {
+		ko = "사람이 2명 이상일 때만 우승이 기록돼요",
+		en = "Wins are recorded only with 2 or more players",
+	},
+	["Result.Close"] = { ko = "닫기", en = "Close" },
+
+	-- 기록과 도감 (12절)
+	["Record.Button"] = { ko = "기록", en = "Records" },
+	["Record.Title"] = { ko = "내 기록", en = "My Records" },
+	["Record.Rounds"] = { ko = "플레이한 라운드", en = "Rounds played" },
+	["Record.Wins"] = { ko = "우승", en = "Wins" },
+	["Record.Best"] = { ko = "최고 점수", en = "Best score" },
+	["Record.Total"] = { ko = "찾은 보물", en = "Notes found" },
+	["Collection.Title"] = { ko = "보물 도감", en = "Treasure Book" },
+	["Collection.Found"] = { ko = "{count}개 발견", en = "Found {count}" },
+	["Collection.NotYet"] = { ko = "아직 못 찾았어요", en = "Not found yet" },
+	["Common.Close"] = { ko = "닫기", en = "Close" },
+
 	-- Studio 개발 패널 (게시된 게임에는 안 나옴)
+	["Dev.SkipStage"] = { ko = "단계 건너뛰기", en = "Skip stage" },
 	["Dev.Title"] = { ko = "개발 패널", en = "Dev Panel" },
 	["Dev.TimeOfDay"] = { ko = "시간대: {value}", en = "Time: {value}" },
 	["Dev.TeleportLobby"] = { ko = "이동: 대기실", en = "Go: Lobby" },

@@ -5,7 +5,8 @@
 --   Workspace/Maps/PicnicPark/Geometry/   고정 구조 (땅, 산책로, 연못, 놀이터, 언덕, 소풍존, 꽃밭, 캠핑존, 가로등)
 --   Workspace/Maps/PicnicPark/Boundary/   보이지 않는 경계벽 + 낮은 울타리
 --   Workspace/Maps/PicnicPark/StartLine/  출발선, 출발 위치 10개(Start01~10), 안전 지점(SafeSpawn)
---   Workspace/Maps/PicnicPark/FixedSpawnPoints/  고정 보물 후보 지점 (Task 2에서 채움)
+--
+-- 보물 후보 지점과 소품 배치(Layout)는 LayoutBuilder가 ServerStorage에 만든다 (클라이언트가 볼 수 없게).
 --
 -- 이미 같은 이름의 폴더가 Workspace에 있으면 그 부분은 만들지 않는다.
 -- 그래서 Studio에서 직접 꾸민 맵이 있으면 그대로 쓴다.
@@ -16,23 +17,16 @@
 
 local CollectionService = game:GetService("CollectionService")
 
+local MapLayout = require(script.Parent.MapLayout)
+
 local MapBuilder = {}
 
--- 좌표 기준 (스터드). 공원 바닥 윗면이 y = 0.
-MapBuilder.PARK_HALF_SIZE = 150 -- 공원은 300 x 300
-MapBuilder.LOBBY_CENTER = Vector3.new(0, 0, 450) -- 공원과 충분히 떨어진 곳 (보물 표시 반경 60보다 훨씬 멀리)
-MapBuilder.LOBBY_HALF_SIZE = 70
-MapBuilder.START_LINE_Z = 120
-
--- 구역 중심 (Task 2의 구역 태그와 같은 이름을 쓴다)
-MapBuilder.ZONES = {
-	Pond = Vector3.new(-75, 0, -65),
-	Playground = Vector3.new(75, 0, -65),
-	Hill = Vector3.new(0, 0, -115),
-	Picnic = Vector3.new(-75, 0, 60),
-	Flowers = Vector3.new(75, 0, 60),
-	Camp = Vector3.new(-125, 0, -10),
-}
+-- 좌표 기준은 MapLayout에 있다 (SpawnPlan과 같은 값을 쓰기 위해)
+MapBuilder.PARK_HALF_SIZE = MapLayout.PARK_HALF_SIZE
+MapBuilder.LOBBY_CENTER = MapLayout.LOBBY_CENTER
+MapBuilder.LOBBY_HALF_SIZE = MapLayout.LOBBY_HALF_SIZE
+MapBuilder.START_LINE_Z = MapLayout.START_LINE_Z
+MapBuilder.ZONES = MapLayout.ZONES
 
 local BUILT_ATTRIBUTE = "TreasurePicnicBuilt"
 
@@ -451,12 +445,7 @@ end
 -- 밤에만 켜지는 가로등 (CollectionService 태그 "NightLight")
 local function buildLamps(geometry: Instance)
 	local lamps = folder(geometry, "Lamps")
-	local spots = {}
-	for _, d in { -90, -45, 45, 90 } do
-		table.insert(spots, Vector3.new(7, 0, d))
-		table.insert(spots, Vector3.new(d, 0, 7))
-	end
-	for i, at in spots do
+	for i, at in MapLayout.lampSpots() do
 		local lamp = Instance.new("Model")
 		lamp.Name = "Lamp" .. i
 		block(lamp, "Post", {
@@ -592,7 +581,7 @@ function MapBuilder.buildPark(): Folder
 		Enum.Material.Grass
 	)
 	buildStartLine(park)
-	folder(park, "FixedSpawnPoints") -- Task 2에서 고정 보물 후보 지점을 넣는다
+	folder(park, "ActiveLayout") -- 라운드마다 고른 소품 배치가 여기에 복제된다 (MapService)
 
 	park.Parent = maps
 	return park
