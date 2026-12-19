@@ -291,7 +291,11 @@ function UIController.init()
 			return
 		end
 		if payload.state == "Countdown" then
-			UIController.announce(L("State.Countdown"), C.white, 2)
+			if typeof(payload.mapId) == "string" then
+				UIController.announce(F("Map.Announce", { map = L("Map." .. payload.mapId) }), C.white, 3)
+			else
+				UIController.announce(L("State.Countdown"), C.white, 2)
+			end
 		elseif payload.state == "Playing" and not payload.isFinalEvent then
 			showBig(L("State.Go"), 1.2)
 			AudioController.play("Go")

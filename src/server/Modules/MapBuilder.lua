@@ -499,35 +499,38 @@ local function buildOuterTrees(geometry: Instance)
 	})
 end
 
-local function buildStartLine(park: Instance)
-	local startLine = folder(park, "StartLine")
-	local z = MapBuilder.START_LINE_Z
+-- 출발선 (모든 맵 공통 모양). origin: 맵 중심, style: 기둥 재질 등
+local function buildStartLine(map: Instance, origin: Vector3, startZ: number, style: { [string]: any }?)
+	local startLine = folder(map, "StartLine")
+	local o = origin
+	local z = startZ
+	style = style or {}
 	block(startLine, "Stripe", {
 		Size = Vector3.new(50, 0.2, 2),
-		CFrame = CFrame.new(0, 0.15, z),
+		CFrame = CFrame.new(o + Vector3.new(0, 0.15, z)),
 		Color = Color3.fromRGB(255, 255, 255),
 		Material = Enum.Material.SmoothPlastic,
 	})
 	for i, dx in { -27, 27 } do
 		block(startLine, "ArchPost" .. i, {
 			Size = Vector3.new(1.5, 14, 1.5),
-			CFrame = CFrame.new(dx, 7, z),
-			Color = Color3.fromRGB(255, 255, 255),
-			Material = Enum.Material.Wood,
+			CFrame = CFrame.new(o + Vector3.new(dx, 7, z)),
+			Color = style.postColor or Color3.fromRGB(255, 255, 255),
+			Material = style.postMaterial or Enum.Material.Wood,
 		})
 	end
 	local banner = block(startLine, "Banner", {
 		Size = Vector3.new(56, 4, 0.6),
-		CFrame = CFrame.new(0, 13, z),
-		Color = Color3.fromRGB(255, 240, 200),
+		CFrame = CFrame.new(o + Vector3.new(0, 13, z)),
+		Color = style.bannerColor or Color3.fromRGB(255, 240, 200),
 		Material = Enum.Material.Fabric,
 	})
 	sign(banner, "Sign.StartLine", "START")
 
-	-- 출발 위치 10개: 같은 출발선 안, 5스터드 간격, 공원 쪽(-Z)을 바라봄
+	-- 출발 위치 10개: 같은 출발선 안, 5스터드 간격, 맵 안쪽(-Z)을 바라봄
 	local positions = folder(startLine, "StartPositions")
 	for i = 1, 10 do
-		local at = Vector3.new(-22.5 + (i - 1) * 5, 0.6, z + 4)
+		local at = o + Vector3.new(-22.5 + (i - 1) * 5, 0.6, z + 4)
 		local marker = block(positions, ("Start%02d"):format(i), {
 			Size = Vector3.new(2, 0.2, 2),
 			CFrame = CFrame.lookAt(at, at + Vector3.new(0, 0, -1)),
@@ -541,7 +544,7 @@ local function buildStartLine(park: Instance)
 	end
 
 	-- 추락·사망 시 복귀하는 안전 지점 (3.6절)
-	local safeAt = Vector3.new(0, 0.6, z + 15)
+	local safeAt = o + Vector3.new(0, 0.6, z + 15)
 	block(startLine, "SafeSpawn", {
 		Size = Vector3.new(4, 0.2, 4),
 		CFrame = CFrame.lookAt(safeAt, safeAt + Vector3.new(0, 0, -1)),
@@ -580,7 +583,7 @@ function MapBuilder.buildPark(): Folder
 		Color3.fromRGB(60, 120, 50),
 		Enum.Material.Grass
 	)
-	buildStartLine(park)
+	buildStartLine(park, Vector3.zero, MapBuilder.START_LINE_Z)
 	folder(park, "ActiveLayout") -- 라운드마다 고른 소품 배치가 여기에 복제된다 (MapService)
 
 	park.Parent = maps
@@ -683,6 +686,20 @@ function MapBuilder.buildLobby(): Folder
 	lobby.Parent = workspace
 	return lobby
 end
+
+-- 다른 맵 빌더(BeachBuilder 등)가 같은 도우미를 쓰도록 공개
+MapBuilder.helpers = {
+	folder = folder,
+	make = make,
+	block = block,
+	ball = ball,
+	disc = disc,
+	sign = sign,
+	buildBoundary = buildBoundary,
+	buildStartLine = buildStartLine,
+	tree = tree,
+	BUILT_ATTRIBUTE = BUILT_ATTRIBUTE,
+}
 
 function MapBuilder.build()
 	MapBuilder.buildLobby()

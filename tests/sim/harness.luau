@@ -112,7 +112,7 @@ instanceSignal("Part", "Touched")
 roblox.implementMethod("RemoteEvent", "FireServer", function(self, ...)
 	table.insert(H.log, { kind = self.Name, target = "server", payload = { ... } })
 end)
-for _, c in { "PlayerGui", "Folder" } do
+for _, c in { "PlayerGui", "Folder", "Workspace" } do
 	pcall(function()
 		roblox.implementMethod(c, "GetAttributeChangedSignal", function()
 			return Signal.new()

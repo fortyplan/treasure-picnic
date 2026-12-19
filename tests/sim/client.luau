@@ -111,6 +111,8 @@ end
 
 local camera = H.workspace.CurrentCamera or roblox.Instance.new("Camera")
 camera.ViewportSize = roblox.Vector2.new(tonumber(process.env.SIM_WIDTH) or 1280, 720)
+H.workspace:SetAttribute("MapIds", "PicnicPark,SunnyBeach")
+H.workspace:SetAttribute("CurrentMap", "PicnicPark")
 local ok, err = pcall(function()
 	H.runScript(place:GetService("StarterPlayer").StarterPlayerScripts.Client.ClientMain)
 end)
@@ -126,6 +128,13 @@ check(
 	"화면 GUI 생성"
 )
 check(gui("DevPanel") ~= nil, "Studio 개발 패널")
+local mapButtons = 0
+for _, b in gui("DevPanel").Panel:GetChildren() do
+	if b:IsA("TextButton") and (string.find(b.Text, "Sunny Beach") or string.find(b.Text, "햇살 해변")) then
+		mapButtons += 1
+	end
+end
+check(mapButtons == 1, "개발 패널: 다음 판 맵 버튼")
 
 -- 캐릭터
 local character = roblox.Instance.new("Model")
@@ -148,8 +157,17 @@ check(
 )
 
 attributes.InRound = true
-serverSends("RoundStateChanged", { state = "Countdown", endsAt = now + 3, humans = 1, participants = 10 })
+serverSends(
+	"RoundStateChanged",
+	{ state = "Countdown", endsAt = now + 3, humans = 1, participants = 10, mapId = "SunnyBeach" }
+)
 frames(5)
+local announce = gui("GameGui"):FindFirstChild("Announce", true)
+print("    맵 안내: " .. (announce and announce.Text or "-"))
+check(
+	announce and (string.find(announce.Text, "Sunny Beach") or string.find(announce.Text, "햇살 해변")) ~= nil,
+	"카운트다운에 이번 맵 이름 안내"
+)
 check(gui("GameGui").HUD.Visible == true, "카운트다운에 HUD 표시")
 serverSends("RoundStateChanged", { state = "Playing", endsAt = now + 180, humans = 1, participants = 10 })
 local standings = {}

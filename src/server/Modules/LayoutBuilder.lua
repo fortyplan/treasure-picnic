@@ -1,17 +1,18 @@
--- LayoutBuilder: 보물 후보 지점과 소품 배치(Layout 1~4)를 ServerStorage에 만든다 (기획서 4.3, 4.4절)
+-- LayoutBuilder: 맵마다 보물 후보 지점과 소품 배치(Layout 1~4)를 ServerStorage에 만든다 (기획서 4.3, 4.4, 15절)
 --
--- 만든 결과 (클라이언트에는 복제되지 않음)
---   ServerStorage/TreasureSpawns/Fixed/          고정 후보 지점 (작은 파트, 속성 SpawnId·Zone)
---   ServerStorage/Layouts/Layout1..4/Props/      소품 모델 (나무, 덤불, 바위, 벤치, 그루터기)
---   ServerStorage/Layouts/Layout1..4/SpawnPoints/ 배치별 후보 지점
+-- 만든 결과 (클라이언트에는 복제되지 않음). <MapId>는 PicnicPark, SunnyBeach 등
+--   ServerStorage/MapData/<MapId>/Fixed/                     고정 후보 지점 (작은 파트, 속성 SpawnId·Zone)
+--   ServerStorage/MapData/<MapId>/Layouts/Layout1..4/Props/  소품 모델
+--   ServerStorage/MapData/<MapId>/Layouts/Layout1..4/SpawnPoints/ 배치별 후보 지점
 --
 -- 이미 있으면 만들지 않는다. Studio에서 직접 고친 배치가 있으면 그대로 쓴다.
 -- 편집 모드에서 파트로 남기려면 Command Bar에서:
---   require(game.ServerScriptService.Server.Modules.LayoutBuilder).build()
+--   require(game.ServerScriptService.Server.Modules.LayoutBuilder).buildAll()
 -- 소품을 옮기거나 바꿀 때는 그 근처의 SpawnPoints 파트도 같이 옮긴다.
 
 local ServerStorage = game:GetService("ServerStorage")
 
+local MapRegistry = require(script.Parent.MapRegistry)
 local SpawnPlan = require(script.Parent.SpawnPlan)
 
 local LayoutBuilder = {}
@@ -127,26 +128,118 @@ function PROP_BUILDERS.Stump(model: Model, base: CFrame, s: number)
 	}, Enum.PartType.Cylinder)
 end
 
-function LayoutBuilder.buildFixedSpawns()
-	local root = folder(ServerStorage, "TreasureSpawns")
+-- 맵 하나의 데이터 폴더 (ServerStorage/MapData/<MapId>)
+-- 해변 소품
+function PROP_BUILDERS.Palm(model: Model, base: CFrame, s: number)
+	part(model, "Trunk", {
+		Size = Vector3.new(1.4, 11, 1.4) * s,
+		CFrame = base * CFrame.new(0, 5.5 * s, 0) * CFrame.Angles(0, 0, math.rad(5)),
+		Color = Color3.fromRGB(150, 110, 70),
+		Material = Enum.Material.Wood,
+	})
+	for i = 1, 5 do
+		local angle = math.rad(i * 72)
+		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local from = Vector3.new(0, 11 * s, 0) + dir * 2.6 * s
+		local to = Vector3.new(0, 10 * s, 0) + dir * 6 * s
+		part(model, "Leaf" .. i, {
+			Size = Vector3.new(1, 0.3, 6) * s,
+			CFrame = base * CFrame.lookAt(from, to),
+			Color = Color3.fromRGB(70, 160, 70),
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+		})
+	end
+end
+
+function PROP_BUILDERS.Umbrella(model: Model, base: CFrame, s: number)
+	local colors = { Color3.fromRGB(240, 90, 90), Color3.fromRGB(90, 170, 240), Color3.fromRGB(250, 210, 80) }
+	part(model, "Pole", {
+		Size = Vector3.new(0.3, 7, 0.3) * s,
+		CFrame = base * CFrame.new(0, 3.5 * s, 0),
+		Color = Color3.fromRGB(245, 245, 245),
+		Material = Enum.Material.SmoothPlastic,
+	})
+	part(model, "Canopy", {
+		Size = Vector3.new(0.4 * s, 8 * s, 8 * s),
+		CFrame = base * CFrame.new(0, 7 * s, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = colors[1 + math.floor(s * 10) % 3],
+		Material = Enum.Material.Fabric,
+		CanCollide = false,
+	}, Enum.PartType.Cylinder)
+	part(model, "Towel", {
+		Size = Vector3.new(2.4, 0.1, 4.4),
+		CFrame = base * CFrame.new(-1.8, 0.05, 0),
+		Color = colors[1 + math.floor(s * 10 + 1) % 3],
+		Material = Enum.Material.Fabric,
+		CanCollide = false,
+	})
+end
+
+function PROP_BUILDERS.Chair(model: Model, base: CFrame, _s: number)
+	part(model, "Seat", {
+		Size = Vector3.new(2.4, 0.4, 3.2),
+		CFrame = base * CFrame.new(0, 1.2, 0),
+		Color = Color3.fromRGB(80, 160, 220),
+		Material = Enum.Material.Fabric,
+	})
+	part(model, "Back", {
+		Size = Vector3.new(2.4, 2.4, 0.4),
+		CFrame = base * CFrame.new(0, 2.2, 1.5) * CFrame.Angles(math.rad(-20), 0, 0),
+		Color = Color3.fromRGB(80, 160, 220),
+		Material = Enum.Material.Fabric,
+	})
+	for i, offset in
+		{ Vector3.new(-1, 0.5, -1.3), Vector3.new(1, 0.5, -1.3), Vector3.new(-1, 0.5, 1.3), Vector3.new(1, 0.5, 1.3) }
+	do
+		part(model, "Leg" .. i, {
+			Size = Vector3.new(0.2, 1, 0.2),
+			CFrame = base * CFrame.new(offset),
+			Color = Color3.fromRGB(230, 230, 230),
+			Material = Enum.Material.Metal,
+		})
+	end
+end
+
+function PROP_BUILDERS.Bucket(model: Model, base: CFrame, s: number)
+	part(model, "Bucket", {
+		Size = Vector3.new(1.4 * s, 1.2 * s, 1.2 * s),
+		CFrame = base * CFrame.new(0, 0.7 * s, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(255, 200, 40),
+		Material = Enum.Material.SmoothPlastic,
+	}, Enum.PartType.Cylinder)
+	part(model, "Spade", {
+		Size = Vector3.new(0.2, 1.8, 0.5),
+		CFrame = base * CFrame.new(0.9, 0.8, 0.3) * CFrame.Angles(0, 0, math.rad(20)),
+		Color = Color3.fromRGB(240, 80, 80),
+		Material = Enum.Material.SmoothPlastic,
+	})
+end
+
+function LayoutBuilder.mapFolder(mapId: string): Folder
+	return folder(folder(ServerStorage, "MapData"), mapId)
+end
+
+function LayoutBuilder.buildFixedSpawns(def)
+	local root = LayoutBuilder.mapFolder(def.ID)
 	if root:FindFirstChild("Fixed") then
 		return
 	end
 	local fixed = Instance.new("Folder")
 	fixed.Name = "Fixed"
-	for _, point in SpawnPlan.fixedPoints() do
+	for _, point in SpawnPlan.fixedPoints(def) do
 		spawnMarker(fixed, point)
 	end
 	fixed.Parent = root
 end
 
-function LayoutBuilder.buildLayout(index: number)
-	local layouts = folder(ServerStorage, "Layouts")
+function LayoutBuilder.buildLayout(def, index: number)
+	local layouts = folder(LayoutBuilder.mapFolder(def.ID), "Layouts")
 	local name = "Layout" .. index
 	if layouts:FindFirstChild(name) then
 		return
 	end
-	local plan = SpawnPlan.layout(index)
+	local plan = SpawnPlan.layout(def, index)
 	local layout = Instance.new("Folder")
 	layout.Name = name
 	local props = folder(layout, "Props")
@@ -154,7 +247,6 @@ function LayoutBuilder.buildLayout(index: number)
 		local model = Instance.new("Model")
 		model.Name = ("%s%02d"):format(prop.kind, i)
 		local base = CFrame.new(prop.position) * CFrame.Angles(0, prop.yaw, 0)
-		-- 벤치는 보물 지점이 벤치 아래(중심)라서 방향만 돌린다
 		PROP_BUILDERS[prop.kind](model, base, prop.scale)
 		model.Parent = props
 	end
@@ -165,10 +257,16 @@ function LayoutBuilder.buildLayout(index: number)
 	layout.Parent = layouts
 end
 
-function LayoutBuilder.build()
-	LayoutBuilder.buildFixedSpawns()
-	for i = 1, SpawnPlan.LAYOUT_COUNT do
-		LayoutBuilder.buildLayout(i)
+function LayoutBuilder.build(def)
+	LayoutBuilder.buildFixedSpawns(def)
+	for i = 1, def.LAYOUT_COUNT do
+		LayoutBuilder.buildLayout(def, i)
+	end
+end
+
+function LayoutBuilder.buildAll()
+	for _, entry in MapRegistry.MAPS do
+		LayoutBuilder.build(entry.def)
 	end
 end
 
@@ -190,8 +288,10 @@ function LayoutBuilder.readSpawnPoints(container: Instance): { { id: string, zon
 	return list
 end
 
-function LayoutBuilder.layoutCount(): number
-	local layouts = ServerStorage:FindFirstChild("Layouts")
+function LayoutBuilder.layoutCount(mapId: string): number
+	local data = ServerStorage:FindFirstChild("MapData")
+	local map = data and data:FindFirstChild(mapId)
+	local layouts = map and map:FindFirstChild("Layouts")
 	return if layouts then #layouts:GetChildren() else 0
 end
 

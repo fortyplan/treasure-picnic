@@ -36,6 +36,7 @@ local current = {
 	state = "Waiting",
 	endsAt = nil :: number?,
 	timeOfDay = nil :: string?,
+	mapId = nil :: string?,
 	isFinalEvent = false,
 }
 local lastResult = nil
@@ -50,6 +51,7 @@ local function payload()
 		state = current.state,
 		endsAt = current.endsAt,
 		timeOfDay = current.timeOfDay,
+		mapId = current.mapId,
 		isFinalEvent = current.isFinalEvent,
 		humans = #Players:GetPlayers(),
 		participants = #ScoreService.list(),
@@ -146,6 +148,7 @@ local function runPreparing()
 			player:LoadCharacter()
 		end
 	end
+	current.mapId = MapService.pickNextMap()
 	current.timeOfDay = MapService.pickRandomTimeOfDay()
 	MapService.pickNextLayout()
 	TreasureService.prepareRound()

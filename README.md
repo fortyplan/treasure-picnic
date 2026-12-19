@@ -1,6 +1,6 @@
 # Treasure Picnic
 
-친구들과 소풍 공원에서 동시에 출발해 3분 동안 숨겨진 쪽지를 찾아 점수를 겨루는 Roblox 실시간 멀티플레이 보물찾기 게임.
+친구들과 소풍 공원이나 햇살 해변에서 동시에 출발해 3분 동안 숨겨진 쪽지를 찾아 점수를 겨루는 Roblox 실시간 멀티플레이 보물찾기 게임.
 
 - 기획서: [docs/GAME_SPEC.md](docs/GAME_SPEC.md) (v1.2, 확정본. 핵심 규칙은 승인 없이 바꾸지 않는다)
 - 작업 순서와 진행 상황: [docs/TASKS.md](docs/TASKS.md)
@@ -101,25 +101,31 @@ Studio에서 실행하면 화면 왼쪽에 **개발 패널**이 뜬다. 게시�
 
 ### 맵을 직접 꾸미고 싶을 때
 
-기본 공원과 대기실은 실행할 때 코드(`MapBuilder`)가 만든다. 직접 꾸미려면 편집 모드에서 한 번 실제 파트로 만들어 둔다.
+맵은 2개(소풍 공원 `PicnicPark`, 햇살 해변 `SunnyBeach`)이고 라운드마다 무작위로 하나가 고정된다.
+대기실과 두 맵은 실행할 때 코드(`MapRegistry`)가 만든다. 직접 꾸미려면 편집 모드에서 한 번 실제 파트로 만들어 둔다.
 
 1. Rojo가 연결된 상태에서 Studio 위쪽 **View** 탭 → **Command Bar**를 켠다.
 2. 아래 줄을 붙여 넣고 Enter.
    ```lua
-   require(game.ServerScriptService.Server.Modules.MapBuilder).build()
+   require(game.ServerScriptService.Server.Modules.MapRegistry).buildAll()
    ```
-3. `Workspace`에 `Lobby`와 `Maps > PicnicPark`가 생긴다. 도구상자 에셋을 올려 꾸미고 `Ctrl+S`로 저장한다.
+3. `Workspace`에 `Lobby`, `Maps > PicnicPark`, `Maps > SunnyBeach`가 생긴다. 해변은 공원 동쪽 1000스터드 떨어진 곳에 있다. 도구상자 에셋을 올려 꾸미고 `Ctrl+S`로 저장한다.
    이미 있으면 코드는 새로 만들지 않고 그대로 쓴다.
 
-공원 안의 나무·바위·덤불·벤치 같은 **소품**은 "소품 배치(Layout) 1~4"로 따로 관리하고 라운드마다 바뀐다.
+맵 안의 나무·바위·파라솔 같은 **소품**은 맵마다 "소품 배치(Layout) 1~4"로 따로 관리하고 라운드마다 바뀐다.
 소품 배치와 보물 후보 지점도 같은 방법으로 파트로 만들 수 있다.
 
 ```lua
-require(game.ServerScriptService.Server.Modules.LayoutBuilder).build()
+require(game.ServerScriptService.Server.Modules.LayoutBuilder).buildAll()
 ```
 
-`ServerStorage > Layouts > Layout1~4 > Props`가 소품, `SpawnPoints`가 그 배치에서만 쓰는 보물 후보 지점이다.
-소품을 옮기면 근처 후보 지점(작은 투명 파트)도 같이 옮겨 주세요. 고정 후보 지점은 `ServerStorage > TreasureSpawns > Fixed`.
+`ServerStorage > MapData > (맵 이름) > Layouts > Layout1~4 > Props`가 소품, `SpawnPoints`가 그 배치에서만 쓰는 보물 후보 지점이다.
+소품을 옮기면 근처 후보 지점(작은 투명 파트)도 같이 옮겨 주세요. 고정 후보 지점은 `ServerStorage > MapData > (맵 이름) > Fixed`.
+
+예전 버전에서 만들어 저장한 `ServerStorage > Layouts`, `ServerStorage > TreasureSpawns`는 더 이상 쓰지 않으니 지워도 된다.
+
+맵을 하나 더 넣으려면 `BeachLayout.lua`(좌표·후보 지점)와 `BeachBuilder.lua`(지형)를 본떠 두 파일을 만들고 `MapRegistry.lua` 목록에 한 줄 추가한다.
+개발 패널의 "다음 판: (맵 이름)" 버튼으로 다음 라운드 맵을 정해서 확인할 수 있다.
 
 ### 자주 바꾸게 될 값
 

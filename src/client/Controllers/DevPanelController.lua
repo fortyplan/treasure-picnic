@@ -1,5 +1,6 @@
 -- DevPanelController: Studio 테스트 전용 패널
 --   * 시간대 전환 버튼 (낮 / 노을 / 밤)
+--   * 다음 판 맵 지정 버튼 (소풍 공원 / 햇살 해변)
 --   * 순간이동 버튼 (대기실 / 출발선 / 안전 지점)
 --   * 단계 건너뛰기 (대기 시간, 카운트다운, 라운드를 바로 끝냄)
 -- Studio에서만 보인다. 게시된 게임에서는 만들어지지 않는다.
@@ -74,13 +75,28 @@ local function build()
 	title.TextSize = 14
 	title.TextWrapped = true
 	title.Parent = frame
+	title.Size = UDim2.new(1, 0, 0, 54)
+	local function mapName(id: unknown): string
+		return if typeof(id) == "string" then Localization.get("Map." .. id) else "-"
+	end
 	local function refreshTitle()
 		local current = Lighting:GetAttribute("TimeOfDay")
 		local value = if typeof(current) == "string" then Localization.get("TimeOfDay." .. current) else "-"
-		title.Text = Localization.get("Dev.Title") .. "\n" .. Localization.format("Dev.TimeOfDay", { value = value })
+		local mapLine = Localization.format("Dev.Map", { value = mapName(workspace:GetAttribute("CurrentMap")) })
+		local nextMap = workspace:GetAttribute("NextMap")
+		if typeof(nextMap) == "string" then
+			mapLine ..= " → " .. mapName(nextMap)
+		end
+		title.Text = Localization.get("Dev.Title")
+			.. "\n"
+			.. Localization.format("Dev.TimeOfDay", { value = value })
+			.. "\n"
+			.. mapLine
 	end
 	refreshTitle()
 	Lighting:GetAttributeChangedSignal("TimeOfDay"):Connect(refreshTitle)
+	workspace:GetAttributeChangedSignal("CurrentMap"):Connect(refreshTitle)
+	workspace:GetAttributeChangedSignal("NextMap"):Connect(refreshTitle)
 
 	local order = 1
 	for _, name in GameConfig.TIME_OF_DAY do
@@ -93,6 +109,15 @@ local function build()
 			end
 		)
 		order += 1
+	end
+	local mapIds = workspace:GetAttribute("MapIds")
+	if typeof(mapIds) == "string" then
+		for _, id in string.split(mapIds, ",") do
+			makeButton(frame, Localization.format("Dev.NextMap", { map = mapName(id) }), order, function()
+				remote:FireServer("NextMap", id)
+			end)
+			order += 1
+		end
 	end
 	for _, target in
 		{
