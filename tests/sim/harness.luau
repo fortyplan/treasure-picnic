@@ -101,9 +101,27 @@ roblox.implementMethod("Model", "GetPivot", function(self)
 	local root = self.PrimaryPart or self:FindFirstChild("HumanoidRootPart")
 	return root and root.CFrame or CFrame.new()
 end)
-for _, c in { "Model" } do
+for _, c in { "Model", "Workspace" } do
 	instanceSignal(c, "DescendantAdded")
 end
+instanceSignal("RemoteEvent", "OnClientEvent")
+for _, c in { "TextButton", "ImageButton" } do
+	instanceSignal(c, "Activated")
+end
+instanceSignal("Part", "Touched")
+roblox.implementMethod("RemoteEvent", "FireServer", function(self, ...)
+	table.insert(H.log, { kind = self.Name, target = "server", payload = { ... } })
+end)
+for _, c in { "PlayerGui", "Folder" } do
+	pcall(function()
+		roblox.implementMethod(c, "GetAttributeChangedSignal", function()
+			return Signal.new()
+		end)
+	end)
+end
+roblox.implementMethod("Lighting", "GetAttributeChangedSignal", function()
+	return Signal.new()
+end)
 instanceSignal("RemoteEvent", "OnServerEvent")
 instanceSignal("Humanoid", "Died")
 roblox.implementMethod("BasePart", "SetNetworkOwner", function() end)
@@ -288,6 +306,10 @@ local game = {}
 function game:GetService(name)
 	return fakeServices[name] or place:GetService(name)
 end
+-- 클라이언트 시뮬레이션 등에서 서비스를 바꿔 끼울 때
+function H.overrideService(name, obj)
+	fakeServices[name] = obj
+end
 function game:BindToClose(fn)
 	table.insert(H.bindToClose, fn)
 end
@@ -316,6 +338,11 @@ local function makeEnv(scriptInstance)
 	end
 	env.RaycastParams = RaycastParams
 	env.Instance = { new = newInstance }
+	env.TweenInfo = env.TweenInfo or {
+		new = function(...)
+			return { ... }
+		end,
+	}
 	env.game = game
 	env.workspace = workspace
 	env.script = scriptInstance

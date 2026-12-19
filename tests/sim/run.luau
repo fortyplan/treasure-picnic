@@ -118,7 +118,10 @@ local function humanBrain(player, stopFlag)
 				end
 				target = best.position
 			else
-				if not wanderTarget or (Vector3.new(wanderTarget.X - pos.X, 0, wanderTarget.Z - pos.Z)).Magnitude < 3 then
+				if
+					not wanderTarget
+					or (Vector3.new(wanderTarget.X - pos.X, 0, wanderTarget.Z - pos.Z)).Magnitude < 3
+				then
 					wanderTarget = Vector3.new(math.random(-130, 130), 0, math.random(-130, 110))
 				end
 				target = wanderTarget
@@ -144,7 +147,11 @@ local bots = H.workspace:FindFirstChild("Bots")
 check(bots and #bots:GetChildren() == 9, "봇 9명 생성", bots and #bots:GetChildren())
 check(#ScoreService.list() == 10, "참가자 항상 10명", #ScoreService.list())
 local aliceRoot = rootOf(alice)
-check(aliceRoot and math.abs(aliceRoot.CFrame.Position.Z - (GameConfig and 124)) < 6, "출발선에 배치", aliceRoot and aliceRoot.CFrame.Position)
+check(
+	aliceRoot and math.abs(aliceRoot.CFrame.Position.Z - (GameConfig and 124)) < 6,
+	"출발선에 배치",
+	aliceRoot and aliceRoot.CFrame.Position
+)
 local humanoid = alice.Character:FindFirstChildOfClass("Humanoid")
 check(humanoid.WalkSpeed == 0 and humanoid.JumpHeight == 0, "카운트다운 중 이동·점프 제한")
 check(#H.events("TreasureVisible", alice) == 0, "출발 전에는 보물 정보 없음")
@@ -164,7 +171,11 @@ local counts = {}
 for _, t in available do
 	counts[t.type] = (counts[t.type] or 0) + 1
 end
-check(#available == 30 and counts.Normal == 24 and counts.Golden == 5 and counts.Special == 1, "보물 30개 (24/5/1)", #available)
+check(
+	#available == 30 and counts.Normal == 24 and counts.Golden == 5 and counts.Special == 1,
+	"보물 30개 (24/5/1)",
+	#available
+)
 check(H.workspace:FindFirstChild("LocalTreasures") == nil, "보물이 Workspace에 없음")
 local stop1 = { stop = false }
 humanBrain(alice, stop1)
@@ -230,7 +241,11 @@ end
 task.wait(0.3)
 local store = H.stores[GameConfig.DATASTORE_NAME]
 local saved = store and store["user_" .. alice.UserId]
-check(saved and saved.roundsPlayed == 1 and saved.wins == 0, "기록 저장 (라운드 1, 우승 0)", saved and saved.roundsPlayed)
+check(
+	saved and saved.roundsPlayed == 1 and saved.wins == 0,
+	"기록 저장 (라운드 1, 우승 0)",
+	saved and saved.roundsPlayed
+)
 check(saved and saved.totalCollected == byHuman, "저장된 보물 수", saved and saved.totalCollected)
 
 check(waitForState("Waiting", 5), "Intermission → Waiting")
@@ -291,7 +306,11 @@ local aliceData = ScoreService.getByPlayer(alice)
 local scoreBefore = aliceData.score
 rootOf(alice).CFrame = CFrame.new(0, -200, 0)
 task.wait(0.4)
-check(rootOf(alice).CFrame.Position.Y > -10 and rootOf(alice).CFrame.Position.Z > 110, "추락하면 출발선 근처 안전 지점", rootOf(alice).CFrame.Position)
+check(
+	rootOf(alice).CFrame.Position.Y > -10 and rootOf(alice).CFrame.Position.Z > 110,
+	"추락하면 출발선 근처 안전 지점",
+	rootOf(alice).CFrame.Position
+)
 check(aliceData.score == scoreBefore, "추락해도 점수 유지")
 
 -- 사람이 다 나가면 중단
@@ -315,13 +334,21 @@ for _, fn in H.bindToClose do
 	fn()
 end
 local carolSaved = store and store["user_" .. carol.UserId]
-check(carolSaved and carolSaved.roundsPlayed == 1, "실패했던 저장을 나중에(종료 시) 다시 저장", carolSaved and carolSaved.roundsPlayed)
+check(
+	carolSaved and carolSaved.roundsPlayed == 1,
+	"실패했던 저장을 나중에(종료 시) 다시 저장",
+	carolSaved and carolSaved.roundsPlayed
+)
 
 -- 예기치 않은 오류 확인
 local errors = {}
 for _, w in H.warnings do
 	if string.find(w, "오류") or string.find(w, "error") or string.find(w, "attempt to") then
-		if not string.find(w, "가짜 DataStore") and not string.find(w, "저장 실패") and not string.find(w, "불러오기 실패") then
+		if
+			not string.find(w, "가짜 DataStore")
+			and not string.find(w, "저장 실패")
+			and not string.find(w, "불러오기 실패")
+		then
 			table.insert(errors, w)
 		end
 	end

@@ -5,6 +5,10 @@
 - 기획서: [docs/GAME_SPEC.md](docs/GAME_SPEC.md) (v1.2, 확정본. 핵심 규칙은 승인 없이 바꾸지 않는다)
 - 작업 순서와 진행 상황: [docs/TASKS.md](docs/TASKS.md)
 - 코드 구조: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- 출시 준비: [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)
+
+현재 상태: Task 1~8 코드 완료. Studio 밖 자동 검증(단위 테스트, 서버 시뮬레이션, UI 실행 점검)은 통과했고,
+Studio에서 직접 확인할 항목은 [docs/TASKS.md](docs/TASKS.md)에 정리했다.
 
 코드는 이 저장소(`src/`)가 기준이고, [Rojo](https://rojo.space)가 Roblox Studio에 실시간으로 연결해 준다.
 place 파일(`.rbxl`)은 저장소에 올리지 않는다.
@@ -81,12 +85,19 @@ Rokit은 이 프로젝트가 쓰는 Rojo 버전(`rokit.toml`)을 그대로 설�
 
 GitHub Desktop에서 새 코드를 Pull하면, `rojo serve`가 켜져 있는 동안 Studio에 바로 반영된다.
 
+### 한 판의 흐름
+
+Play를 누르면 대기실에서 시작한다. Studio에서는 8초(실서버 20초) 뒤 봇 9명과 함께 출발선으로 옮겨지고,
+10초 카운트다운 뒤 3분 동안 보물을 찾는다. 가까이 가면 화면 가장자리가 빛나고, 5스터드 안이면 **줍기** 버튼(또는 E 키)이 나온다.
+마지막 30초에는 반짝 쪽지 3개가 나타난다. 끝나면 결과 화면을 보여주고 대기실로 돌아간다.
+
 ### Studio 개발 패널
 
 Studio에서 실행하면 화면 왼쪽에 **개발 패널**이 뜬다. 게시된 실제 게임에는 나오지 않는다.
 
 - 시간대: 낮 / 노을 / 밤 전환
 - 이동: 대기실 / 출발선 / 안전 지점으로 순간이동
+- 단계 건너뛰기: 대기 시간, 카운트다운, 3분 라운드를 바로 끝냄 (결과 화면 빨리 보기)
 
 ### 맵을 직접 꾸미고 싶을 때
 
@@ -100,8 +111,41 @@ Studio에서 실행하면 화면 왼쪽에 **개발 패널**이 뜬다. 게시�
 3. `Workspace`에 `Lobby`와 `Maps > PicnicPark`가 생긴다. 도구상자 에셋을 올려 꾸미고 `Ctrl+S`로 저장한다.
    이미 있으면 코드는 새로 만들지 않고 그대로 쓴다.
 
-주의: 공원 안의 나무·바위·덤불·벤치 같은 **소품**은 Task 2의 "소품 배치(Layout)"로 따로 관리한다.
-지금은 고정 구조(땅, 길, 연못, 놀이터 등)와 공원 바깥 장식만 꾸미는 것을 권장한다.
+공원 안의 나무·바위·덤불·벤치 같은 **소품**은 "소품 배치(Layout) 1~4"로 따로 관리하고 라운드마다 바뀐다.
+소품 배치와 보물 후보 지점도 같은 방법으로 파트로 만들 수 있다.
+
+```lua
+require(game.ServerScriptService.Server.Modules.LayoutBuilder).build()
+```
+
+`ServerStorage > Layouts > Layout1~4 > Props`가 소품, `SpawnPoints`가 그 배치에서만 쓰는 보물 후보 지점이다.
+소품을 옮기면 근처 후보 지점(작은 투명 파트)도 같이 옮겨 주세요. 고정 후보 지점은 `ServerStorage > TreasureSpawns > Fixed`.
+
+### 자주 바꾸게 될 값
+
+- 시간, 거리, 봇 실력: `src/shared/GameConfig.lua`
+- 보물 색·크기: `src/shared/TreasureConfig.lua`
+- 화면 문구(한국어·영어): `src/shared/Strings.lua`
+- 효과음: `src/shared/AudioConfig.lua` (지금은 Roblox 내장 소리를 임시로 씀)
+
+---
+
+## 자동 테스트 (Studio 없이)
+
+`rokit install`을 하면 Lune과 StyLua도 같이 설치된다. 저장소 폴더에서:
+
+```powershell
+rojo build -o build/sim.rbxlx
+lune run tests/run.luau
+lune run tests/sim/run.luau build/sim.rbxlx
+lune run tests/sim/client.luau build/sim.rbxlx
+```
+
+- `tests/run.luau`: 보물 배치, 순위, 저장 기록, 번역 표 등 순수 로직 단위 테스트
+- `tests/sim/run.luau`: 가짜 Roblox 환경에서 서버를 실제로 돌려 라운드 3번을 진행해 보는 통합 테스트
+- `tests/sim/client.luau`: 클라이언트 화면 코드를 실행해서 오류가 없는지 점검
+
+GitHub에 올릴 때마다 같은 검사가 자동으로 돈다. 물리, 화면 모양, 소리는 Studio에서 직접 봐야 한다.
 
 ---
 
@@ -120,8 +164,9 @@ Studio에서 실행하면 화면 왼쪽에 **개발 패널**이 뜬다. 게시�
 ```
 default.project.json   Rojo 설정 (src 폴더 → Studio 위치 연결)
 rokit.toml             Rojo 버전 고정
-src/shared/            → ReplicatedStorage.Shared   (설정값, 공용 타입, Remote 이름)
+src/shared/            → ReplicatedStorage.Shared   (설정값, 번역 표, 순위 계산, Remote 이름)
 src/server/            → ServerScriptService.Server (서버 시작점, 서비스, 모듈)
 src/client/            → StarterPlayerScripts.Client (클라이언트 시작점, 컨트롤러)
-docs/                  기획서, 작업 목록, 구조 설명
+docs/                  기획서, 작업 목록, 구조 설명, 출시 체크리스트
+tests/                 자동 테스트 (Lune)
 ```

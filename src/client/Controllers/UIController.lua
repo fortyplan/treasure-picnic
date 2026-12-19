@@ -234,6 +234,13 @@ end
 
 local lastCountdownShown = -1
 
+-- 매 프레임 같은 글자를 다시 넣지 않도록 (모바일 성능, 기획서 11.2절)
+local function setText(label: TextLabel, text: string)
+	if label.Text ~= text then
+		label.Text = text
+	end
+end
+
 local function refreshEveryFrame()
 	local round = ClientState.round
 	local inRound = ClientState.isInRound()
@@ -246,7 +253,7 @@ local function refreshEveryFrame()
 
 	if playingView then
 		if state == "Countdown" then
-			timerLabel.Text = UIKit.formatTime(GameConfig.ROUND_SECONDS)
+			setText(timerLabel, UIKit.formatTime(GameConfig.ROUND_SECONDS))
 			local n = left and math.ceil(left) or 0
 			if n ~= lastCountdownShown and n >= 1 and n <= 5 then
 				lastCountdownShown = n
@@ -254,7 +261,7 @@ local function refreshEveryFrame()
 				AudioController.play("Tick")
 			end
 		else
-			timerLabel.Text = UIKit.formatTime(left or 0)
+			setText(timerLabel, UIKit.formatTime(left or 0))
 		end
 		local urgent = round.isFinalEvent and state == "Playing"
 		timerLabel.TextColor3 = if urgent then Color3.fromRGB(230, 70, 90) else C.ink
@@ -262,16 +269,16 @@ local function refreshEveryFrame()
 		lastCountdownShown = -1
 		if state == "Waiting" then
 			if left then
-				lobbyTitle.Text = F("Lobby.NextRound", { seconds = math.ceil(left) })
+				setText(lobbyTitle, F("Lobby.NextRound", { seconds = math.ceil(left) }))
 			else
-				lobbyTitle.Text = L("Lobby.WaitingForPlayers")
+				setText(lobbyTitle, L("Lobby.WaitingForPlayers"))
 			end
 		elseif state == "Preparing" then
-			lobbyTitle.Text = L("Lobby.Preparing")
+			setText(lobbyTitle, L("Lobby.Preparing"))
 		else
-			lobbyTitle.Text = L("Lobby.RoundInProgress")
+			setText(lobbyTitle, L("Lobby.RoundInProgress"))
 		end
-		lobbySub.Text = F("Lobby.Players", { count = round.humans or #Players:GetPlayers() })
+		setText(lobbySub, F("Lobby.Players", { count = round.humans or #Players:GetPlayers() }))
 	end
 end
 

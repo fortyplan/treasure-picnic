@@ -93,6 +93,26 @@ function T.ok(cond, msg)
 	end
 end
 T.load = load
+T.readFile = function(path)
+	return fs.readFile(ROOT .. path)
+end
+-- 폴더 안의 .lua 파일 경로 전부 (하위 폴더 포함)
+T.luaFiles = function(dir)
+	local out = {}
+	local function walk(d)
+		for _, name in fs.readDir(ROOT .. d) do
+			local path = d .. "/" .. name
+			if fs.isDir(ROOT .. path) then
+				walk(path)
+			elseif string.match(name, "%.lua$") then
+				table.insert(out, path)
+			end
+		end
+	end
+	walk(dir)
+	table.sort(out)
+	return out
+end
 
 local specs = {}
 for _, name in fs.readDir(ROOT .. "tests") do
