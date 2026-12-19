@@ -1,0 +1,24 @@
+--!strict
+-- RemoteNames: RemoteEvent 이름 목록 (기획서 20절)
+-- 서버(Remotes 모듈)가 시작할 때 ReplicatedStorage.Remotes 안에 모두 만든다.
+-- 클라이언트는 이름으로 기다려서 가져온다.
+
+local RemoteNames = {
+	-- 서버 → 클라이언트
+	RoundStateChanged = "RoundStateChanged",
+	TreasureVisible = "TreasureVisible",
+	TreasureHidden = "TreasureHidden",
+	TreasureCollected = "TreasureCollected",
+	ScoreUpdated = "ScoreUpdated",
+	FinalEventStarted = "FinalEventStarted",
+	ResultUpdated = "ResultUpdated",
+	RecordUpdated = "RecordUpdated", -- 내 누적 기록·도감 (12절)
+
+	-- 클라이언트 → 서버
+	RequestPickup = "RequestPickup",
+
+	-- 개발용 (Studio에서만 서버가 처리)
+	DevCommand = "DevCommand",
+}
+
+return table.freeze(RemoteNames)

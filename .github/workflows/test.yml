@@ -1,0 +1,44 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rojo, Lune, StyLua (rokit.toml과 같은 버전)
+        run: |
+          mkdir -p "$HOME/bin"
+          cd "$HOME/bin"
+          curl -sSfL -o rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.8.0/rojo-7.8.0-linux-x86_64.zip
+          curl -sSfL -o lune.zip https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
+          curl -sSfL -o stylua.zip https://github.com/JohnnyMorganz/StyLua/releases/download/v2.7.0/stylua-linux-x86_64.zip
+          for f in *.zip; do unzip -o -q "$f"; done
+          chmod +x rojo lune stylua
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Format check
+        run: stylua --check src tests
+
+      - name: Build place
+        run: mkdir -p build && rojo build -o build/sim.rbxlx
+
+      - name: Unit tests
+        run: lune run tests/run.luau
+
+      - name: Server simulation
+        run: lune run tests/sim/run.luau build/sim.rbxlx
+
+      - name: Client smoke test (ko, PC)
+        run: lune run tests/sim/client.luau build/sim.rbxlx
+
+      - name: Client smoke test (en, mobile)
+        run: lune run tests/sim/client.luau build/sim.rbxlx
+        env:
+          SIM_LOCALE: en-us
+          SIM_TOUCH: "1"
+          SIM_WIDTH: "600"

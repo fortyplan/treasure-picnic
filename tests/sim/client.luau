@@ -1,0 +1,286 @@
+--[[
+	클라이언트 UI 실행 점검 (Lune)
+	  lune run tests/sim/client.luau build/sim.rbxlx
+	클라이언트 컨트롤러를 실제로 초기화하고 서버 신호를 흉내 내서 보내 본다.
+	UI 속성 이름 오타, nil 접근 같은 실행 오류를 잡는다. 화면 모양은 확인하지 못한다 (Studio 테스트 필요).
+]]
+
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local task = require("@lune/task")
+local Vector3 = roblox.Vector3
+
+local H = require("./harness")
+H.boot(process.args[1] or "build/sim.rbxlx")
+
+local place = H.place
+local RS = place:GetService("ReplicatedStorage")
+local Signal = H.Signal
+
+local failures = {}
+local function check(cond, name, detail)
+	if cond then
+		print("  ✓ " .. name)
+	else
+		print("  ✗ " .. name .. (if detail then "  (" .. tostring(detail) .. ")" else ""))
+		table.insert(failures, name)
+	end
+end
+
+-- 클라이언트용 가짜 서비스
+local playerGui = roblox.Instance.new("PlayerGui")
+local attributes = { InRound = true }
+local localPlayer = {
+	Name = "Tester",
+	UserId = 42,
+	LocaleId = process.env.SIM_LOCALE or "ko-kr",
+	Character = nil,
+}
+function localPlayer:WaitForChild(name)
+	assert(name == "PlayerGui")
+	return playerGui
+end
+function localPlayer:GetAttribute(k)
+	return attributes[k]
+end
+H.Players.LocalPlayer = localPlayer
+H.Players.list = { localPlayer }
+
+local renderStepped, heartbeat = Signal.new(), Signal.new()
+H.overrideService("RunService", {
+	IsStudio = function()
+		return true
+	end,
+	IsServer = function()
+		return false
+	end,
+	IsClient = function()
+		return true
+	end,
+	RenderStepped = renderStepped,
+	Heartbeat = heartbeat,
+})
+H.overrideService("TweenService", {
+	Create = function()
+		return { Play = function() end }
+	end,
+})
+H.overrideService("ContextActionService", {
+	BindAction = function()
+		H.bound = true
+	end,
+	UnbindAction = function()
+		H.bound = false
+	end,
+})
+H.overrideService(
+	"UserInputService",
+	{ TouchEnabled = process.env.SIM_TOUCH == "1", KeyboardEnabled = process.env.SIM_TOUCH ~= "1" }
+)
+local played = {}
+roblox.implementMethod("SoundService", "PlayLocalSound", function(_, sound)
+	table.insert(played, sound.Name)
+end)
+roblox.implementMethod("ParticleEmitter", "Emit", function() end)
+H.overrideService("StarterGui", {
+	SetCore = function() end,
+})
+H.overrideService("LocalizationService", { RobloxLocaleId = "ko-kr" })
+
+-- 서버가 만들어 두는 Remote 폴더 흉내
+local remotesFolder = roblox.Instance.new("Folder")
+remotesFolder.Name = "Remotes"
+for _, name in H.require(RS.Shared.RemoteNames) do
+	local r = roblox.Instance.new("RemoteEvent")
+	r.Name = name
+	r.Parent = remotesFolder
+end
+remotesFolder.Parent = RS
+
+local function serverSends(name, payload)
+	H.instanceSignal(remotesFolder[name], "OnClientEvent"):Fire(payload)
+	task.wait(0.02)
+end
+local function frames(n)
+	for _ = 1, n do
+		renderStepped:Fire(1 / 60)
+		heartbeat:Fire(1 / 60)
+		task.wait(0.005)
+	end
+end
+
+local camera = H.workspace.CurrentCamera or roblox.Instance.new("Camera")
+camera.ViewportSize = roblox.Vector2.new(tonumber(process.env.SIM_WIDTH) or 1280, 720)
+local ok, err = pcall(function()
+	H.runScript(place:GetService("StarterPlayer").StarterPlayerScripts.Client.ClientMain)
+end)
+check(ok, "ClientMain 초기화", err)
+task.wait(0.1)
+frames(3)
+
+local function gui(name)
+	return playerGui:FindFirstChild(name)
+end
+check(
+	gui("GameGui") and gui("PickupGui") and gui("ResultGui") and gui("CollectionGui") and gui("ProximityGlow"),
+	"화면 GUI 생성"
+)
+check(gui("DevPanel") ~= nil, "Studio 개발 패널")
+
+-- 캐릭터
+local character = roblox.Instance.new("Model")
+local root = roblox.Instance.new("Part")
+root.Name = "HumanoidRootPart"
+root.CFrame = roblox.CFrame.new(0, 3, 100)
+root.Parent = character
+character.Parent = H.workspace
+localPlayer.Character = character
+
+local now = H.workspace:GetServerTimeNow()
+serverSends("RoundStateChanged", { state = "Waiting", endsAt = now + 15, humans = 1, participants = 0 })
+attributes.InRound = nil
+frames(3)
+local lobbyTitle = gui("GameGui").LobbyPanel:FindFirstChildOfClass("TextLabel")
+print("    대기실 문구: " .. lobbyTitle.Text)
+check(
+	string.find(lobbyTitle.Text, "15") ~= nil or string.find(lobbyTitle.Text, "14") ~= nil,
+	"대기실 남은 시간 표시"
+)
+
+attributes.InRound = true
+serverSends("RoundStateChanged", { state = "Countdown", endsAt = now + 3, humans = 1, participants = 10 })
+frames(5)
+check(gui("GameGui").HUD.Visible == true, "카운트다운에 HUD 표시")
+serverSends("RoundStateChanged", { state = "Playing", endsAt = now + 180, humans = 1, participants = 10 })
+local standings = {}
+for i = 1, 10 do
+	table.insert(standings, {
+		participantId = if i == 3 then "user:42" else ("bot:" .. i),
+		name = if i == 3 then "Tester" else ("[BOT] B" .. i),
+		isBot = i ~= 3,
+		score = 100 - i * 10,
+		count = 10 - i,
+		rank = i,
+	})
+end
+serverSends("ScoreUpdated", standings)
+frames(3)
+local hud = gui("GameGui").HUD
+local texts = {}
+for _, d in hud:GetDescendants() do
+	if d:IsA("TextLabel") and d.Text ~= "" then
+		table.insert(texts, d.Text)
+	end
+end
+print("    HUD: " .. table.concat(texts, " | "))
+check(table.find(texts, "3위 / 10명") or table.find(texts, "#3 of 10"), "내 순위 표시")
+
+-- 보물이 보이고 가까이 가면 줍기 버튼
+serverSends("TreasureVisible", { { id = "T1_01", type = "Golden", position = Vector3.new(0, 0.35, 96) } })
+frames(10)
+local localTreasures = H.workspace:FindFirstChild("LocalTreasures")
+check(localTreasures and localTreasures:FindFirstChild("T1_01"), "받은 보물만 로컬로 그림")
+check(gui("PickupGui").Pickup.Visible == true, "5스터드 안이면 줍기 버튼 표시")
+check(H.bound == true, "E 키 바인딩")
+local glow = gui("ProximityGlow"):FindFirstChild("Edge1")
+check(glow and glow.BackgroundTransparency < 1, "가까우면 화면 가장자리 빛")
+check(table.find(played, "Chime") ~= nil, "매우 가까우면 종소리")
+H.instanceSignal(gui("PickupGui").Pickup, "Activated"):Fire()
+task.wait(0.02)
+local fired = H.events("RequestPickup", "server")
+check(#fired == 1 and fired[1].payload[1] == "T1_01", "줍기 버튼 → 보물 ID만 서버로")
+serverSends("TreasureCollected", {
+	treasureId = "T1_01",
+	treasureType = "Golden",
+	score = 30,
+	collectorId = "user:42",
+	collectorName = "Tester",
+	isBot = false,
+})
+frames(3)
+check(table.find(played, "CollectGolden") ~= nil, "획득 효과음")
+local announce = gui("GameGui").Announce
+print("    알림: " .. announce.Text)
+check(announce.Visible and string.find(announce.Text, "30") ~= nil, "획득 알림 +30")
+root.CFrame = roblox.CFrame.new(0, 3, 50)
+frames(5)
+check(gui("PickupGui").Pickup.Visible == false, "멀어지면 줍기 버튼 숨김")
+
+serverSends("TreasureVisible", { { id = "T1_02", type = "Special", position = Vector3.new(10, 0.35, 60) } })
+serverSends("TreasureCollected", {
+	treasureId = "T1_02",
+	treasureType = "Special",
+	score = 50,
+	collectorId = "bot:1",
+	collectorName = "[BOT] Pip",
+	isBot = true,
+})
+frames(2)
+print("    알림: " .. announce.Text)
+check(string.find(announce.Text, "Pip") ~= nil, "특별 쪽지 전체 알림 (이름만)")
+check(localTreasures:FindFirstChild("T1_02") == nil, "남이 주운 보물은 바로 사라짐")
+serverSends("FinalEventStarted", { endsAt = now + 30, count = 3 })
+frames(2)
+print("    알림: " .. announce.Text)
+check(string.find(announce.Text, "30") ~= nil, "마지막 30초 알림")
+
+local rows = {}
+for i, s in standings do
+	table.insert(rows, {
+		participantId = s.participantId,
+		name = s.name,
+		isBot = s.isBot,
+		rank = i,
+		score = s.score,
+		count = s.count,
+		normal = 1,
+		golden = 1,
+		special = 0,
+		event = 1,
+		isWinner = false,
+	})
+end
+serverSends("RoundStateChanged", { state = "Results", endsAt = now + 15, humans = 1, participants = 10 })
+serverSends("ResultUpdated", { rows = rows, winnerCount = 0, winsCounted = false })
+frames(2)
+local panel = gui("ResultGui").Panel
+check(panel.Visible, "결과 화면 표시")
+local rowCount = 0
+for _, d in panel:GetDescendants() do
+	if d:IsA("Frame") and d.Parent and d.Parent:IsA("ScrollingFrame") then
+		rowCount += 1
+	end
+end
+check(rowCount == 10, "결과 10줄", rowCount)
+serverSends("RoundStateChanged", { state = "Intermission", endsAt = now + 5, humans = 1, participants = 10 })
+frames(1)
+check(panel.Visible == false, "다음 단계에서 결과 화면 닫힘")
+check(#localTreasures:GetChildren() <= 1, "라운드 끝나면 로컬 보물 정리")
+
+serverSends("RecordUpdated", {
+	roundsPlayed = 3,
+	wins = 1,
+	bestScore = 120,
+	totalCollected = 12,
+	normalFound = 8,
+	goldenFound = 3,
+	specialFound = 1,
+	eventFound = 0,
+})
+H.instanceSignal(gui("CollectionGui").Open, "Activated"):Fire()
+task.wait(0.02)
+check(gui("CollectionGui").Panel.Visible, "기록·도감 열기")
+local bookTexts = {}
+for _, d in gui("CollectionGui").Panel:GetDescendants() do
+	if d:IsA("TextLabel") and d.Text ~= "" then
+		table.insert(bookTexts, d.Text)
+	end
+end
+print("    도감: " .. table.concat(bookTexts, " | "))
+check(table.find(bookTexts, "120") ~= nil, "최고 점수 표시")
+
+for _, w in H.warnings do
+	print("    [경고] " .. w)
+end
+print(if #failures == 0 then "\n클라이언트 점검 통과" else ("\n실패 " .. #failures))
+process.exit(if #failures == 0 then 0 else 1)

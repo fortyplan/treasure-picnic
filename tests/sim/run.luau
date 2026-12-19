@@ -1,0 +1,367 @@
+--[[
+	서버 통합 시뮬레이션 (Lune)
+	저장소 폴더에서:
+	  rojo build -o build/sim.rbxlx
+	  lune run tests/sim/run.luau build/sim.rbxlx
+	라운드를 짧게 줄여(대기 1초, 라운드 20초) 사람 1~2명 + 봇으로 실제 서버 코드를 돌려 본다.
+]]
+
+local process = require("@lune/process")
+local task = require("@lune/task")
+local roblox = require("@lune/roblox")
+local Vector3 = roblox.Vector3
+local CFrame = roblox.CFrame
+
+local H = require("./harness")
+H.verbose = process.env.SIM_VERBOSE == "1"
+H.boot(process.args[1] or "build/sim.rbxlx")
+
+local passed, failed = 0, 0
+local function check(cond, name, detail)
+	if cond then
+		passed += 1
+		print("  ✓ " .. name)
+	else
+		failed += 1
+		print("  ✗ " .. name .. (if detail then ("  (" .. tostring(detail) .. ")") else ""))
+	end
+end
+
+local place = H.place
+local RS = place:GetService("ReplicatedStorage")
+local SSS = place:GetService("ServerScriptService")
+local GameConfig = H.require(RS.Shared.GameConfig)
+
+-- 시뮬레이션용으로 시간 단축
+GameConfig.DEV.WAITING_SECONDS = 1
+GameConfig.COUNTDOWN_SECONDS = 1
+GameConfig.ROUND_SECONDS = 20
+GameConfig.FINAL_EVENT_SECONDS = 6
+GameConfig.ENDING_SECONDS = 0.5
+GameConfig.RESULT_SECONDS = 1
+GameConfig.INTERMISSION_SECONDS = 0.5
+GameConfig.AUTOSAVE_MIN_INTERVAL = 0
+GameConfig.SAVE_RETRY_DELAY = 0.05
+
+-- 반경 노출 검사: TreasureVisible을 보낼 때마다 그 사람과의 거리 확인
+local visibilityViolations = 0
+local visibleTo = {} -- player → { id → info }
+H.onFire = function(kind, target, payload)
+	if kind == "TreasureVisible" then
+		local player = target
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		visibleTo[player] = visibleTo[player] or {}
+		for _, t in payload do
+			if not root or (t.position - root.CFrame.Position).Magnitude > GameConfig.VISIBILITY_RADIUS + 0.01 then
+				visibilityViolations += 1
+			end
+			visibleTo[player][t.id] = t
+		end
+	elseif kind == "TreasureHidden" then
+		visibleTo[target] = visibleTo[target] or {}
+		for _, id in payload do
+			visibleTo[target][id] = nil
+		end
+	elseif kind == "TreasureCollected" then
+		for _, set in visibleTo do
+			set[payload.treasureId] = nil
+		end
+	end
+end
+
+H.runScript(SSS.Server.ServerMain)
+local Services = SSS.Server.Services
+local RoundService = H.require(Services.RoundService)
+local TreasureService = H.require(Services.TreasureService)
+local ScoreService = H.require(Services.ScoreService)
+local AntiExploit = H.require(SSS.Server.Modules.AntiExploit)
+
+local function waitForState(state, timeout)
+	local started = os.clock()
+	while RoundService.getState() ~= state do
+		if os.clock() - started > (timeout or 30) then
+			return false
+		end
+		task.wait(0.05)
+	end
+	return true
+end
+
+local function rootOf(player)
+	return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+end
+
+-- 사람 흉내: 보이는 보물 중 가장 가까운 것으로 걸어가서 줍기 요청
+local function humanBrain(player, stopFlag)
+	task.spawn(function()
+		local wanderTarget = nil
+		while not stopFlag.stop do
+			task.wait(0.1)
+			local root = rootOf(player)
+			if not root or RoundService.getState() ~= "Playing" then
+				continue
+			end
+			local pos = root.CFrame.Position
+			local best, bestD = nil, math.huge
+			for _, t in visibleTo[player] or {} do
+				local d = Vector3.new(t.position.X - pos.X, 0, t.position.Z - pos.Z).Magnitude
+				if d < bestD then
+					best, bestD = t, d
+				end
+			end
+			local target
+			if best then
+				if bestD <= GameConfig.COLLECT_DISTANCE - 0.5 then
+					H.clientFire(player, "RequestPickup", best.id)
+					task.wait(0.15)
+					continue
+				end
+				target = best.position
+			else
+				if
+					not wanderTarget
+					or (Vector3.new(wanderTarget.X - pos.X, 0, wanderTarget.Z - pos.Z)).Magnitude < 3
+				then
+					wanderTarget = Vector3.new(math.random(-130, 130), 0, math.random(-130, 110))
+				end
+				target = wanderTarget
+			end
+			local flat = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
+			local step = math.min(flat.Magnitude, 16 * 0.1)
+			if flat.Magnitude > 0 then
+				local n = pos + flat.Unit * step
+				root.CFrame = CFrame.new(n.X, target.Y + 3, n.Z)
+			end
+		end
+	end)
+end
+
+print("▶ 라운드 1: 사람 1명 + 봇 9명")
+local alice = H.addPlayer("Alice")
+task.wait(0.3)
+check(alice.Character ~= nil, "접속하면 대기실에 캐릭터 생성")
+check(rootOf(alice) and rootOf(alice).CFrame.Position.Z > 380, "대기실 위치")
+check(waitForState("Countdown", 10), "1명이면 대기 후 자동 시작")
+task.wait(0.2)
+local bots = H.workspace:FindFirstChild("Bots")
+check(bots and #bots:GetChildren() == 9, "봇 9명 생성", bots and #bots:GetChildren())
+check(#ScoreService.list() == 10, "참가자 항상 10명", #ScoreService.list())
+local aliceRoot = rootOf(alice)
+check(
+	aliceRoot and math.abs(aliceRoot.CFrame.Position.Z - (GameConfig and 124)) < 6,
+	"출발선에 배치",
+	aliceRoot and aliceRoot.CFrame.Position
+)
+local humanoid = alice.Character:FindFirstChildOfClass("Humanoid")
+check(humanoid.WalkSpeed == 0 and humanoid.JumpHeight == 0, "카운트다운 중 이동·점프 제한")
+check(#H.events("TreasureVisible", alice) == 0, "출발 전에는 보물 정보 없음")
+local botNamesOk = true
+for _, p in ScoreService.list() do
+	if p.isBot and string.sub(p.displayName, 1, 6) ~= "[BOT] " then
+		botNamesOk = false
+	end
+end
+check(botNamesOk, "봇 이름에 [BOT]")
+
+check(waitForState("Playing", 5), "Playing 시작")
+task.wait(0.1)
+check(humanoid.WalkSpeed == GameConfig.WALK_SPEED, "출발과 동시에 이동 허용")
+local available = TreasureService.getAvailable()
+local counts = {}
+for _, t in available do
+	counts[t.type] = (counts[t.type] or 0) + 1
+end
+check(
+	#available == 30 and counts.Normal == 24 and counts.Golden == 5 and counts.Special == 1,
+	"보물 30개 (24/5/1)",
+	#available
+)
+check(H.workspace:FindFirstChild("LocalTreasures") == nil, "보물이 Workspace에 없음")
+local stop1 = { stop = false }
+humanBrain(alice, stop1)
+
+local sawFinal = false
+local eventCount = 0
+while RoundService.getState() == "Playing" do
+	if not sawFinal and #H.events("FinalEventStarted") > 0 then
+		sawFinal = true
+		for _, t in TreasureService.getAvailable() do
+			if t.type == "Event" then
+				eventCount += 1
+			end
+		end
+	end
+	task.wait(0.1)
+end
+stop1.stop = true
+check(sawFinal, "마지막 구간 이벤트 시작")
+check(eventCount == 3, "반짝 쪽지 3개", eventCount)
+check(visibilityViolations == 0, "반경 60 밖 보물은 보내지 않음", visibilityViolations)
+local collected = H.events("TreasureCollected")
+local byBot, byHuman = 0, 0
+local seenIds, dup = {}, 0
+for _, e in collected do
+	if seenIds[e.payload.treasureId] then
+		dup += 1
+	end
+	seenIds[e.payload.treasureId] = true
+	if e.payload.isBot then
+		byBot += 1
+	else
+		byHuman += 1
+	end
+end
+print(("    (라운드 1 획득: 사람 %d개, 봇 %d개)"):format(byHuman, byBot))
+check(byHuman > 0, "사람이 줍기 성공")
+check(byBot > 0, "봇도 시야로 찾아서 줍기")
+check(dup == 0, "같은 보물 중복 획득 없음")
+
+check(waitForState("Results", 5), "Ending → Results")
+task.wait(0.1)
+local results = H.events("ResultUpdated")
+local result = results[#results] and results[#results].payload
+check(result and #result.rows == 10, "결과 10명")
+if result then
+	local sorted = true
+	for i = 2, #result.rows do
+		if result.rows[i].score > result.rows[i - 1].score then
+			sorted = false
+		end
+	end
+	check(sorted, "점수 순 정렬")
+	check(result.winsCounted == false and result.winnerCount == 0, "사람 1명이면 우승 기록 없음")
+	local aliceRow
+	for _, r in result.rows do
+		if r.participantId == "user:" .. alice.UserId then
+			aliceRow = r
+		end
+	end
+	check(aliceRow and aliceRow.count == byHuman, "결과의 내 보물 수가 실제와 같음")
+end
+task.wait(0.3)
+local store = H.stores[GameConfig.DATASTORE_NAME]
+local saved = store and store["user_" .. alice.UserId]
+check(
+	saved and saved.roundsPlayed == 1 and saved.wins == 0,
+	"기록 저장 (라운드 1, 우승 0)",
+	saved and saved.roundsPlayed
+)
+check(saved and saved.totalCollected == byHuman, "저장된 보물 수", saved and saved.totalCollected)
+
+check(waitForState("Waiting", 5), "Intermission → Waiting")
+task.wait(0.2)
+check(#H.workspace.Bots:GetChildren() == 0, "라운드 끝나면 봇 제거")
+check(rootOf(alice) and rootOf(alice).CFrame.Position.Z > 380, "대기실로 복귀")
+check(#TreasureService.getAvailable() == 0, "남은 보물 정리")
+
+print("▶ 라운드 2: 사람 2명, 동시 줍기, 부정 요청")
+local bob = H.addPlayer("Bob")
+check(waitForState("Playing", 10), "2명 라운드 시작")
+local bots2 = #H.workspace.Bots:GetChildren()
+check(bots2 == 8, "봇 8명 (2명 + 8)", bots2)
+-- 같은 보물 위에 두 사람을 세우고 같은 프레임에 요청
+local target = TreasureService.getAvailable()[1]
+for _, p in { alice, bob } do
+	rootOf(p).CFrame = CFrame.new(target.position + Vector3.new(0, 3, 0))
+end
+local before = #H.events("TreasureCollected")
+H.clientFire(alice, "RequestPickup", target.id)
+H.clientFire(bob, "RequestPickup", target.id)
+task.wait(0.2)
+local claims = 0
+for i = before + 1, #H.events("TreasureCollected") do
+	if H.log and H.events("TreasureCollected")[i].payload.treasureId == target.id then
+		claims += 1
+	end
+end
+check(claims == 1, "두 명이 동시에 주워도 한 명만 점수", claims)
+-- 먼 보물 요청
+local far
+for _, t in TreasureService.getAvailable() do
+	if (t.position - rootOf(bob).CFrame.Position).Magnitude > 30 then
+		far = t
+		break
+	end
+end
+H.clientFire(bob, "RequestPickup", far.id)
+H.clientFire(bob, "RequestPickup", 12345)
+task.wait(0.1)
+local strikes = AntiExploit.getStrikes(bob)
+check((strikes.pickup_too_far or 0) >= 1, "먼 보물 요청은 거부·기록")
+check(far.status == "Available", "먼 보물은 그대로")
+check((strikes.bad_pickup_arg or 0) >= 1, "잘못된 인자 기록")
+for _ = 1, 12 do
+	H.clientFire(bob, "RequestPickup", "nope")
+end
+task.wait(0.1)
+check((AntiExploit.getStrikes(bob).pickup_rate or 0) >= 1, "초당 5회 넘는 요청 제한")
+
+-- 라운드 중 새로 들어온 사람은 대기실
+local carol = H.addPlayer("Carol")
+task.wait(0.3)
+check(not ScoreService.isParticipant(carol), "라운드 중 입장 → 이번 라운드 비참가")
+check(rootOf(carol) and rootOf(carol).CFrame.Position.Z > 380, "라운드 중 입장 → 대기실")
+-- 추락: 안전 지점으로 (점수 유지)
+local aliceData = ScoreService.getByPlayer(alice)
+local scoreBefore = aliceData.score
+rootOf(alice).CFrame = CFrame.new(0, -200, 0)
+task.wait(0.4)
+check(
+	rootOf(alice).CFrame.Position.Y > -10 and rootOf(alice).CFrame.Position.Z > 110,
+	"추락하면 출발선 근처 안전 지점",
+	rootOf(alice).CFrame.Position
+)
+check(aliceData.score == scoreBefore, "추락해도 점수 유지")
+
+-- 사람이 다 나가면 중단
+H.removePlayer(alice)
+H.removePlayer(bob)
+task.wait(0.1)
+check(waitForState("Waiting", 3), "참가자가 모두 나가면 라운드 중단 → Waiting")
+task.wait(0.2)
+check(#H.workspace.Bots:GetChildren() == 0, "중단 시 봇 제거")
+
+print("▶ 라운드 3: Carol 혼자, 저장 실패에도 진행")
+check(waitForState("Playing", 10), "다음 라운드에 Carol 참가")
+check(ScoreService.isParticipant(carol), "Carol 참가자")
+H.dataFailures = 100
+check(waitForState("Results", 30), "저장소 오류가 있어도 라운드 진행")
+check(waitForState("Waiting", 10), "다음 대기로")
+H.dataFailures = 0
+
+-- 서버 종료 시 저장
+for _, fn in H.bindToClose do
+	fn()
+end
+local carolSaved = store and store["user_" .. carol.UserId]
+check(
+	carolSaved and carolSaved.roundsPlayed == 1,
+	"실패했던 저장을 나중에(종료 시) 다시 저장",
+	carolSaved and carolSaved.roundsPlayed
+)
+
+-- 예기치 않은 오류 확인
+local errors = {}
+for _, w in H.warnings do
+	if string.find(w, "오류") or string.find(w, "error") or string.find(w, "attempt to") then
+		if
+			not string.find(w, "가짜 DataStore")
+			and not string.find(w, "저장 실패")
+			and not string.find(w, "불러오기 실패")
+		then
+			table.insert(errors, w)
+		end
+	end
+end
+check(#errors == 0, "예상하지 못한 서버 오류 없음", errors[1])
+
+local seen = {}
+for _, w in H.warnings do
+	local key = string.sub(w, 1, 60)
+	if not seen[key] then
+		seen[key] = true
+		print("    [서버 경고] " .. string.sub(w, 1, 140))
+	end
+end
+print(("\n통과 %d, 실패 %d"):format(passed, failed))
+process.exit(if failed > 0 then 1 else 0)
