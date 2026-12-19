@@ -60,6 +60,26 @@ local function getStore(): DataStore?
 	return nil
 end
 
+-- Studio에서 API 접근이 꺼져 있을 때 나는 오류면 저장을 아예 끈다 (재시도해도 소용없음)
+local function disableIfNoAccess(err: any): boolean
+	local text = tostring(err)
+	if
+		string.find(text, "StudioAccessToApisNotAllowed")
+		or string.find(text, "API Services")
+		or string.find(text, "publish")
+	then
+		if not storeDisabled then
+			storeDisabled = true
+			warn(
+				"[DataService] Studio에서 DataStore 접근이 꺼져 있어 기록 저장을 끕니다. 게임을 게시하고 "
+					.. "Game Settings > Security > Enable Studio Access to API Services를 켜 주세요."
+			)
+		end
+		return true
+	end
+	return false
+end
+
 local function sendRecord(player: Player)
 	local profile = profiles[player]
 	if profile and player.Parent == Players then
@@ -134,6 +154,9 @@ function DataService.save(player: Player, force: boolean?): boolean
 		end)
 		if ok then
 			saved = true
+			break
+		end
+		if disableIfNoAccess(err) then
 			break
 		end
 		warn(("[DataService] 저장 실패 (%d/%d): %s"):format(attempt, GameConfig.SAVE_RETRIES, tostring(err)))
