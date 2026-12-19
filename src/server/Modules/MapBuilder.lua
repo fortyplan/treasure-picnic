@@ -88,7 +88,8 @@ local function disc(
 	return make("Part", parent, name, props, Enum.PartType.Cylinder)
 end
 
-local function sign(part: BasePart, text: string)
+-- textKey: Strings.lua의 번역 키. 클라이언트가 플레이어 언어로 바꿔 보여준다.
+local function sign(part: BasePart, textKey: string, fallbackText: string)
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
@@ -97,7 +98,8 @@ local function sign(part: BasePart, text: string)
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
-		label.Text = text
+		label.Text = fallbackText
+		label:SetAttribute("TextKey", textKey)
 		label.TextScaled = true
 		label.Font = Enum.Font.FredokaOne
 		label.TextColor3 = Color3.fromRGB(90, 60, 30)
@@ -531,7 +533,7 @@ local function buildStartLine(park: Instance)
 		Color = Color3.fromRGB(255, 240, 200),
 		Material = Enum.Material.Fabric,
 	})
-	sign(banner, "출발선  START")
+	sign(banner, "Sign.StartLine", "START")
 
 	-- 출발 위치 10개: 같은 출발선 안, 5스터드 간격, 공원 쪽(-Z)을 바라봄
 	local positions = folder(startLine, "StartPositions")
@@ -638,7 +640,7 @@ function MapBuilder.buildLobby(): Folder
 		Color = Color3.fromRGB(255, 245, 220),
 		Material = Enum.Material.WoodPlanks,
 	})
-	sign(signPart, "Treasure Picnic 대기실")
+	sign(signPart, "Sign.Lobby", "Treasure Picnic")
 
 	-- 트램펄린: 클라이언트 LobbyController가 태그 "Trampoline"을 보고 튕겨 준다
 	local trampolines = folder(lobby, "Trampolines")

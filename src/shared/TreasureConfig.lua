@@ -1,12 +1,13 @@
 --!strict
 -- TreasureConfig: 보물 종류별 외형·표시 정보 (기획서 4.1, 4.2절)
+-- 이름 문구는 Strings.lua에 있고 여기서는 번역 키만 가진다 (34절).
 -- 수량과 점수는 GameConfig가 기준이다. 여기서는 GameConfig 값을 읽어 함께 묶어 둔다.
 
 local GameConfig = require(script.Parent.GameConfig)
 
 export type TreasureTypeInfo = {
 	id: string,
-	displayName: string,
+	nameKey: string, -- Strings.lua 번역 키 (화면 표시는 Localization.get(nameKey))
 	score: number,
 	count: number,
 	color: Color3,
@@ -20,7 +21,7 @@ local TreasureConfig = {}
 TreasureConfig.Types = {
 	Normal = {
 		id = "Normal",
-		displayName = "일반 쪽지",
+		nameKey = "Treasure.Normal",
 		score = GameConfig.TREASURE_TYPES.Normal.Score,
 		count = GameConfig.TREASURE_TYPES.Normal.Count,
 		color = Color3.fromRGB(255, 250, 235), -- 연한 크림색
@@ -30,7 +31,7 @@ TreasureConfig.Types = {
 	},
 	Golden = {
 		id = "Golden",
-		displayName = "황금 쪽지",
+		nameKey = "Treasure.Golden",
 		score = GameConfig.TREASURE_TYPES.Golden.Score,
 		count = GameConfig.TREASURE_TYPES.Golden.Count,
 		color = Color3.fromRGB(255, 200, 40),
@@ -40,7 +41,7 @@ TreasureConfig.Types = {
 	},
 	Special = {
 		id = "Special",
-		displayName = "특별 쪽지",
+		nameKey = "Treasure.Special",
 		score = GameConfig.TREASURE_TYPES.Special.Score,
 		count = GameConfig.TREASURE_TYPES.Special.Count,
 		color = Color3.fromRGB(235, 90, 200), -- 분홍·보라 계열
@@ -50,7 +51,7 @@ TreasureConfig.Types = {
 	},
 	Event = {
 		id = "Event",
-		displayName = "반짝 쪽지",
+		nameKey = "Treasure.Event",
 		score = GameConfig.FINAL_EVENT_TREASURE_SCORE,
 		count = GameConfig.FINAL_EVENT_TREASURE_COUNT,
 		color = Color3.fromRGB(110, 210, 255), -- 하늘색 (황금 쪽지와 확실히 다르게)

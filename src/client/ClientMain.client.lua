@@ -3,10 +3,12 @@
 
 local Controllers = script.Parent.Controllers
 
+local LocalizationController = require(Controllers.LocalizationController)
 local CoreGuiController = require(Controllers.CoreGuiController)
 local LobbyController = require(Controllers.LobbyController)
 local DevPanelController = require(Controllers.DevPanelController)
 
+LocalizationController.init()
 CoreGuiController.init()
 LobbyController.init()
 DevPanelController.init()

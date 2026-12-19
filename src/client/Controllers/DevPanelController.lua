@@ -11,10 +11,9 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local Remotes = require(Shared.Remotes)
+local Localization = require(Shared.Localization)
 
 local DevPanelController = {}
-
-local TIME_LABELS = { Day = "낮", Sunset = "노을", Night = "밤" }
 
 local function makeButton(parent: Instance, text: string, order: number, onClick: () -> ())
 	local button = Instance.new("TextButton")
@@ -76,26 +75,32 @@ local function build()
 	title.Parent = frame
 	local function refreshTitle()
 		local current = Lighting:GetAttribute("TimeOfDay")
-		title.Text = "개발 패널\n시간대: " .. (TIME_LABELS[current] or "-")
+		local value = if typeof(current) == "string" then Localization.get("TimeOfDay." .. current) else "-"
+		title.Text = Localization.get("Dev.Title") .. "\n" .. Localization.format("Dev.TimeOfDay", { value = value })
 	end
 	refreshTitle()
 	Lighting:GetAttributeChangedSignal("TimeOfDay"):Connect(refreshTitle)
 
 	local order = 1
 	for _, name in GameConfig.TIME_OF_DAY do
-		makeButton(frame, "시간대: " .. (TIME_LABELS[name] or name), order, function()
-			remote:FireServer("SetTimeOfDay", name)
-		end)
+		makeButton(
+			frame,
+			Localization.format("Dev.TimeOfDay", { value = Localization.get("TimeOfDay." .. name) }),
+			order,
+			function()
+				remote:FireServer("SetTimeOfDay", name)
+			end
+		)
 		order += 1
 	end
 	for _, target in
 		{
-			{ "Lobby", "이동: 대기실" },
-			{ "StartLine", "이동: 출발선" },
-			{ "SafeSpawn", "이동: 안전 지점" },
+			{ "Lobby", "Dev.TeleportLobby" },
+			{ "StartLine", "Dev.TeleportStartLine" },
+			{ "SafeSpawn", "Dev.TeleportSafeSpawn" },
 		}
 	do
-		makeButton(frame, target[2], order, function()
+		makeButton(frame, Localization.get(target[2]), order, function()
 			remote:FireServer("Teleport", target[1])
 		end)
 		order += 1

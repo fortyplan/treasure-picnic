@@ -24,6 +24,8 @@ src/shared/
   Types.lua              공용 타입 (RoundState, Treasure, ParticipantRoundData 등)
   RemoteNames.lua        RemoteEvent 이름 목록 (20절)
   Remotes.lua            서버: Remote 생성 / 클라이언트: Remote 가져오기
+  Strings.lua            화면 문구 번역 표 (ko, en)
+  Localization.lua       플레이어 언어로 문구 가져오기, {자리표시자} 채우기
 
 src/server/
   ServerMain.server.lua  서버 시작점. Remotes → Map → Player → Dev 순서로 초기화
@@ -38,6 +40,7 @@ src/server/
 src/client/
   ClientMain.client.lua  클라이언트 시작점
   Controllers/
+    LocalizationController.lua  TextKey 속성이 달린 월드 텍스트 번역
     CoreGuiController.lua   리셋 버튼 끄기
     LobbyController.lua     트램펄린 튕기기
     DevPanelController.lua  Studio 전용 개발 패널
@@ -52,9 +55,10 @@ src/client/
 4. `DevService.init()`: Studio일 때만 DevCommand 처리
 
 클라이언트
-1. `CoreGuiController`: 리셋 버튼 끄기 (실패 시 재시도)
-2. `LobbyController`: "Trampoline" 태그 파트에 튕기기 연결
-3. `DevPanelController`: Studio일 때만 패널 생성
+1. `LocalizationController`: 표지판 등 월드 텍스트를 플레이어 언어로
+2. `CoreGuiController`: 리셋 버튼 끄기 (실패 시 재시도)
+3. `LobbyController`: "Trampoline" 태그 파트에 튕기기 연결
+4. `DevPanelController`: Studio일 때만 패널 생성
 
 ## 맵 좌표
 
@@ -83,6 +87,7 @@ Workspace
 | `Trampoline` | 태그 (BasePart) | LobbyController가 튕김 |
 | `BouncePower` | 속성 (number) | 트램펄린 튕기는 속도 |
 | `StartIndex` | 속성 (number) | 출발 위치 순서 |
+| `TextKey` | 속성 (TextLabel) | 번역 키. LocalizationController가 Text를 바꿈 |
 | `TimeOfDay` | 속성 (Lighting) | 현재 시간대. 클라이언트 UI가 읽음 |
 
 ## 서버·클라이언트 역할 원칙 (16절)
@@ -102,3 +107,10 @@ Workspace
 | BotService | 5 |
 | (TreasureService 확장) 반짝 쪽지 | 6 |
 | ScoreService, DataService, ResultGui, CollectionGui | 7 |
+
+## 다국어 (기획서 34절)
+
+- 화면 문구는 코드에 직접 쓰지 않고 `Strings.lua`에 키로 등록한다. 영어(en)는 필수.
+- 클라이언트: `Localization.get(key)`, `Localization.format(key, { seconds = 10 })`
+- 서버 → 클라이언트 메시지는 문구가 아니라 키와 값을 보낸다.
+- Studio에서 영어 화면 확인: 클라이언트 코드에서 `Localization.setLanguage("en")` 또는 Studio 설정의 언어 변경.
