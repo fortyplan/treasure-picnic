@@ -153,7 +153,7 @@ local function buildDialog()
 		Name = "NpcDialog",
 		-- 휴대폰: 조이스틱·점프·줍기 버튼을 가리지 않게 위쪽 HUD 바로 아래에 둔다
 		AnchorPoint = if UIKit.isCompact() then Vector2.new(0.5, 0) else Vector2.new(0.5, 1),
-		Position = if UIKit.isCompact() then UDim2.new(0.5, 0, 0, 54) else UDim2.new(0.5, 0, 1, -140),
+		Position = if UIKit.isCompact() then UDim2.new(0.5, 0, 0, 8) else UDim2.new(0.5, 0, 1, -140),
 		Size = UDim2.new(0.6, 0, 0, if UIKit.isCompact() then 70 else 84),
 		BackgroundTransparency = 0.05,
 		Visible = false,
