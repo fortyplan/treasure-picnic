@@ -13,6 +13,7 @@ GameConfig.COUNTDOWN_SECONDS = 10
 GameConfig.ROUND_SECONDS = 180
 GameConfig.ENDING_SECONDS = 4
 GameConfig.RESULT_SECONDS = 15
+GameConfig.PODIUM_SECONDS = 7 -- 결과 단계 처음 7초는 시상대 장면, 그다음 결과표 (10.5절)
 GameConfig.INTERMISSION_SECONDS = 5
 
 -- 이벤트 (9절)

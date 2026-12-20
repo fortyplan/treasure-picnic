@@ -1,4 +1,5 @@
 -- ResultController: 라운드 결과 화면 (기획서 10.4절)
+-- 시상식(PodiumController)을 보는 사람은 시상식이 끝난 뒤에 열린다.
 -- 순위, 이름([BOT] 구분), 점수, 총 보물 수, 종류별 개수, 우승자 표시
 
 local Players = game:GetService("Players")
@@ -10,6 +11,7 @@ local Remotes = require(Shared.Remotes)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
+local PodiumController = require(script.Parent.PodiumController)
 
 local ResultController = {}
 
@@ -65,7 +67,7 @@ local function addRow(order: number, row)
 	})
 end
 
-local function show(result)
+local function render(result)
 	for _, child in rowsFrame:GetChildren() do
 		if child:IsA("Frame") then
 			child:Destroy()
@@ -82,6 +84,18 @@ local function show(result)
 		note.Text = ""
 	end
 	panel.Visible = true
+end
+
+-- 시상식을 보는 중이면 끝난 뒤에 연다 (10.5절)
+local shownSerial = 0
+local function show(result)
+	shownSerial += 1
+	local serial = shownSerial
+	PodiumController.whenDone(function()
+		if serial == shownSerial and ClientState.round.state == "Results" then
+			render(result)
+		end
+	end)
 end
 
 local function build()

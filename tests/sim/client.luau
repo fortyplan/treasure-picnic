@@ -9,6 +9,7 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local task = require("@lune/task")
 local Vector3 = roblox.Vector3
+local Enum = roblox.Enum
 
 local H = require("./harness")
 H.boot(process.args[1] or "build/sim.rbxlx")
@@ -374,9 +375,42 @@ for i, s in standings do
 	})
 end
 serverSends("RoundStateChanged", { state = "Results", endsAt = now + 15, humans = 1, participants = 10 })
+-- 시상식 (10.5절): 결과표보다 먼저 와서 카메라를 시상대로
+local slots = {}
+for i = 1, 3 do
+	table.insert(slots, {
+		place = i,
+		rank = i,
+		participantId = rows[i].participantId,
+		name = rows[i].name,
+		isBot = rows[i].isBot,
+		score = rows[i].score,
+		top = Vector3.new(i * 9, 5, -700),
+	})
+end
+camera.CameraType = Enum.CameraType.Custom
+serverSends("PodiumShown", {
+	slots = slots,
+	duration = 7,
+	cameraFrom = Vector3.new(0, 9.5, -668),
+	cameraTo = Vector3.new(0, 8.5, -677),
+	cameraLook = Vector3.new(0, 8, -700),
+	floorY = 1,
+})
+check(gui("PodiumGui") ~= nil, "시상식 화면 표시")
+check(camera.CameraType == Enum.CameraType.Scriptable, "시상식 카메라")
+local tags = H.workspace:FindFirstChild("PodiumLocal")
+check(tags and #tags:GetChildren() == 4, "1·2·3등 이름표 + 색종이", tags and #tags:GetChildren())
 serverSends("ResultUpdated", { rows = rows, winnerCount = 0, winsCounted = false })
 frames(2)
 local panel = gui("ResultGui").Panel
+check(panel.Visible == false, "시상식 중에는 결과표 대기")
+H.instanceSignal(gui("PodiumGui").Skip, "Activated"):Fire()
+task.wait(0.05)
+frames(2)
+check(gui("PodiumGui") == nil, "결과 보기 누르면 시상식 끝")
+check(camera.CameraType == Enum.CameraType.Custom, "카메라 원래대로")
+check(H.workspace:FindFirstChild("PodiumLocal") == nil, "시상식 이름표 정리")
 check(panel.Visible, "결과 화면 표시")
 local rowCount = 0
 for _, d in panel:GetDescendants() do

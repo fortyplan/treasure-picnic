@@ -111,6 +111,11 @@ local Strings: { [string]: { [string]: string } } = {
 		en = "Wins are recorded only with 2 or more players",
 	},
 	["Result.Close"] = { ko = "닫기", en = "Close" },
+	-- 시상식 (10.5절)
+	["Podium.Title"] = { ko = "오늘의 보물왕!", en = "Treasure Champions!" },
+	["Podium.Skip"] = { ko = "결과 보기", en = "Results" },
+	["Podium.YouOnPodium"] = { ko = "축하해요! 시상대에 올랐어요!", en = "Congrats! You made the podium!" },
+	["Podium.MyRank"] = { ko = "내 순위: {rank}등 · {score}점", en = "Your rank: #{rank} · {score} pts" },
 
 	-- 힌트 NPC (4.7절)
 	["Npc.Talk"] = { ko = "말 걸기", en = "Talk" },

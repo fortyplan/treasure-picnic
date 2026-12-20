@@ -22,6 +22,7 @@ local AudioConfig: { [string]: SoundInfo } = {
 	Tick = { id = CLICK, volume = 0.5, speed = 1 },
 	Go = { id = SWOOSH, volume = 0.7, speed = 1.2 },
 	End = { id = SWOOSH, volume = 0.6, speed = 0.7 },
+	Podium = { id = PING, volume = 0.8, speed = 0.8 }, -- 시상식 시작 (팡파르 소리로 바꾸기 좋음)
 }
 
 return AudioConfig
