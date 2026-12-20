@@ -3,6 +3,7 @@
 -- 만든 결과
 --   Workspace.Terrain                      해변 지형 (바다, 모래사장, 모래 언덕, 갯바위·물웅덩이, 개울, 데크 길, 잔디밭)
 --   Workspace/Maps/SunnyBeach/Geometry/   부두, 망루, 모래성, 오두막, 매점, 개울 다리, 횃불, 야자수, 부표, 돛단배
+--   Workspace/Maps/SunnyBeach/Geometry/Details/  꾸밈 (파라솔·조개·배구장·등대·갈매기 등) — BeachDetails
 --   Workspace/Maps/SunnyBeach/Boundary/   보이지 않는 경계벽 + 땅을 따라가는 울타리 (바다 쪽은 벽만)
 --   Workspace/Maps/SunnyBeach/StartLine/  출발선, 출발 위치 10개, 안전 지점
 --   Workspace/Maps/SunnyBeach/ActiveLayout/  라운드마다 고른 소품 배치
@@ -11,6 +12,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 
+local BeachDetails = require(script.Parent.BeachDetails)
 local BeachLayout = require(script.Parent.BeachLayout)
 local MapBuilder = require(script.Parent.MapBuilder)
 local TerrainBuilder = require(script.Parent.TerrainBuilder)
@@ -34,28 +36,87 @@ local function ground(x: number, z: number): Vector3
 	return O + Vector3.new(x, BeachLayout.groundHeight(x, z), z)
 end
 
-local function palm(parent: Instance, name: string, pos: Vector3, scale: number)
+-- 야자수: 휘어 오른 마디 줄기 + 늘어진 잎 7장(두 마디) + 코코넛
+-- simple=true면 울타리 밖 야자수처럼 파트를 아낀 모양
+local function palm(parent: Instance, name: string, pos: Vector3, scale: number, simple: boolean?)
 	local model = Instance.new("Model")
 	model.Name = name
-	block(model, "Trunk", {
-		Size = Vector3.new(1.4, 11, 1.4) * scale,
-		CFrame = CFrame.new(pos + Vector3.new(0, 5.5 * scale, 0)) * CFrame.Angles(0, 0, math.rad(6)),
-		Color = Color3.fromRGB(150, 110, 70),
-		Material = Enum.Material.Wood,
-	})
-	for i = 1, 5 do
-		local angle = math.rad(i * 72)
-		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		block(model, "Leaf" .. i, {
-			Size = Vector3.new(1, 0.3, 6) * scale,
-			CFrame = CFrame.lookAt(
-				pos + Vector3.new(0, 11 * scale, 0) + dir * 2.6 * scale,
-				pos + Vector3.new(0, 10 * scale, 0) + dir * 6 * scale
-			),
-			Color = Color3.fromRGB(70, 160, 70),
-			Material = Enum.Material.Grass,
-			CanCollide = false,
+	local bark = Color3.fromRGB(150, 110, 70)
+	local seed = math.floor(math.abs(pos.X * 3 + pos.Z * 5)) % 360
+	local lean = math.rad(seed)
+	local leanDir = Vector3.new(math.cos(lean), 0, math.sin(lean))
+	local top
+	if simple then
+		block(model, "Trunk", {
+			Size = Vector3.new(1.4, 11, 1.4) * scale,
+			CFrame = CFrame.new(pos + Vector3.new(0, 5.5 * scale, 0)) * CFrame.Angles(0, 0, math.rad(6)),
+			Color = bark,
+			Material = Enum.Material.Wood,
 		})
+		top = pos + Vector3.new(0, 11 * scale, 0)
+	else
+		-- 마디 4개, 위로 갈수록 기울고 가늘어진다
+		local at = pos
+		for i = 1, 4 do
+			local bend = (i - 1) * 0.11
+			local dir = (Vector3.new(0, 1, 0) + leanDir * bend).Unit
+			local length = 3 * scale
+			local nextAt = at + dir * length
+			block(model, "Trunk" .. i, {
+				Size = Vector3.new(1.5 - i * 0.12, 1.5 - i * 0.12, length + 0.3) * Vector3.new(scale, scale, 1),
+				CFrame = CFrame.lookAt((at + nextAt) / 2, nextAt),
+				Color = if i % 2 == 0 then bark else bark:Lerp(Color3.fromRGB(120, 85, 55), 0.5),
+				Material = Enum.Material.Wood,
+			})
+			at = nextAt
+		end
+		top = at
+		for i = 1, 3 do
+			local a = math.rad(i * 120 + seed)
+			ball(model, "Coconut" .. i, {
+				Size = Vector3.one * 0.9 * scale,
+				CFrame = CFrame.new(top + Vector3.new(math.cos(a) * 0.6, -0.6, math.sin(a) * 0.6) * scale),
+				Color = Color3.fromRGB(110, 80, 45),
+				CanCollide = false,
+				CastShadow = false,
+			})
+		end
+	end
+	local leaves = if simple then 5 else 7
+	for i = 1, leaves do
+		local angle = math.rad(i * 360 / leaves + seed)
+		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local green = if i % 2 == 0 then Color3.fromRGB(70, 160, 70) else Color3.fromRGB(60, 140, 60)
+		if simple then
+			block(model, "Leaf" .. i, {
+				Size = Vector3.new(1, 0.3, 6) * scale,
+				CFrame = CFrame.lookAt(top + dir * 2.6 * scale, top + Vector3.new(0, -1, 0) * scale + dir * 6 * scale),
+				Color = green,
+				Material = Enum.Material.Grass,
+				CanCollide = false,
+			})
+		else
+			-- 안쪽 마디는 위로 살짝, 바깥 마디는 아래로 늘어진다
+			local a0 = top
+			local a1 = top + (dir * 3.2 + Vector3.new(0, 0.9, 0)) * scale
+			local a2 = a1 + (dir * 3.4 + Vector3.new(0, -2.2, 0)) * scale
+			block(model, "Leaf" .. i, {
+				Size = Vector3.new(1.5 * scale, 0.2, (a1 - a0).Magnitude + 0.2),
+				CFrame = CFrame.lookAt((a0 + a1) / 2, a1),
+				Color = green,
+				Material = Enum.Material.Grass,
+				CanCollide = false,
+				CastShadow = i % 2 == 0,
+			})
+			block(model, "LeafTip" .. i, {
+				Size = Vector3.new(1.1 * scale, 0.2, (a2 - a1).Magnitude + 0.2),
+				CFrame = CFrame.lookAt((a1 + a2) / 2, a2),
+				Color = green,
+				Material = Enum.Material.Grass,
+				CanCollide = false,
+				CastShadow = false,
+			})
+		end
 	end
 	model.Parent = parent
 end
@@ -447,7 +508,7 @@ end
 local function buildPalms(geometry: Instance)
 	local palms = folder(geometry, "Palms")
 	for i, t in BeachLayout.sceneryTrees() do
-		palm(palms, "Palm" .. i, ground(t.position.X, t.position.Z) - Vector3.new(0, 0.3, 0), t.scale)
+		palm(palms, "Palm" .. i, ground(t.position.X, t.position.Z) - Vector3.new(0, 0.3, 0), t.scale, not t.inside)
 	end
 end
 
@@ -483,6 +544,7 @@ function BeachBuilder.build(): Folder
 	buildSea(geometry)
 	buildTorches(geometry)
 	buildPalms(geometry)
+	BeachDetails.build(geometry, H) -- 파라솔·조개·배구장·등대·갈매기 등 꾸밈 (Geometry/Details)
 
 	H.buildBoundary(
 		folder(beach, "Boundary"),

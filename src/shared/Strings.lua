@@ -13,6 +13,17 @@ local Strings: { [string]: { [string]: string } } = {
 	-- 월드 표지판
 	["Sign.StartLine"] = { ko = "출발선", en = "START" },
 	["Sign.Lobby"] = { ko = "Treasure Picnic 대기실", en = "Treasure Picnic Lobby" },
+	-- 길 안내 표지판 (공원)
+	["Sign.Pond"] = { ko = "연못", en = "Pond" },
+	["Sign.Playground"] = { ko = "놀이터", en = "Playground" },
+	["Sign.Picnic"] = { ko = "소풍 마당", en = "Picnic Area" },
+	["Sign.Flowers"] = { ko = "꽃밭", en = "Flower Garden" },
+	-- 길 안내 표지판 (해변)
+	["Sign.Pier"] = { ko = "부두", en = "Pier" },
+	["Sign.Lifeguard"] = { ko = "안전요원", en = "Lifeguard" },
+	["Sign.Huts"] = { ko = "탈의실", en = "Beach Huts" },
+	["Sign.Kiosk"] = { ko = "매점", en = "Snack Bar" },
+	["Sign.Volleyball"] = { ko = "배구장", en = "Volleyball" },
 
 	-- 시간대
 	["TimeOfDay.Day"] = { ko = "낮", en = "Day" },

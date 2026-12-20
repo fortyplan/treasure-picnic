@@ -23,7 +23,7 @@ MapLayout.ORIGIN = Vector3.zero -- 맵 중심의 월드 위치
 MapLayout.SEED = 101 -- 소품 배치 난수 씨앗
 MapLayout.LAYOUT_COUNT = 4
 MapLayout.PROPS_PER_LAYOUT = 40
-MapLayout.VERSION = 2 -- 지형을 바꾸면 올린다. 예전에 만든 맵이 있으면 새로 만든다
+MapLayout.VERSION = 3 -- 지형을 바꾸면 올린다. 예전에 만든 맵이 있으면 새로 만든다
 
 MapLayout.PARK_HALF_SIZE = 220 -- 공원은 440 x 440 (울타리 안)
 MapLayout.HALF_SIZE = MapLayout.PARK_HALF_SIZE
@@ -169,6 +169,8 @@ end
 MapLayout.pathDistance = pathDistance
 
 -- 물을 파기 전 높이 (잔잔한 굴곡 + 언덕 + 바깥 둔덕)
+MapLayout.pathDistance = pathDistance
+
 local function landHeight(x: number, z: number): number
 	-- 잔잔한 굴곡은 0 이상 (평지보다 낮아지면 물웅덩이가 생기므로)
 	local u = 0.8 * (1 + math.sin(x / 31 + 1.3) * math.cos(z / 27)) + 0.3 * (1 + math.sin((x + z) / 19))

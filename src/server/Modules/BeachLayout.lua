@@ -21,7 +21,7 @@ BeachLayout.ORIGIN = Vector3.new(1200, 0, 0) -- 공원·대기실과 멀리 떨�
 BeachLayout.SEED = 577
 BeachLayout.LAYOUT_COUNT = 4
 BeachLayout.PROPS_PER_LAYOUT = 40
-BeachLayout.VERSION = 2
+BeachLayout.VERSION = 3
 
 BeachLayout.HALF_SIZE = 220 -- 440 x 440 (북쪽 일부는 바다)
 BeachLayout.START_LINE_Z = 190

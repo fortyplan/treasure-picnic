@@ -4,6 +4,7 @@
 --   Workspace/Lobby/                      대기실 (유치원 놀이터) — LobbyBuilder
 --   Workspace.Terrain                      공원 지형 (언덕, 연못, 시냇물, 산책로, 바깥 둔덕) — TerrainBuilder
 --   Workspace/Maps/PicnicPark/Geometry/   고정 구조 (다리, 동상 광장, 정자, 놀이터, 소풍존, 꽃밭, 캠핑존, 가로등, 숲)
+--   Workspace/Maps/PicnicPark/Geometry/Details/  꾸밈 (잔디·들꽃·분수 물줄기·시소·도시락·해바라기 등) — ParkDetails
 --   Workspace/Maps/PicnicPark/Boundary/   보이지 않는 경계벽 + 땅을 따라가는 나무 울타리
 --   Workspace/Maps/PicnicPark/StartLine/  출발선, 출발 위치 10개(Start01~10), 안전 지점(SafeSpawn)
 --
@@ -20,6 +21,7 @@
 local CollectionService = game:GetService("CollectionService")
 
 local MapLayout = require(script.Parent.MapLayout)
+local ParkDetails = require(script.Parent.ParkDetails)
 local TerrainBuilder = require(script.Parent.TerrainBuilder)
 
 local MapBuilder = {}
@@ -205,16 +207,44 @@ local LEAF_COLORS = {
 	Color3.fromRGB(60, 125, 55),
 }
 
--- 나무: 줄기 + 잎 뭉치 3개 (색과 모양을 조금씩 다르게)
-local function tree(parent: Instance, name: string, at: Vector3, scale: number)
+-- 나무: 뿌리 + 줄기 + 가지 2개 + 잎 뭉치 5개 (색과 모양을 조금씩 다르게)
+-- simple=true면 멀리 울타리 밖 나무처럼 파트를 아낀 모양 (가끔 뾰족한 침엽수)
+local function tree(parent: Instance, name: string, at: Vector3, scale: number, simple: boolean?)
 	local model = Instance.new("Model")
 	model.Name = name
 	local seed = math.floor(math.abs(at.X * 7 + at.Z * 13)) % 97
 	local leaf = LEAF_COLORS[seed % #LEAF_COLORS + 1]
+	local bark = Color3.fromRGB(110, 80, 52)
+	if simple and seed % 3 == 0 then
+		-- 침엽수: 줄기 + 층층이 좁아지는 원판 3개
+		block(model, "Trunk", {
+			Size = Vector3.new(1.2, 6, 1.2) * scale,
+			CFrame = CFrame.new(at + Vector3.new(0, 3 * scale - 0.4, 0)),
+			Color = bark,
+			Material = Enum.Material.Wood,
+		})
+		for i, layer in { { 3.5, 9 }, { 7, 6.8 }, { 10, 4.4 } } do
+			disc(model, "Needles" .. i, at + Vector3.new(0, layer[1] * scale, 0), layer[2] * scale, 3.4 * scale, {
+				Color = Color3.fromRGB(45, 105, 60),
+				Material = Enum.Material.Grass,
+				CanCollide = false,
+			})
+		end
+		model.Parent = parent
+		return
+	end
+	local turn = math.rad(seed * 37)
+	local function spin(offset: Vector3): Vector3
+		return Vector3.new(
+			offset.X * math.cos(turn) - offset.Z * math.sin(turn),
+			offset.Y,
+			offset.X * math.sin(turn) + offset.Z * math.cos(turn)
+		) * scale
+	end
 	block(model, "Trunk", {
 		Size = Vector3.new(1.6, 9, 1.6) * scale,
-		CFrame = CFrame.new(at + Vector3.new(0, 4.5 * scale - 0.4, 0)),
-		Color = Color3.fromRGB(110, 80, 52),
+		CFrame = CFrame.new(at + Vector3.new(0, 4.5 * scale - 0.4, 0)) * CFrame.Angles(0, turn, 0),
+		Color = bark,
 		Material = Enum.Material.Wood,
 	})
 	local blobs = {
@@ -222,18 +252,34 @@ local function tree(parent: Instance, name: string, at: Vector3, scale: number)
 		{ Vector3.new(2.2, 8.6, 1.2), 6.5 },
 		{ Vector3.new(-2, 9, -1.5), 6.5 },
 	}
+	if not simple then
+		-- 뿌리 쪽이 살짝 넓은 밑동
+		disc(model, "Roots", at + Vector3.new(0, 0.3, 0), 2.3 * scale, 1.2, {
+			Color = Color3.fromRGB(100, 72, 48),
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+		})
+		-- 굵은 가지 두 개
+		for i, dir in { Vector3.new(1, 1.1, 0.3), Vector3.new(-0.8, 1.2, -0.6) } do
+			local from = at + spin(Vector3.new(0, 5.2 + i * 0.6, 0))
+			local to = at + spin(Vector3.new(dir.X * 2.6, 5.2 + i * 0.6 + dir.Y * 2.2, dir.Z * 2.6))
+			block(model, "Bough" .. i, {
+				Size = Vector3.new(0.55, 0.55, (to - from).Magnitude) * Vector3.new(scale, scale, 1),
+				CFrame = CFrame.lookAt((from + to) / 2, to),
+				Color = bark,
+				Material = Enum.Material.Wood,
+				CanCollide = false,
+			})
+		end
+		table.insert(blobs, { Vector3.new(0.6, 12.4, 1.6), 5.5 })
+		table.insert(blobs, { Vector3.new(-1.2, 7.6, 2.2), 5 })
+	end
 	for i, b in blobs do
-		local offset = b[1]
-		local turn = math.rad(seed * 37)
-		local rotated = Vector3.new(
-			offset.X * math.cos(turn) - offset.Z * math.sin(turn),
-			offset.Y,
-			offset.X * math.sin(turn) + offset.Z * math.cos(turn)
-		)
+		local shade = if i % 2 == 0 then leaf:Lerp(Color3.fromRGB(40, 90, 40), 0.25) else leaf
 		ball(model, "Leaves" .. i, {
-			Size = Vector3.one * b[2] * scale,
-			CFrame = CFrame.new(at + rotated * scale),
-			Color = leaf,
+			Size = Vector3.new(b[2], b[2] * 0.85, b[2]) * scale,
+			CFrame = CFrame.new(at + spin(b[1])),
+			Color = shade,
 			Material = Enum.Material.Grass,
 			CanCollide = false,
 		})
@@ -241,29 +287,46 @@ local function tree(parent: Instance, name: string, at: Vector3, scale: number)
 	model.Parent = parent
 end
 
--- 벤치: cf는 벤치 가운데 바닥 (앉는 쪽이 -Z)
+-- 벤치: cf는 벤치 가운데 바닥 (앉는 쪽이 -Z). 나무 널 의자 + 등받이 널 2장 + 무쇠 다리·팔걸이
 local function bench(parent: Instance, name: string, cf: CFrame)
 	local model = Instance.new("Model")
 	model.Name = name
 	local wood = Color3.fromRGB(150, 105, 65)
+	local iron = Color3.fromRGB(55, 55, 60)
 	block(model, "Seat", {
 		Size = Vector3.new(6, 0.5, 2),
 		CFrame = cf * CFrame.new(0, 2, 0),
 		Color = wood,
 		Material = Enum.Material.WoodPlanks,
 	})
-	block(model, "Back", {
-		Size = Vector3.new(6, 1.6, 0.4),
-		CFrame = cf * CFrame.new(0, 3.2, 0.9),
-		Color = wood,
-		Material = Enum.Material.WoodPlanks,
-	})
+	for i, y in { 2.75, 3.65 } do
+		block(model, "Back" .. i, {
+			Size = Vector3.new(6, 0.6, 0.25),
+			CFrame = cf * CFrame.new(0, y, 0.95) * CFrame.Angles(math.rad(-8), 0, 0),
+			Color = wood,
+			Material = Enum.Material.WoodPlanks,
+		})
+	end
 	for i, dx in { -2.6, 2.6 } do
 		block(model, "Leg" .. i, {
-			Size = Vector3.new(0.5, 1.8, 1.6),
+			Size = Vector3.new(0.4, 1.8, 1.6),
 			CFrame = cf * CFrame.new(dx, 0.9, 0),
-			Color = Color3.fromRGB(80, 80, 85),
+			Color = iron,
 			Material = Enum.Material.Metal,
+		})
+		block(model, "Arm" .. i, {
+			Size = Vector3.new(0.35, 0.3, 1.8),
+			CFrame = cf * CFrame.new(dx * 1.08, 3, 0.05),
+			Color = iron,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+		})
+		block(model, "ArmPost" .. i, {
+			Size = Vector3.new(0.3, 2.1, 0.3),
+			CFrame = cf * CFrame.new(dx * 1.08, 2.0, 0.9),
+			Color = iron,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
 		})
 	end
 	model.Parent = parent
@@ -732,9 +795,29 @@ local function buildFlowers(geometry: Instance)
 		for fx = -5, 5, 2.5 do
 			for fz = -2.5, 2.5, 2.5 do
 				n += 1
+				-- 줄기 + 잎 + 꽃송이 (튤립 모양)
+				local h = 1.3 + ((n + bed) % 3) * 0.3
+				local stemAt = bedCenter + Vector3.new(fx + (n % 2) * 0.4, 0.8, fz)
+				block(zone, ("Stem%d_%d"):format(bed, n), {
+					Size = Vector3.new(0.15, h, 0.15),
+					CFrame = CFrame.new(stemAt + Vector3.new(0, h / 2, 0)),
+					Color = Color3.fromRGB(80, 140, 60),
+					Material = Enum.Material.Grass,
+					CanCollide = false,
+					CastShadow = false,
+				})
+				block(zone, ("Leaf%d_%d"):format(bed, n), {
+					Size = Vector3.new(0.9, 0.1, 0.35),
+					CFrame = CFrame.new(stemAt + Vector3.new(0.3, h * 0.35, 0))
+						* CFrame.Angles(0, math.rad(n * 40), math.rad(25)),
+					Color = Color3.fromRGB(90, 155, 65),
+					Material = Enum.Material.Grass,
+					CanCollide = false,
+					CastShadow = false,
+				})
 				ball(zone, ("Flower%d_%d"):format(bed, n), {
-					Size = Vector3.new(1, 1, 1),
-					CFrame = CFrame.new(bedCenter + Vector3.new(fx, 1.3, fz)),
+					Size = Vector3.new(0.8, 1, 0.8),
+					CFrame = CFrame.new(stemAt + Vector3.new(0, h + 0.3, 0)),
 					Color = petalColors[(n + bed) % #petalColors + 1],
 					Material = Enum.Material.SmoothPlastic,
 					CanCollide = false,
@@ -819,17 +902,45 @@ local function buildLamps(geometry: Instance)
 		local at = groundAt(spot.X, spot.Z)
 		local lamp = Instance.new("Model")
 		lamp.Name = "Lamp" .. i
-		block(lamp, "Post", {
-			Size = Vector3.new(0.6, 10.5, 0.6),
-			CFrame = CFrame.new(at + Vector3.new(0, 4.75, 0)),
-			Color = Color3.fromRGB(50, 50, 55),
+		local iron = Color3.fromRGB(45, 50, 55)
+		disc(lamp, "Base", at + Vector3.new(0, 0.4, 0), 1.3, 1.2, {
+			Color = iron,
 			Material = Enum.Material.Metal,
 		})
-		local head = ball(lamp, "Head", {
-			Size = Vector3.new(1.6, 1.6, 1.6),
-			CFrame = CFrame.new(at + Vector3.new(0, 10.5, 0)),
+		block(lamp, "Post", {
+			Size = Vector3.new(0.45, 9.6, 0.45),
+			CFrame = CFrame.new(at + Vector3.new(0, 5, 0)),
+			Color = iron,
+			Material = Enum.Material.Metal,
+		})
+		disc(lamp, "Collar", at + Vector3.new(0, 9.85, 0), 0.9, 0.3, {
+			Color = iron,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+		})
+		local head = block(lamp, "Head", {
+			Size = Vector3.new(1.1, 1.4, 1.1),
+			CFrame = CFrame.new(at + Vector3.new(0, 10.7, 0)),
 			Color = Color3.fromRGB(255, 235, 180),
 			Material = Enum.Material.Neon,
+			CanCollide = false,
+		})
+		disc(lamp, "Roof", at + Vector3.new(0, 11.5, 0), 1.9, 0.25, {
+			Color = iron,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+		})
+		disc(lamp, "RoofTop", at + Vector3.new(0, 11.75, 0), 1.1, 0.3, {
+			Color = iron,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+		})
+		ball(lamp, "Finial", {
+			Size = Vector3.new(0.4, 0.4, 0.4),
+			CFrame = CFrame.new(at + Vector3.new(0, 12.05, 0)),
+			Color = iron,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
 		})
 		local light = Instance.new("PointLight")
 		light.Range = 30
@@ -847,7 +958,7 @@ end
 local function buildForest(geometry: Instance)
 	local trees = folder(geometry, "Forest")
 	for i, t in MapLayout.sceneryTrees() do
-		tree(trees, "Tree" .. i, groundAt(t.position.X, t.position.Z), t.scale)
+		tree(trees, "Tree" .. i, groundAt(t.position.X, t.position.Z), t.scale, not t.inside)
 	end
 end
 
@@ -941,6 +1052,7 @@ function MapBuilder.buildPark(): Folder
 	buildCamp(geometry)
 	buildLamps(geometry)
 	buildForest(geometry)
+	ParkDetails.build(geometry, MapBuilder.helpers) -- 잔디·들꽃·놀이기구·도시락 등 꾸밈 (Geometry/Details)
 
 	buildBoundary(
 		folder(park, "Boundary"),

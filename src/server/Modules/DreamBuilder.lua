@@ -1944,7 +1944,7 @@ end
 local function buildTrees(geometry: Instance)
 	local trees = folder(geometry, "Trees")
 	for i, t in DreamLayout.sceneryTrees() do
-		H.tree(trees, "Tree" .. i, ground(t.position.X, t.position.Z), t.scale)
+		H.tree(trees, "Tree" .. i, ground(t.position.X, t.position.Z), t.scale, not t.inside) -- 울타리 밖 나무는 가벼운 모양
 	end
 end
 

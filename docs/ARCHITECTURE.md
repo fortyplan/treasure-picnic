@@ -54,6 +54,9 @@ src/server/
     MapBuilder.lua       공원 파트 생성 (다리, 동상, 정자, 숲 등), 맵 공용 도우미
     LobbyBuilder.lua     대기실 유치원 놀이터 (트램펄린, 미끄럼틀, 시소, 흔들말, 그네, 뺑뺑이)
     BeachBuilder.lua     해변 파트 생성 (부두, 망루, 오두막, 매점, 야자수 등)
+    DetailKit.lua        맵 꾸밈 공용 도구 (잔디 포기, 들꽃, 쓰레기통, 파라솔, 표지판, 깃발 줄), 쪽지 자리 피하기
+    ParkDetails.lua      공원 꾸밈 (분수 물줄기, 시소·흔들말, 도시락, 해바라기, 돔 텐트, 연, 잔디·들꽃 등) → Geometry/Details
+    BeachDetails.lua     해변 꾸밈 (파라솔·타월, 배구장, 조개, 갈매기, 등대 섬, 매점 간판 등) → Geometry/Details
     TerrainShape.lua     언덕·길·평평한 자리 계산 도우미 (순수 로직)
     TerrainBuilder.lua   맵 정의의 높이·재질로 Roblox Terrain(언덕, 물, 모래, 길) 생성
     SpawnPlan.lua        보물 후보 지점·소품 배치 계산 (순수 로직)
