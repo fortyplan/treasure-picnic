@@ -17,7 +17,7 @@ end
 
 local function options(avoid)
 	return {
-		counts = { Normal = 24, Golden = 5, Special = 1 },
+		counts = { Normal = 24, Golden = 5, Special = 1, Dud = 3 },
 		zoneCap = GameConfig.TREASURE_ZONE_CAP,
 		minDistances = GameConfig.TREASURE_MIN_DISTANCES,
 		avoidSpecialZone = avoid,
@@ -122,13 +122,13 @@ end)
 
 T.describe("TreasurePlacement", function()
 	local rng = SpawnPlan.makeRng(12345)
-	T.it("1000라운드: 항상 30개, 종류 수, 구역 상한, 최소 거리", function()
+	T.it("1000라운드: 항상 33개 (꽝 3 포함), 종류 수, 구역 상한, 최소 거리", function()
 		local minSeen = math.huge
 		for round = 1, 1000 do
 			local layout = (round % SpawnPlan.LAYOUT_COUNT) + 1
 			local def = MAPS[(round % #MAPS) + 1]
 			local result = TreasurePlacement.select(candidatesFor(layout, def), options(nil), rng)
-			T.eq(#result, 30, "개수")
+			T.eq(#result, 33, "개수")
 			local byType, perZone, ids = {}, {}, {}
 			for _, a in result do
 				byType[a.treasureType] = (byType[a.treasureType] or 0) + 1
@@ -139,6 +139,7 @@ T.describe("TreasurePlacement", function()
 			T.eq(byType.Normal, 24)
 			T.eq(byType.Golden, 5)
 			T.eq(byType.Special, 1)
+			T.eq(byType.Dud, 3)
 			for zone, n in perZone do
 				T.ok(n <= GameConfig.TREASURE_ZONE_CAP, zone .. " 상한 초과 " .. n)
 			end

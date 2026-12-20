@@ -14,6 +14,7 @@ export type TreasureTypeInfo = {
 	glowColor: Color3,
 	size: Vector3,
 	announceToAll: boolean,
+	disguiseAs: string?, -- 주울 때까지 이 종류로 보인다 (꽝 쪽지 → Normal)
 }
 
 local TreasureConfig = {}
@@ -59,9 +60,32 @@ TreasureConfig.Types = {
 		size = Vector3.new(1.3, 0.1, 1.0),
 		announceToAll = false,
 	},
+	-- 꽝 쪽지 (기획서 4.6절): 일반 쪽지와 외형·빛·이름이 똑같아서 주워 봐야 안다. 0점.
+	Dud = {
+		id = "Dud",
+		nameKey = "Treasure.Dud",
+		score = GameConfig.TREASURE_TYPES.Dud.Score,
+		count = GameConfig.TREASURE_TYPES.Dud.Count,
+		color = Color3.fromRGB(255, 250, 235), -- 일반 쪽지와 같음
+		glowColor = Color3.fromRGB(255, 255, 220), -- 일반 쪽지와 같음
+		size = Vector3.new(1.2, 0.1, 0.9), -- 일반 쪽지와 같음
+		announceToAll = false,
+		disguiseAs = "Normal",
+	},
 } :: { [string]: TreasureTypeInfo }
 
--- 결과 화면, 도감 등에서 쓰는 표시 순서
+-- 클라이언트에 보여 줄 종류. 꽝 쪽지는 주울 때까지 일반 쪽지로 보낸다.
+function TreasureConfig.publicType(typeName: string): string
+	local info = TreasureConfig.Types[typeName]
+	return if info and info.disguiseAs then info.disguiseAs else typeName
+end
+
+-- 점수와 "찾은 보물 수"에 들어가지 않는 종류 (꽝)
+function TreasureConfig.isDud(typeName: string): boolean
+	return typeName == "Dud"
+end
+
+-- 결과 화면, 도감 등에서 쓰는 표시 순서 (꽝은 도감에 넣지 않는다)
 TreasureConfig.Order = { "Normal", "Golden", "Special", "Event" }
 
 return TreasureConfig

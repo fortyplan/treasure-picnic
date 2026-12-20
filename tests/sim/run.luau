@@ -45,6 +45,7 @@ GameConfig.SAVE_RETRY_DELAY = 0.05
 
 -- 반경 노출 검사: TreasureVisible을 보낼 때마다 그 사람과의 거리 확인
 local visibilityViolations = 0
+local dudLeaks = 0 -- 꽝 쪽지가 주워지기 전에 "Dud"로 보내지면 안 됨
 local visibleTo = {} -- player → { id → info }
 H.onFire = function(kind, target, payload)
 	if kind == "TreasureVisible" then
@@ -56,6 +57,9 @@ H.onFire = function(kind, target, payload)
 				visibilityViolations += 1
 			end
 			visibleTo[player][t.id] = t
+			if t.type == "Dud" then
+				dudLeaks += 1
+			end
 		end
 	elseif kind == "TreasureHidden" then
 		visibleTo[target] = visibleTo[target] or {}
@@ -190,8 +194,8 @@ for _, t in available do
 	counts[t.type] = (counts[t.type] or 0) + 1
 end
 check(
-	#available == 30 and counts.Normal == 24 and counts.Golden == 5 and counts.Special == 1,
-	"보물 30개 (24/5/1)",
+	#available == 33 and counts.Normal == 24 and counts.Golden == 5 and counts.Special == 1 and counts.Dud == 3,
+	"보물 33개 (24/5/1 + 꽝 3)",
 	#available
 )
 check(H.workspace:FindFirstChild("LocalTreasures") == nil, "보물이 Workspace에 없음")
@@ -215,24 +219,33 @@ stop1.stop = true
 check(sawFinal, "마지막 구간 이벤트 시작")
 check(eventCount == 3, "반짝 쪽지 3개", eventCount)
 check(visibilityViolations == 0, "반경 60 밖 보물은 보내지 않음", visibilityViolations)
+check(dudLeaks == 0, "꽝 쪽지는 일반 쪽지로 보임", dudLeaks)
 local collected = H.events("TreasureCollected")
 local byBot, byHuman = 0, 0
+local dudsPicked = 0
 local seenIds, dup = {}, 0
 for _, e in collected do
 	if seenIds[e.payload.treasureId] then
 		dup += 1
 	end
 	seenIds[e.payload.treasureId] = true
+	if e.payload.treasureType == "Dud" then
+		dudsPicked += 1
+		if e.payload.score ~= 0 then
+			dup += 1000 -- 꽝은 0점이어야 함
+		end
+		continue -- 꽝은 찾은 보물 수에 넣지 않는다
+	end
 	if e.payload.isBot then
 		byBot += 1
 	else
 		byHuman += 1
 	end
 end
-print(("    (라운드 1 획득: 사람 %d개, 봇 %d개)"):format(byHuman, byBot))
+print(("    (라운드 1 획득: 사람 %d개, 봇 %d개, 꽝 %d개)"):format(byHuman, byBot, dudsPicked))
 check(byHuman > 0, "사람이 줍기 성공")
 check(byBot > 0, "봇도 시야로 찾아서 줍기")
-check(dup == 0, "같은 보물 중복 획득 없음")
+check(dup == 0, "같은 보물 중복 획득 없음, 꽝은 0점")
 
 check(waitForState("Results", 5), "Ending → Results")
 task.wait(0.1)
@@ -254,7 +267,17 @@ if result then
 			aliceRow = r
 		end
 	end
-	check(aliceRow and aliceRow.count == byHuman, "결과의 내 보물 수가 실제와 같음")
+	check(aliceRow and aliceRow.count == byHuman, "결과의 내 보물 수가 실제와 같음 (꽝 제외)")
+	local dudRows = 0
+	local scoreOk = true
+	for _, r in result.rows do
+		dudRows += r.dud
+		if r.score ~= r.normal * 10 + r.golden * 30 + r.special * 50 + r.event * 20 then
+			scoreOk = false
+		end
+	end
+	check(dudRows == dudsPicked, "결과의 꽝 수가 실제와 같음", dudRows)
+	check(scoreOk, "점수 = 쪽지 점수 합 (꽝 0점)")
 end
 task.wait(0.3)
 local store = H.stores[GameConfig.DATASTORE_NAME]
@@ -291,8 +314,8 @@ for _, t in TreasureService.getAvailable() do
 	end
 end
 check(
-	#TreasureService.getAvailable() == 30 and inBeach,
-	"보물 30개 모두 해변 안",
+	#TreasureService.getAvailable() == 33 and inBeach,
+	"보물 33개 (꽝 포함) 모두 해변 안",
 	#TreasureService.getAvailable()
 )
 check(#H.workspace.Maps.PicnicPark.ActiveLayout:GetChildren() == 0, "공원 소품은 치움")

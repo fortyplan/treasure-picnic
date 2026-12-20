@@ -16,6 +16,7 @@ local AudioConfig: { [string]: SoundInfo } = {
 	CollectGolden = { id = PING, volume = 0.6, speed = 0.9 },
 	CollectSpecial = { id = PING, volume = 0.8, speed = 0.7 },
 	CollectEvent = { id = PING, volume = 0.6, speed = 1.45 },
+	CollectDud = { id = PING, volume = 0.55, speed = 0.45 }, -- 꽝 쪽지: 낮고 김빠지는 "뿌웅" (재미있는 소리로 바꾸기 좋은 1순위)
 	FinalEvent = { id = SWOOSH, volume = 0.7, speed = 0.8 },
 	Tick = { id = CLICK, volume = 0.5, speed = 1 },
 	Go = { id = SWOOSH, volume = 0.7, speed = 1.2 },

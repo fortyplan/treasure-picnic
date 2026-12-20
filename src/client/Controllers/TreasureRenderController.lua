@@ -16,6 +16,7 @@ local AudioController = require(script.Parent.AudioController)
 local TreasureRenderController = {}
 
 local SPARKLE_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
+local DUD_PUFF_COLOR = Color3.fromRGB(170, 170, 170) -- 꽝 쪽지를 주웠을 때 회색 연기
 
 local folder: Folder
 -- id → { id, type, position, part }
@@ -109,7 +110,9 @@ local function playCollectEffect(info, treasureType: string)
 	part.Parent = folder
 	local burst = Instance.new("ParticleEmitter")
 	burst.Texture = SPARKLE_TEXTURE
-	burst.Color = ColorSequence.new(TreasureConfig.Types[treasureType].glowColor)
+	-- 꽝 쪽지는 회색 연기처럼 "퍽" 하고 사라진다
+	local isDud = treasureType == "Dud"
+	burst.Color = ColorSequence.new(if isDud then DUD_PUFF_COLOR else TreasureConfig.Types[treasureType].glowColor)
 	burst.LightEmission = 1
 	burst.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0) })
 	burst.Lifetime = NumberRange.new(0.4, 0.8)
@@ -117,7 +120,7 @@ local function playCollectEffect(info, treasureType: string)
 	burst.SpreadAngle = Vector2.new(180, 180)
 	burst.Rate = 0
 	burst.Parent = part
-	burst:Emit(if treasureType == "Special" then 60 elseif treasureType == "Normal" then 15 else 30)
+	burst:Emit(if treasureType == "Special" then 60 elseif treasureType == "Normal" or isDud then 15 else 30)
 	TweenService:Create(part, TweenInfo.new(0.35), { Transparency = 1, Size = part.Size * 1.6 }):Play()
 	task.delay(1, function()
 		part:Destroy()
