@@ -30,7 +30,7 @@ GameConfig.COLLECT_SERVER_TOLERANCE = 3
 GameConfig.COLLECT_MAX_HEIGHT_DIFF = 6
 
 -- 보물 배치 (4.4절)
-GameConfig.TREASURE_ZONE_CAP = 7 -- 구역 하나에 최대 7개 (꽝 포함 33개 / 6구역 = 5.5 + 여유)
+GameConfig.TREASURE_ZONE_CAP = 7 -- 구역 하나에 최대 7개 (꽝 포함 33개 / 7구역 = 4.7 + 여유)
 GameConfig.TREASURE_MIN_DISTANCES = { 24, 18, 14, 10, 8, 4, 0 } -- 보물 사이 최소 거리, 못 채우면 다음 값으로
 GameConfig.EVENT_MIN_DISTANCE_FROM_PARTICIPANTS = 40 -- 반짝 쪽지는 참가자들과 이만큼 떨어진 곳 우선
 GameConfig.EVENT_MIN_DISTANCE_BETWEEN = 20

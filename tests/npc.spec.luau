@@ -44,7 +44,12 @@ T.describe("NPC 배치", function()
 					math.abs(localPos.X) < def.HALF_SIZE - 10 and math.abs(localPos.Z) < def.HALF_SIZE - 10,
 					npc.id .. " 맵 안"
 				)
-				T.ok(not (localPos.Z > 100 and math.abs(localPos.X) < 38), npc.id .. " 출발선 근처")
+				T.ok(
+					not (localPos.Z > def.START_LINE_Z - 20 and math.abs(localPos.X) < 38),
+					npc.id .. " 출발선 근처"
+				)
+				T.ok(not def.isWater(localPos.X, localPos.Z), npc.id .. " 물속")
+				T.ok(def.pathDistance(localPos.X, localPos.Z) > 1, npc.id .. " 길 한가운데")
 				for _, p in fixed do
 					local d = flat(npc.position, p.position)
 					T.ok(d >= fixedClearance, ("%s ↔ %s %.1f"):format(npc.id, p.id, d))

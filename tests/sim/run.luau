@@ -170,7 +170,7 @@ check(
 	lastPayload and lastPayload.mapId
 )
 check(
-	aliceRoot and math.abs(localPos(aliceRoot.CFrame.Position).Z - 124) < 6,
+	aliceRoot and math.abs(localPos(aliceRoot.CFrame.Position).Z - (MapService.getMapDef().START_LINE_Z + 4)) < 6,
 	"출발선에 배치",
 	aliceRoot and aliceRoot.CFrame.Position
 )
@@ -362,14 +362,21 @@ check(waitForState("Playing", 10), "2명 라운드 시작")
 check(MapService.getMapId() == "SunnyBeach", "2판 맵: 햇살 해변", MapService.getMapId())
 local beachRoot = rootOf(bob)
 check(
-	beachRoot and (localPos(beachRoot.CFrame.Position) * Vector3.new(1, 0, 1) - Vector3.new(0, 0, 124)).Magnitude < 30,
+	beachRoot
+		and (localPos(beachRoot.CFrame.Position) * Vector3.new(1, 0, 1) - Vector3.new(
+				0,
+				0,
+				MapService.getMapDef().START_LINE_Z + 4
+			)).Magnitude
+			< 30,
 	"해변 출발선에 배치",
 	beachRoot and beachRoot.CFrame.Position
 )
 local inBeach = true
 for _, t in TreasureService.getAvailable() do
 	local p = localPos(t.position)
-	if math.abs(p.X) > 150 or math.abs(p.Z) > 150 then
+	local half = MapService.getMapDef().HALF_SIZE
+	if math.abs(p.X) > half or math.abs(p.Z) > half then
 		inBeach = false
 	end
 end
@@ -379,7 +386,10 @@ check(
 	#TreasureService.getAvailable()
 )
 check(#H.workspace.Maps.PicnicPark.ActiveLayout:GetChildren() == 0, "공원 소품은 치움")
-check(#H.workspace.Maps.SunnyBeach.ActiveLayout:GetChildren() == 32, "해변 소품 32개 배치")
+check(
+	#H.workspace.Maps.SunnyBeach.ActiveLayout:GetChildren() == MapService.getMapDef().PROPS_PER_LAYOUT,
+	"해변 소품 40개 배치"
+)
 local botsInBeach = true
 for _, bot in H.workspace.Bots:GetChildren() do
 	local root = bot:FindFirstChild("HumanoidRootPart")

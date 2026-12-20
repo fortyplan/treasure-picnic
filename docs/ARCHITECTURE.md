@@ -48,8 +48,10 @@ src/server/
     BeachLayout.lua      햇살 해변 좌표·구역·후보 지점·NPC 자리 (순수 데이터)
     NpcHints.lua         힌트 NPC 선정·힌트 쪽지 고르기·장소 말 만들기 (순수 로직)
     CharacterRig.lua     봇과 NPC가 함께 쓰는 사람 모델
-    MapBuilder.lua       공원·대기실 파트 생성, 맵 공용 도우미
-    BeachBuilder.lua     해변 파트 생성
+    MapBuilder.lua       공원·대기실 파트 생성 (다리, 동상, 정자, 숲 등), 맵 공용 도우미
+    BeachBuilder.lua     해변 파트 생성 (부두, 망루, 오두막, 매점, 야자수 등)
+    TerrainShape.lua     언덕·길·평평한 자리 계산 도우미 (순수 로직)
+    TerrainBuilder.lua   맵 정의의 높이·재질로 Roblox Terrain(언덕, 물, 모래, 길) 생성
     SpawnPlan.lua        보물 후보 지점·소품 배치 계산 (순수 로직)
     LayoutBuilder.lua    맵마다 후보 지점·소품 배치를 ServerStorage/MapData에 생성
     TreasurePlacement.lua 33개(기본 30 + 꽝 3) 선정, 구역 상한, 최소 거리, 반짝 쪽지 위치 (순수 로직)

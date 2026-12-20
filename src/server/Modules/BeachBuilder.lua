@@ -1,8 +1,9 @@
--- BeachBuilder: 두 번째 맵 "햇살 해변"의 기본 골격(임시 지형)을 코드로 만든다.
+-- BeachBuilder: 두 번째 맵 "햇살 해변"을 코드로 만든다.
 --
 -- 만든 결과
---   Workspace/Maps/SunnyBeach/Geometry/   모래밭, 바다, 데크 길, 부두, 망루, 모래 언덕, 모래성, 오두막, 갯바위, 횃불
---   Workspace/Maps/SunnyBeach/Boundary/   보이지 않는 경계벽 + 낮은 울타리
+--   Workspace.Terrain                      해변 지형 (바다, 모래사장, 모래 언덕, 갯바위·물웅덩이, 개울, 데크 길, 잔디밭)
+--   Workspace/Maps/SunnyBeach/Geometry/   부두, 망루, 모래성, 오두막, 매점, 개울 다리, 횃불, 야자수, 부표, 돛단배
+--   Workspace/Maps/SunnyBeach/Boundary/   보이지 않는 경계벽 + 땅을 따라가는 울타리 (바다 쪽은 벽만)
 --   Workspace/Maps/SunnyBeach/StartLine/  출발선, 출발 위치 10개, 안전 지점
 --   Workspace/Maps/SunnyBeach/ActiveLayout/  라운드마다 고른 소품 배치
 --
@@ -12,6 +13,7 @@ local CollectionService = game:GetService("CollectionService")
 
 local BeachLayout = require(script.Parent.BeachLayout)
 local MapBuilder = require(script.Parent.MapBuilder)
+local TerrainBuilder = require(script.Parent.TerrainBuilder)
 
 local H = MapBuilder.helpers
 local folder, make, block, ball, disc, sign = H.folder, H.make, H.block, H.ball, H.disc, H.sign
@@ -21,11 +23,15 @@ local BeachBuilder = {}
 local O = BeachLayout.ORIGIN
 local Z = BeachLayout.ZONES
 
-local SAND = Color3.fromRGB(238, 214, 160)
 local WOOD = Color3.fromRGB(170, 125, 80)
 
 local function at(x: number, y: number, z: number): Vector3
 	return O + Vector3.new(x, y, z)
+end
+
+-- 땅 위 월드 위치
+local function ground(x: number, z: number): Vector3
+	return O + Vector3.new(x, BeachLayout.groundHeight(x, z), z)
 end
 
 local function palm(parent: Instance, name: string, pos: Vector3, scale: number)
@@ -54,93 +60,244 @@ local function palm(parent: Instance, name: string, pos: Vector3, scale: number)
 	model.Parent = parent
 end
 
-local function buildGround(geometry: Instance)
-	local half = BeachLayout.HALF_SIZE
-	block(geometry, "Ground", {
-		Size = Vector3.new(half * 2, 4, half * 2),
-		CFrame = CFrame.new(at(0, -2, 0)),
-		Color = SAND,
-		Material = Enum.Material.Sand,
-	})
-	-- 바깥 모래 (울타리 밖 장식이 떠 있지 않게)
-	block(geometry, "OuterGround", {
-		Size = Vector3.new(half * 2 + 60, 4, half * 2 + 60),
-		CFrame = CFrame.new(at(0, -2.2, 0)),
-		Color = Color3.fromRGB(228, 204, 150),
-		Material = Enum.Material.Sand,
-		CanQuery = false,
-	})
-	-- 북쪽 너머 바다 (경계 밖이라 들어갈 수 없음)
-	block(geometry, "Sea", {
-		Size = Vector3.new(half * 2 + 200, 1, 180),
-		CFrame = CFrame.new(at(0, -0.3, -half - 90)),
-		Color = Color3.fromRGB(60, 150, 210),
-		Material = Enum.Material.SmoothPlastic,
-		Transparency = 0.1,
-		Reflectance = 0.15,
-		CanCollide = false,
-		CanQuery = false,
-	})
-	-- 파도선
-	block(geometry, "Foam", {
-		Size = Vector3.new(half * 2, 0.2, 4),
-		CFrame = CFrame.new(at(0, 0.05, -half + 4)),
-		Color = Color3.fromRGB(245, 250, 255),
-		Material = Enum.Material.SmoothPlastic,
-		CanQuery = false,
-	})
-	-- 나무 데크 길: 남북, 동서
-	local deck = { Color = WOOD, Material = Enum.Material.WoodPlanks }
-	deck.Size = Vector3.new(8, 1, 250)
-	deck.CFrame = CFrame.new(at(0, -0.4, 0))
-	block(geometry, "BoardwalkNorthSouth", table.clone(deck))
-	deck.Size = Vector3.new(220, 1, 8)
-	deck.CFrame = CFrame.new(at(0, -0.39, 0))
-	block(geometry, "BoardwalkEastWest", table.clone(deck))
-end
-
 local function buildPier(geometry: Instance)
 	local zone = folder(geometry, "Pier")
-	local c = O + Z.Pier
+	local x = BeachLayout.PIER_X
+	local south, north = BeachLayout.PIER_SOUTH_Z, BeachLayout.PIER_NORTH_Z
 	local top = BeachLayout.PIER_DECK_TOP
-	local size = BeachLayout.PIER_DECK_SIZE
+	local width = BeachLayout.PIER_WIDTH
+	local length = south - north
 	block(zone, "Deck", {
-		Size = size,
-		CFrame = CFrame.new(c + Vector3.new(0, top - size.Y / 2, 0)),
+		Size = Vector3.new(width, 0.8, length),
+		CFrame = CFrame.new(at(x, top - 0.4, (south + north) / 2)),
 		Color = WOOD,
 		Material = Enum.Material.WoodPlanks,
 	})
-	for i, leg in BeachLayout.PIER_LEG_OFFSETS do
-		block(zone, "Leg" .. i, {
-			Size = Vector3.new(1.2, top + 1, 1.2),
-			CFrame = CFrame.new(c + leg + Vector3.new(0, (top - 1) / 2, 0)),
-			Color = Color3.fromRGB(120, 85, 55),
-			Material = Enum.Material.Wood,
-		})
+	-- 남쪽 경사로 (모래 → 데크). WedgePart는 +Z 쪽이 높아서 뒤집는다
+	local rampLength = 10
+	local g = BeachLayout.groundHeight(x, south + rampLength / 2)
+	local bottom = g - 0.6
+	make("WedgePart", zone, "Ramp", {
+		Size = Vector3.new(width - 2, top - bottom, rampLength),
+		CFrame = CFrame.new(at(x, bottom + (top - bottom) / 2, south + rampLength / 2)) * CFrame.Angles(0, math.pi, 0),
+		Color = WOOD,
+		Material = Enum.Material.WoodPlanks,
+	})
+	-- 기둥 (바다 밑까지)
+	local z = south - 4
+	while z > north do
+		for _, side in { -1, 1 } do
+			local floor = BeachLayout.groundHeight(x + side * (width / 2 - 0.7), z)
+			local height = top - floor + 1
+			block(zone, "Leg", {
+				Size = Vector3.new(1.2, height, 1.2),
+				CFrame = CFrame.new(at(x + side * (width / 2 - 0.7), floor - 1 + height / 2, z)),
+				Color = Color3.fromRGB(110, 80, 55),
+				Material = Enum.Material.Wood,
+			})
+		end
+		z -= 10
 	end
-	-- 남쪽 끝 계단 2칸
-	for i = 1, 2 do
-		block(zone, "Step" .. i, {
-			Size = Vector3.new(8, top * i / 3, 2),
-			CFrame = CFrame.new(c + Vector3.new(0, top * i / 6, size.Z / 2 + 5 - i * 2)),
-			Color = WOOD,
-			Material = Enum.Material.WoodPlanks,
-		})
-	end
-	-- 난간
-	for _, dx in { -size.X / 2 + 0.3, size.X / 2 - 0.3 } do
+	-- 난간 (경사로 쪽은 비움)
+	for _, side in { -1, 1 } do
 		block(zone, "Rail", {
-			Size = Vector3.new(0.4, 1.2, size.Z - 6),
-			CFrame = CFrame.new(c + Vector3.new(dx, top + 0.6, -3)),
+			Size = Vector3.new(0.4, 0.4, length - 4),
+			CFrame = CFrame.new(at(x + side * (width / 2 - 0.3), top + 2.6, (south + north) / 2 - 2)),
 			Color = Color3.fromRGB(240, 240, 235),
 			Material = Enum.Material.Wood,
 		})
+		local pz = south - 4
+		while pz >= north do
+			block(zone, "RailPost", {
+				Size = Vector3.new(0.4, 2.6, 0.4),
+				CFrame = CFrame.new(at(x + side * (width / 2 - 0.3), top + 1.3, pz)),
+				Color = Color3.fromRGB(240, 240, 235),
+				Material = Enum.Material.Wood,
+			})
+			pz -= 6
+		end
 	end
+	block(zone, "RailEnd", {
+		Size = Vector3.new(width, 0.4, 0.4),
+		CFrame = CFrame.new(at(x, top + 2.6, north + 0.3)),
+		Color = Color3.fromRGB(240, 240, 235),
+		Material = Enum.Material.Wood,
+	})
+	-- 나무 상자, 낚싯대, 구명 튜브
+	for i, crate in BeachLayout.PIER_CRATES do
+		block(zone, "Crate" .. i, {
+			Size = Vector3.new(3, 2.4, 3),
+			CFrame = CFrame.new(at(x + crate.X, top + 1.2, crate.Z)) * CFrame.Angles(0, math.rad(i * 17), 0),
+			Color = Color3.fromRGB(175, 130, 80),
+			Material = Enum.Material.WoodPlanks,
+		})
+	end
+	block(zone, "FishingRod", {
+		Size = Vector3.new(0.15, 7, 0.15),
+		CFrame = CFrame.new(at(x + 5, top + 3, north + 4)) * CFrame.Angles(math.rad(-40), 0, 0),
+		Color = Color3.fromRGB(60, 60, 60),
+		CanCollide = false,
+	})
+	disc(zone, "LifeRing", at(x - width / 2 - 0.1, top + 1.4, north + 10), 2.6, 0.5, {
+		Color = Color3.fromRGB(255, 90, 60),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+	})
+end
+
+local function buildDunes(geometry: Instance)
+	local zone = folder(geometry, "Dunes")
+	-- 모래 언덕 위 바닷가 풀 (부딪히지 않음)
+	for i, dune in BeachLayout.DUNES do
+		for j = 1, 6 do
+			local a = math.rad(j * 60 + i * 23)
+			local r = dune.radius * (0.25 + (j % 3) * 0.2)
+			local x, z = dune.center.X + math.cos(a) * r, dune.center.Z + math.sin(a) * r
+			if BeachLayout.pathDistance(x, z) > 4 and BeachLayout.creekDistance(x, z) > 12 then
+				local base = ground(x, z)
+				for k = 1, 4 do
+					local ka = math.rad(k * 90 + j * 10)
+					block(zone, ("Grass%d_%d_%d"):format(i, j, k), {
+						Size = Vector3.new(0.2, 2.2 + (k % 2) * 0.6, 0.2),
+						CFrame = CFrame.new(base + Vector3.new(math.cos(ka) * 0.6, 1, math.sin(ka) * 0.6))
+							* CFrame.Angles(math.cos(ka) * 0.25, 0, math.sin(ka) * 0.25),
+						Color = Color3.fromRGB(150, 175, 90),
+						Material = Enum.Material.Grass,
+						CanCollide = false,
+						CastShadow = false,
+					})
+				end
+			end
+		end
+	end
+end
+
+local function buildRockPool(geometry: Instance)
+	local zone = folder(geometry, "RockPool")
+	for i, pool in BeachLayout.POOLS do
+		for k = 1, 3 do
+			local a = math.rad(k * 120 + i * 40)
+			local r = pool.radius + 1
+			local p = ground(pool.center.X + math.cos(a) * r, pool.center.Z + math.sin(a) * r)
+			ball(zone, ("Rock%d_%d"):format(i, k), {
+				Size = Vector3.new(3.5 + k, 2.2, 3),
+				CFrame = CFrame.new(p + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, a, 0.15),
+				Color = Color3.fromRGB(110, 105, 100),
+				Material = Enum.Material.Slate,
+			})
+		end
+	end
+	-- 불가사리와 게
+	local first = BeachLayout.POOLS[1]
+	local water = BeachLayout.WATER_LEVEL
+	block(zone, "Starfish", {
+		Size = Vector3.new(1.2, 0.2, 1.2),
+		CFrame = CFrame.new(at(first.center.X + 2, water - 0.6, first.center.Z + 1))
+			* CFrame.Angles(0, math.rad(30), 0),
+		Color = Color3.fromRGB(255, 140, 90),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+	})
+	local crabAt = ground(first.center.X - first.radius - 4, first.center.Z + 3) + Vector3.new(0, 0.4, 0)
+	ball(zone, "Crab", {
+		Size = Vector3.new(1.4, 0.7, 1),
+		CFrame = CFrame.new(crabAt),
+		Color = Color3.fromRGB(230, 80, 60),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+	})
+end
+
+local function buildBridges(geometry: Instance)
+	local bridges = folder(geometry, "Bridges")
+	for _, bridge in BeachLayout.BRIDGES do
+		H.buildBridge(bridges, O, bridge, BeachLayout.groundHeight)
+	end
+end
+
+-- 야자수 숲의 매점 (줄무늬 차양)
+local function buildKiosk(geometry: Instance)
+	local zone = folder(geometry, "Palms")
+	local k = BeachLayout.KIOSK
+	local c = ground(k.X, k.Z)
+	block(zone, "KioskBody", {
+		Size = Vector3.new(8, 5, 6),
+		CFrame = CFrame.new(c + Vector3.new(0, 2.5, 0)),
+		Color = Color3.fromRGB(250, 245, 230),
+		Material = Enum.Material.WoodPlanks,
+	})
+	block(zone, "Counter", {
+		Size = Vector3.new(8.4, 0.4, 1.4),
+		CFrame = CFrame.new(c + Vector3.new(0, 3.2, 3.6)),
+		Color = Color3.fromRGB(170, 125, 80),
+		Material = Enum.Material.Wood,
+	})
+	for i = 1, 4 do
+		block(zone, "Awning" .. i, {
+			Size = Vector3.new(2.2, 0.3, 4),
+			CFrame = CFrame.new(c + Vector3.new(-3.3 + (i - 1) * 2.2, 6.4, 3.4)) * CFrame.Angles(math.rad(-18), 0, 0),
+			Color = if i % 2 == 0 then Color3.fromRGB(240, 90, 90) else Color3.fromRGB(255, 255, 255),
+			Material = Enum.Material.Fabric,
+			CanCollide = false,
+		})
+	end
+	for i, dx in { -5, 5 } do
+		local t = c + Vector3.new(dx, 0, 9)
+		disc(zone, "Table" .. i, t + Vector3.new(0, 2.6, 0), 3, 0.3, {
+			Color = Color3.fromRGB(255, 255, 255),
+			Material = Enum.Material.SmoothPlastic,
+		})
+		block(zone, "TableLeg" .. i, {
+			Size = Vector3.new(0.3, 2.5, 0.3),
+			CFrame = CFrame.new(t + Vector3.new(0, 1.25, 0)),
+			Color = Color3.fromRGB(200, 200, 200),
+			Material = Enum.Material.Metal,
+		})
+	end
+end
+
+-- 바다 장식: 수영 구역 부표, 멀리 돛단배
+local function buildSea(geometry: Instance)
+	local zone = folder(geometry, "Sea")
+	local water = BeachLayout.WATER_LEVEL
+	for i = 1, 9 do
+		local x = -40 + (i - 1) * 25
+		disc(zone, "Buoy" .. i, at(x, water + 0.3, -205), 1.6, 1.2, {
+			Color = if i % 2 == 0 then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(255, 120, 40),
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+		})
+	end
+	local boat = Instance.new("Model")
+	boat.Name = "Sailboat"
+	local b = at(-60, water, -340)
+	block(boat, "Hull", {
+		Size = Vector3.new(6, 2.4, 18),
+		CFrame = CFrame.new(b + Vector3.new(0, 0.6, 0)),
+		Color = Color3.fromRGB(250, 250, 250),
+		Material = Enum.Material.WoodPlanks,
+		CanCollide = false,
+	})
+	block(boat, "Mast", {
+		Size = Vector3.new(0.6, 18, 0.6),
+		CFrame = CFrame.new(b + Vector3.new(0, 10.5, -1)),
+		Color = Color3.fromRGB(120, 85, 55),
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+	})
+	make("WedgePart", boat, "Sail", {
+		Size = Vector3.new(0.2, 15, 10),
+		CFrame = CFrame.new(b + Vector3.new(0, 10, 4.5)),
+		Color = Color3.fromRGB(255, 245, 225),
+		Material = Enum.Material.Fabric,
+		CanCollide = false,
+	})
+	boat.Parent = zone
 end
 
 local function buildLifeguard(geometry: Instance)
 	local zone = folder(geometry, "Lifeguard")
-	local c = O + Z.Lifeguard
+	local c = ground(Z.Lifeguard.X, Z.Lifeguard.Z)
 	local h = BeachLayout.TOWER_HALF
 	local height = BeachLayout.TOWER_HEIGHT
 	for i, offset in { Vector3.new(-h, 0, -h), Vector3.new(h, 0, -h), Vector3.new(-h, 0, h), Vector3.new(h, 0, h) } do
@@ -183,35 +340,11 @@ local function buildLifeguard(geometry: Instance)
 	sign(board, "Map.SunnyBeach", "Sunny Beach")
 end
 
-local function buildDunes(geometry: Instance)
-	local zone = folder(geometry, "Dunes")
-	for i, dune in BeachLayout.DUNES do
-		ball(zone, "Dune" .. i, {
-			Size = Vector3.one * dune.radius * 2,
-			CFrame = CFrame.new(O + dune.center + Vector3.new(0, dune.centerY, 0)),
-			Color = Color3.fromRGB(232, 206, 150),
-			Material = Enum.Material.Sand,
-		})
-		-- 언덕 꼭대기 풀
-		for j = 1, 3 do
-			local angle = math.rad(j * 120 + i * 30)
-			local top = dune.centerY + dune.radius
-			block(zone, ("Grass%d_%d"):format(i, j), {
-				Size = Vector3.new(0.3, 2, 0.3),
-				CFrame = CFrame.new(O + dune.center + Vector3.new(math.cos(angle) * 2, top + 0.6, math.sin(angle) * 2)),
-				Color = Color3.fromRGB(120, 170, 80),
-				Material = Enum.Material.Grass,
-				CanCollide = false,
-			})
-		end
-	end
-end
-
 local function buildSandcastles(geometry: Instance)
 	local zone = folder(geometry, "Sandcastles")
-	local c = O + Z.Sandcastles
+	local c = ground(Z.Sandcastles.X, Z.Sandcastles.Z)
 	for i, offset in BeachLayout.CASTLES do
-		local p = c + offset
+		local p = ground(Z.Sandcastles.X + offset.X, Z.Sandcastles.Z + offset.Z)
 		local castle = Instance.new("Model")
 		castle.Name = "Castle" .. i
 		block(castle, "Base", {
@@ -246,7 +379,7 @@ end
 
 local function buildHuts(geometry: Instance)
 	local zone = folder(geometry, "Huts")
-	local c = O + Z.Huts
+	local c = ground(Z.Huts.X, Z.Huts.Z)
 	local colors = {
 		Color3.fromRGB(240, 110, 110),
 		Color3.fromRGB(110, 180, 240),
@@ -280,39 +413,11 @@ local function buildHuts(geometry: Instance)
 	end
 end
 
-local function buildRockPool(geometry: Instance)
-	local zone = folder(geometry, "RockPool")
-	local c = O + Z.RockPool
-	disc(zone, "Water", c + Vector3.new(0, 0.15, 0), BeachLayout.POOL_DIAMETER, 0.5, {
-		Color = Color3.fromRGB(70, 170, 200),
-		Material = Enum.Material.SmoothPlastic,
-		Transparency = 0.15,
-	})
-	for i = 1, 8 do
-		local angle = math.rad(i * 45 + 22)
-		local r = BeachLayout.POOL_ROCK_RADIUS
-		ball(zone, "Rock" .. i, {
-			Size = Vector3.new(4 + (i % 3), 3 + (i % 2), 4),
-			CFrame = CFrame.new(c + Vector3.new(math.cos(angle) * r, 0.8, math.sin(angle) * r)),
-			Color = Color3.fromRGB(120, 115, 110),
-			Material = Enum.Material.Slate,
-		})
-	end
-	-- 불가사리
-	block(zone, "Starfish", {
-		Size = Vector3.new(1.2, 0.2, 1.2),
-		CFrame = CFrame.new(c + Vector3.new(3, 0.45, 2)) * CFrame.Angles(0, math.rad(30), 0),
-		Color = Color3.fromRGB(255, 140, 90),
-		Material = Enum.Material.SmoothPlastic,
-		CanCollide = false,
-	})
-end
-
 -- 밤에만 켜지는 횃불 (태그 "NightLight")
 local function buildTorches(geometry: Instance)
 	local torches = folder(geometry, "Torches")
 	for i, spot in BeachLayout.lampSpots() do
-		local p = O + spot
+		local p = ground(spot.X, spot.Z)
 		local torch = Instance.new("Model")
 		torch.Name = "Torch" .. i
 		block(torch, "Pole", {
@@ -339,15 +444,10 @@ local function buildTorches(geometry: Instance)
 	end
 end
 
-local function buildOuterPalms(geometry: Instance)
-	local palms = folder(geometry, "OuterPalms")
-	local half = BeachLayout.HALF_SIZE
-	local n = 0
-	for d = -half + 10, half - 10, 30 do
-		for _, spot in { Vector3.new(-half - 10, 0, d), Vector3.new(half + 10, 0, d) } do
-			n += 1
-			palm(palms, "OuterPalm" .. n, O + spot, 1 + (n % 3) * 0.15)
-		end
+local function buildPalms(geometry: Instance)
+	local palms = folder(geometry, "Palms")
+	for i, t in BeachLayout.sceneryTrees() do
+		palm(palms, "Palm" .. i, ground(t.position.X, t.position.Z) - Vector3.new(0, 0.3, 0), t.scale)
 	end
 end
 
@@ -356,30 +456,41 @@ BeachBuilder.palm = palm
 function BeachBuilder.build(): Folder
 	local maps = folder(workspace, "Maps")
 	local existing = maps:FindFirstChild(BeachLayout.ID)
+	if existing and H.isOutdated(existing, BeachLayout.VERSION) then
+		existing:Destroy()
+		existing = nil
+	end
 	if existing then
 		return existing :: Folder
 	end
 	local beach = Instance.new("Folder")
 	beach.Name = BeachLayout.ID
 	beach:SetAttribute(H.BUILT_ATTRIBUTE, true)
+	beach:SetAttribute("MapVersion", BeachLayout.VERSION)
+
+	TerrainBuilder.clear(BeachLayout)
+	TerrainBuilder.build(BeachLayout) -- 바다, 모래사장, 모래 언덕, 갯바위, 개울, 데크 길
 
 	local geometry = folder(beach, "Geometry")
-	buildGround(geometry)
 	buildPier(geometry)
 	buildLifeguard(geometry)
 	buildDunes(geometry)
 	buildSandcastles(geometry)
 	buildHuts(geometry)
 	buildRockPool(geometry)
+	buildBridges(geometry)
+	buildKiosk(geometry)
+	buildSea(geometry)
 	buildTorches(geometry)
-	buildOuterPalms(geometry)
+	buildPalms(geometry)
 
 	H.buildBoundary(
 		folder(beach, "Boundary"),
 		O,
 		BeachLayout.HALF_SIZE,
-		Color3.fromRGB(200, 170, 120),
-		Enum.Material.WoodPlanks
+		Color3.fromRGB(225, 205, 165),
+		Enum.Material.Wood,
+		{ groundHeight = BeachLayout.groundHeight, isWater = BeachLayout.isWater, skipFence = { North = true } }
 	)
 	H.buildStartLine(beach, O, BeachLayout.START_LINE_Z, {
 		postColor = Color3.fromRGB(110, 190, 230),
