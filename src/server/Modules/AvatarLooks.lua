@@ -1,13 +1,13 @@
 -- AvatarLooks: 봇과 NPC가 "진짜 Roblox 플레이어"처럼 보이게 하는 외모 목록 (순수 데이터 + 고르기)
 --
---   * 모두 Roblox가 만든 무료 아이템 ID (Man/Woman 몸, 기본 얼굴, 클래식 머리카락)
+--   * 모두 Roblox가 만든 무료 아이템 ID (Man 몸, 기본 얼굴, 클래식 머리카락)
 --   * 아이템 하나가 Studio에서 안 불러와지면 CharacterRig가 그 부분만 빼고 다시 만든다 (attempts)
 --   * 바꾸고 싶으면: 카탈로그 주소(roblox.com/catalog/<숫자>/...)의 숫자를 아래 목록에 넣으면 된다
 --   * 이 모듈은 Roblox 서비스를 쓰지 않는다 (Lune 단위 테스트 대상)
 
 local AvatarLooks = {}
 
--- 몸 (머리·몸통·팔·다리 메시 + 얼굴)
+-- 몸 (머리·몸통·팔·다리 메시 + 얼굴). Man은 게임에서 잘 나오는 것을 확인함
 AvatarLooks.BODIES = {
 	Man = {
 		Head = 86498048,
@@ -18,17 +18,9 @@ AvatarLooks.BODIES = {
 		RightLeg = 86500078,
 		Face = 86487700,
 	},
-	Woman = {
-		Head = 86499753,
-		Torso = 86499905,
-		LeftArm = 86499666,
-		RightArm = 86499698,
-		LeftLeg = 86499716,
-		RightLeg = 86499793,
-		Face = 86487766,
-	},
 }
-AvatarLooks.BODY_ORDER = { "Man", "Woman" }
+-- Woman 몸은 아이템 번호를 확인할 수 없었고, 게임에서 머리가 빠진 봇이 나와서 뺐다 (2026-12-20)
+AvatarLooks.BODY_ORDER = { "Man" }
 
 -- 클래식 머리카락 (Roblox 무료)
 AvatarLooks.HAIR = {
@@ -42,6 +34,14 @@ AvatarLooks.HAIR = {
 	451221329, -- True Blue Hair
 	1103003368, -- Orange Beanie with Black Hair
 	2956239660, -- Belle of Belfast Long Red Hair
+}
+
+-- 긴 머리·묶은 머리 → 여자아이로 보고 원복 치마를 입힌다
+AvatarLooks.GIRL_HAIR = {
+	[376526888] = true, -- Straight Blonde Hair
+	[376527350] = true, -- Black Ponytail
+	[451220849] = true, -- Lavender Updo
+	[2956239660] = true, -- Belle of Belfast Long Red Hair
 }
 
 -- 옷 색 (셔츠 = 몸통·팔 윗부분 색, 바지 = 다리 색)
@@ -76,6 +76,7 @@ AvatarLooks.WIDTH_RANGE = { 0.92, 1.03 }
 export type Look = {
 	body: string?, -- BODIES의 키 (nil이면 기본 블록 몸)
 	hair: number?, -- 머리카락 아이템 ID
+	girl: boolean, -- 여자아이 (치마)
 	skin: Color3,
 	shirt: Color3,
 	pants: Color3,
@@ -93,12 +94,14 @@ local function between(range: { number }, rng: Rng): number
 	return range[1] + (range[2] - range[1]) * rng.next()
 end
 
--- 무작위 외모 하나. override로 일부(피부·셔츠·바지·몸·머리)를 정해 줄 수 있다
+-- 무작위 외모 하나. override로 일부(피부·셔츠·바지·몸·머리·girl)를 정해 줄 수 있다
 function AvatarLooks.pick(rng: Rng, override: { [string]: any }?): Look
 	local o = override or {}
+	local hair = o.hair or pick(AvatarLooks.HAIR, rng)
 	local look: Look = {
 		body = o.body or pick(AvatarLooks.BODY_ORDER, rng),
-		hair = o.hair or pick(AvatarLooks.HAIR, rng),
+		hair = hair,
+		girl = if o.girl ~= nil then o.girl else AvatarLooks.GIRL_HAIR[hair] == true,
 		skin = o.skin or pick(AvatarLooks.SKIN_COLORS, rng),
 		shirt = o.shirt or pick(AvatarLooks.SHIRT_COLORS, rng),
 		pants = o.pants or pick(AvatarLooks.PANTS_COLORS, rng),

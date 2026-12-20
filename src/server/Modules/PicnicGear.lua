@@ -111,7 +111,39 @@ function PicnicGear.coveringAccessories(model: Model): ({ Accessory }, number)
 	return list, highest
 end
 
+-- 머리카락이 머리 중심에서 옆·앞뒤로 얼마나 퍼져 있는지 (머리 기준 반지름). 머리카락이 없으면 0
+PicnicGear.MAX_CROWN_RATIO = 1.6 -- 모자 둥근 부분은 머리 폭의 최대 이 배까지 커진다
+function PicnicGear.hairRadius(model: Model): number
+	local head = model:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) then
+		return 0
+	end
+	local radius = 0
+	for _, child in model:GetChildren() do
+		if child:IsA("Accessory") then
+			local ok, accessoryType = pcall(function()
+				return (child :: Accessory).AccessoryType
+			end)
+			local handle = child:FindFirstChild("Handle")
+			if ok and accessoryType == Enum.AccessoryType.Hair and handle and handle:IsA("BasePart") then
+				-- 머리 기준 좌표에서 손잡이 파트가 차지하는 범위
+				local rel = head.CFrame:ToObjectSpace(handle.CFrame)
+				local size = handle.Size
+				local function extent(axis: Vector3): number
+					return math.abs(rel.RightVector:Dot(axis)) * size.X / 2
+						+ math.abs(rel.UpVector:Dot(axis)) * size.Y / 2
+						+ math.abs(rel.LookVector:Dot(axis)) * size.Z / 2
+				end
+				local p = rel.Position
+				radius = math.max(radius, math.abs(p.X) + extent(Vector3.xAxis), math.abs(p.Z) + extent(Vector3.zAxis))
+			end
+		end
+	end
+	return radius
+end
+
 -- lift: 모자를 이만큼 위로 올려 씌운다 (큰 머리카락 위에 얹을 때)
+-- 머리카락이 머리보다 넓으면 모자도 그만큼 넓게 (머리카락이 모자를 뚫고 나오지 않게)
 function PicnicGear.addHat(model: Model, lift: number?): Model?
 	local head = model:FindFirstChild("Head")
 	if not (head and head:IsA("BasePart")) then
@@ -123,7 +155,7 @@ function PicnicGear.addHat(model: Model, lift: number?): Model?
 	hat.Name = "KinderHat"
 	local brimY = -h * 0.2 -- 챙 높이 (머리 꼭대기 기준)
 	local crownHeight = h * 0.5
-	local crownWidth = w * 1.12
+	local crownWidth = math.clamp(PicnicGear.hairRadius(model) * 2 * 1.04, w * 1.12, w * PicnicGear.MAX_CROWN_RATIO)
 	local color = PicnicGear.HAT_COLOR
 	gearPart(
 		hat,
@@ -144,7 +176,7 @@ function PicnicGear.addHat(model: Model, lift: number?): Model?
 	gearPart(
 		hat,
 		"Brim",
-		Vector3.new(0.1, w * 1.7, w * 1.7),
+		Vector3.new(0.1, math.max(w * 1.7, crownWidth * 1.35), math.max(w * 1.7, crownWidth * 1.35)),
 		color,
 		top * CFrame.new(0, brimY, 0) * UPRIGHT,
 		"Cylinder"
@@ -399,13 +431,13 @@ local function bagColor(index: number): Color3
 	return PicnicGear.BAG_COLORS[(index - 1) % #PicnicGear.BAG_COLORS + 1]
 end
 
--- 봇 하나에 원복·모자·가방을 모두 입힌다 (Woman 몸이면 치마). 가방 색은 index로 돌아가며
+-- 봇 하나에 원복·모자·가방을 모두 입힌다 (여자아이면 치마). 가방 색은 index로 돌아가며
 function PicnicGear.equip(model: Model, index: number)
 	-- 봇 머리카락이 너무 높이 솟아 모자를 덮으면 그 머리카락은 뺀다 (모자가 안 보이던 문제)
 	for _, accessory in (PicnicGear.coveringAccessories(model)) do
 		accessory:Destroy()
 	end
-	PicnicGear.applyUniform(model, { skirt = model:GetAttribute("Body") == "Woman" })
+	PicnicGear.applyUniform(model, { skirt = model:GetAttribute("Girl") == true })
 	PicnicGear.addHat(model)
 	PicnicGear.addBackpack(model, bagColor(index))
 end

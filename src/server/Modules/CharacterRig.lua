@@ -1,6 +1,6 @@
 -- CharacterRig: 봇과 꾸밈 NPC가 함께 쓰는 사람 모델 만들기
 --
---   * AvatarLooks에서 몸(Man/Woman)·머리카락·얼굴·옷 색·키를 골라 R15 아바타로 만든다
+--   * AvatarLooks에서 몸(Man)·머리카락·얼굴·옷 색·키를 골라 R15 아바타로 만든다
 --   * 아이템이 안 불러와지면 그 부분만 빼고 다시 시도 (AvatarLooks.attempts)
 --   * 그래도 실패하면(테스트 환경 등) 팔다리가 있는 R6 모양 대체 모델 (관절이 있어 동작도 재생됨)
 --   * 동작(걷기·뛰기 등)은 NpcAnimator.attach로 따로 붙인다
@@ -131,6 +131,12 @@ local function fromLook(look: AvatarLooks.Look): Model
 	end
 	local model = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 	assert(model, "모델 없음")
+	-- 아이템이 이상하면 오류 없이 머리 없는 모델이 나올 수 있다 (모자·머리카락이 안 붙음). 실패로 보고 다음 시도로
+	local head = model:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart") and model:FindFirstChildOfClass("Humanoid")) then
+		model:Destroy()
+		error("머리 또는 Humanoid 없음")
+	end
 	return model
 end
 
@@ -157,7 +163,8 @@ function CharacterRig.build(options: { [string]: any }?, label: string?): Model
 		model = CharacterRig.buildFallback(look)
 	end
 	local m = model :: Model
-	m:SetAttribute("Body", look.body) -- 원복 고를 때 씀 (Woman이면 치마)
+	m:SetAttribute("Body", look.body)
+	m:SetAttribute("Girl", look.girl) -- 원복 고를 때 씀 (여자아이면 치마)
 	-- 플레이어용 Animate 스크립트는 서버 모델에서 안 돌아간다. 동작은 NpcAnimator가 맡는다
 	local animate = m:FindFirstChild("Animate")
 	if animate then
