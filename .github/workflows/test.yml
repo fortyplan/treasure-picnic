@@ -39,6 +39,9 @@ jobs:
       - name: Map details check
         run: lune run tests/sim/maps.luau build/sim.rbxlx
 
+      - name: Dream Land map check
+        run: lune run tests/sim/dreamland.luau build/sim.rbxlx
+
       - name: Client smoke test (ko, PC)
         run: lune run tests/sim/client.luau build/sim.rbxlx
 
