@@ -36,6 +36,9 @@ jobs:
       - name: Lobby playground check
         run: lune run tests/sim/lobby.luau build/sim.rbxlx
 
+      - name: Map details check
+        run: lune run tests/sim/maps.luau build/sim.rbxlx
+
       - name: Client smoke test (ko, PC)
         run: lune run tests/sim/client.luau build/sim.rbxlx
 
