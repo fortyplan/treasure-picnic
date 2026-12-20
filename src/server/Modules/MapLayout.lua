@@ -100,6 +100,18 @@ function MapLayout.nearestZone(position: Vector3): string
 	return best
 end
 
+-- 꾸밈 NPC (기획서 v1.6, 4.7절). 로컬 좌표. lookAt = 바라보는 곳. 힌트를 주는 NPC는 라운드마다 무작위로 고른다.
+-- 보물 후보 지점과 NPC_CLEARANCE 이상 떨어지게 둔다 (tests/npc.spec.luau가 확인)
+MapLayout.NPCS = {
+	{ id = "PP_Teacher1", role = "Teacher", position = Vector3.new(-57, 0, -41), lookAt = Vector3.new(0, 0, 60) },
+	{ id = "PP_Teacher2", role = "Teacher", position = Vector3.new(55, 0, -65), lookAt = Vector3.new(75, 0, -65) },
+	{ id = "PP_Teacher3", role = "Teacher", position = Vector3.new(-62, 0, 58), lookAt = Vector3.new(0, 0, 60) },
+	{ id = "PP_Teacher4", role = "Teacher", position = Vector3.new(-118, 0, -8), lookAt = Vector3.new(-125, 0, -4) },
+	{ id = "PP_Mom", role = "Mom", position = Vector3.new(-80, 0, 71), lookAt = Vector3.new(-77.5, 0, 69) },
+	{ id = "PP_Kid", role = "Kid", position = Vector3.new(-77.5, 0, 69), lookAt = Vector3.new(-80, 0, 71) },
+	{ id = "PP_Dad", role = "Dad", position = Vector3.new(-68, 0, 49), lookAt = Vector3.new(-78, 0, 70) },
+}
+
 -- 소품(나무, 바위 등)을 두면 안 되는 곳인지 (고정 구조, 길, 출발선, 가장자리)
 function MapLayout.isBlockedForProp(x: number, z: number): boolean
 	local edge = MapLayout.PARK_HALF_SIZE - 10
@@ -152,7 +164,7 @@ MapLayout.PROP_POINTS = {
 }
 
 -- 고정 구조 주변 보물 후보 지점 (SpawnPlan이 부른다)
---   add(zone, 로컬 위치), onGround(x, z) → 땅 위 로컬 위치, polar(중심, 반지름, 각도)
+--   add(zone, 로컬 위치, 힌트용 장소 이름?), onGround(x, z) → 땅 위 로컬 위치, polar(중심, 반지름, 각도)
 function MapLayout.fixedPoints(add, onGround, polar)
 	local Z = MapLayout.ZONES
 
@@ -166,19 +178,19 @@ function MapLayout.fixedPoints(add, onGround, polar)
 
 	-- 놀이터
 	local tower = Z.Playground + MapLayout.PLAYGROUND_TOWER
-	add("Playground", onGround(tower.X, tower.Z)) -- 미끄럼틀 탑 아래
-	add("Playground", onGround(tower.X + 3.5, tower.Z - 18)) -- 미끄럼틀 끝 옆
-	add("Playground", onGround(tower.X - 3.5, tower.Z + 9)) -- 계단 옆
+	add("Playground", onGround(tower.X, tower.Z), "Slide") -- 미끄럼틀 탑 아래
+	add("Playground", onGround(tower.X + 3.5, tower.Z - 18), "Slide") -- 미끄럼틀 끝 옆
+	add("Playground", onGround(tower.X - 3.5, tower.Z + 9), "Slide") -- 계단 옆
 	local swing = Z.Playground + MapLayout.PLAYGROUND_SWING
-	add("Playground", onGround(swing.X - 3, swing.Z - 2.5)) -- 그네 아래
-	add("Playground", onGround(swing.X + 3, swing.Z + 2.5))
-	add("Playground", onGround(swing.X - 7.5, swing.Z)) -- 그네 기둥 옆
+	add("Playground", onGround(swing.X - 3, swing.Z - 2.5), "Swing") -- 그네 아래
+	add("Playground", onGround(swing.X + 3, swing.Z + 2.5), "Swing")
+	add("Playground", onGround(swing.X - 7.5, swing.Z), "Swing") -- 그네 기둥 옆
 	local gym = Z.Playground + MapLayout.PLAYGROUND_GYM
 	add("Playground", onGround(gym.X, gym.Z)) -- 놀이대 아래
 	add("Playground", onGround(gym.X + 5, gym.Z + 5))
 	local s = MapLayout.PLAYGROUND_SANDBOX_HALF - 2
 	for _, corner in { Vector3.new(-s, 0, -s), Vector3.new(s, 0, -s), Vector3.new(-s, 0, s), Vector3.new(s, 0, s) } do
-		add("Playground", onGround(Z.Playground.X + corner.X, Z.Playground.Z + corner.Z))
+		add("Playground", onGround(Z.Playground.X + corner.X, Z.Playground.Z + corner.Z), "Sandbox")
 	end
 
 	-- 언덕: 꼭대기, 중턱, 기슭
@@ -196,14 +208,14 @@ function MapLayout.fixedPoints(add, onGround, polar)
 	-- 소풍존: 돗자리 모서리, 바구니, 벤치 아래·뒤
 	for _, mat in MapLayout.PICNIC_MATS do
 		local c = Z.Picnic + mat
-		add("Picnic", onGround(c.X + 4, c.Z + 4))
-		add("Picnic", onGround(c.X - 4, c.Z - 4))
+		add("Picnic", onGround(c.X + 4, c.Z + 4), "Mat")
+		add("Picnic", onGround(c.X - 4, c.Z - 4), "Mat")
 	end
-	add("Picnic", onGround(Z.Picnic.X - 9.5, Z.Picnic.Z - 8)) -- 바구니 옆
+	add("Picnic", onGround(Z.Picnic.X - 9.5, Z.Picnic.Z - 8), "Basket") -- 바구니 옆
 	for _, bench in MapLayout.PICNIC_BENCHES do
 		local c = Z.Picnic + bench
-		add("Picnic", onGround(c.X, c.Z)) -- 벤치 아래
-		add("Picnic", onGround(c.X + 2.5, c.Z)) -- 벤치 뒤
+		add("Picnic", onGround(c.X, c.Z), "Bench") -- 벤치 아래
+		add("Picnic", onGround(c.X + 2.5, c.Z), "Bench") -- 벤치 뒤
 	end
 
 	-- 꽃밭: 화단 양 끝 + 가운데
@@ -217,18 +229,18 @@ function MapLayout.fixedPoints(add, onGround, polar)
 
 	-- 캠핑존: 텐트 안, 텐트 옆, 통나무 의자 뒤
 	local tent = Z.Camp + MapLayout.CAMP_TENT
-	add("Camp", onGround(tent.X, tent.Z))
-	add("Camp", onGround(tent.X, tent.Z - 5.5))
-	add("Camp", onGround(tent.X + 5.5, tent.Z + 2))
+	add("Camp", onGround(tent.X, tent.Z), "Tent")
+	add("Camp", onGround(tent.X, tent.Z - 5.5), "Tent")
+	add("Camp", onGround(tent.X + 5.5, tent.Z + 2), "Tent")
 	local fire = Z.Camp + MapLayout.CAMP_FIRE
-	add("Camp", onGround(fire.X + 6, fire.Z + 2))
-	add("Camp", onGround(fire.X - 6, fire.Z + 2))
-	add("Camp", onGround(fire.X, fire.Z + 5))
+	add("Camp", onGround(fire.X + 6, fire.Z + 2), "Campfire")
+	add("Camp", onGround(fire.X - 6, fire.Z + 2), "Campfire")
+	add("Camp", onGround(fire.X, fire.Z + 5), "Campfire")
 
 	-- 가로등 기둥 아래
 	for _, lamp in MapLayout.lampSpots() do
 		local p = onGround(lamp.X + 1.5, lamp.Z + 1.5)
-		add(MapLayout.nearestZone(p), p)
+		add(MapLayout.nearestZone(p), p, "Lamp")
 	end
 end
 

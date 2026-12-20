@@ -73,6 +73,17 @@ GameConfig.BOT = {
 	},
 }
 
+-- 힌트 NPC (기획서 v1.6, 4.7절)
+GameConfig.NPC = {
+	HINT_GIVERS = 3, -- 라운드마다 이번 맵 NPC 중 힌트를 주는 수 (머리 위 "?")
+	TALK_DISTANCE = 10, -- 말 걸기 버튼이 보이는 거리
+	TALK_TOLERANCE = 4, -- 서버 거리 확인 여유
+	TALK_COOLDOWN = 1, -- 같은 사람의 말 걸기 간격 (초)
+	BUBBLE_SECONDS = 6, -- 말풍선이 떠 있는 시간
+	HINT_LINES = { "Npc.Hint1", "Npc.Hint2", "Npc.Hint3" },
+	CHAT_LINES = { "Npc.Chat1", "Npc.Chat2", "Npc.Chat3", "Npc.Chat4" },
+}
+
 -- 맵 (4.3절)
 GameConfig.TIME_OF_DAY = { "Day", "Sunset", "Night" }
 

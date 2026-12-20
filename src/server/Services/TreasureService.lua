@@ -45,6 +45,7 @@ local function newTreasure(id: string, typeName: string, candidate, isFinalEvent
 		type = typeName,
 		spawnPointId = candidate.id,
 		zone = candidate.zone,
+		spot = candidate.spot, -- 힌트 NPC가 말하는 장소 (4.7절)
 		position = candidate.position,
 		score = TreasureConfig.Types[typeName].score,
 		status = "Available",
@@ -118,6 +119,19 @@ function TreasureService.getAvailable()
 			table.insert(list, t)
 		end
 	end
+	return list
+end
+
+-- 힌트 NPC용: 라운드 시작 때 숨긴 보물 전부 (이미 주운 것 포함, 4.7절)
+-- 주운 보물도 넣어서 "이미 누가 가져갔을 수도 있는" 힌트가 된다. 무엇을 뺄지는 NpcHints가 정한다.
+function TreasureService.getRoundTreasures()
+	local list = {}
+	for _, t in treasures do
+		table.insert(list, t)
+	end
+	table.sort(list, function(a, b)
+		return a.id < b.id
+	end)
 	return list
 end
 

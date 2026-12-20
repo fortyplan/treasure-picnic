@@ -12,6 +12,7 @@ local TreasureFeedbackController = require(Controllers.TreasureFeedbackControlle
 local PickupController = require(Controllers.PickupController)
 local ResultController = require(Controllers.ResultController)
 local CollectionController = require(Controllers.CollectionController)
+local NpcController = require(Controllers.NpcController)
 local DevPanelController = require(Controllers.DevPanelController)
 
 -- 서버 신호를 받기 전에 리스너가 모두 연결되도록 ClientState를 마지막에 시작하지 않고 먼저 준비한다
@@ -25,4 +26,5 @@ TreasureFeedbackController.init()
 PickupController.init()
 ResultController.init()
 CollectionController.init()
+NpcController.init()
 DevPanelController.init()

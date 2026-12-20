@@ -199,6 +199,65 @@ check(
 	#available
 )
 check(H.workspace:FindFirstChild("LocalTreasures") == nil, "보물이 Workspace에 없음")
+
+-- 힌트 NPC (4.7절)
+local NpcService = H.require(Services.NpcService)
+GameConfig.NPC.TALK_COOLDOWN = 0.1
+check(
+	#H.workspace.Maps.PicnicPark.Npcs:GetChildren() == 7 and #H.workspace.Maps.SunnyBeach.Npcs:GetChildren() == 5,
+	"맵마다 꾸밈 NPC 배치 (공원 7, 해변 5)"
+)
+local giverIds = NpcService.getGivers()
+local giversOk = #giverIds == GameConfig.NPC.HINT_GIVERS
+for _, id in giverIds do
+	local info = NpcService.get(id)
+	giversOk = giversOk and info.mapId == "PicnicPark" and info.model:GetAttribute("HasHint") == true
+end
+check(giversOk, "이번 맵 NPC 중 3명이 힌트 NPC (?)", #giverIds)
+local function talkTo(player, id)
+	local info = NpcService.get(id)
+	rootOf(player).CFrame = CFrame.new(info.position + Vector3.new(3, 0, 0))
+	local prompt = info.model:FindFirstChildWhichIsA("ProximityPrompt", true)
+	local before = #H.events("NpcSpoke", player)
+	H.instanceSignal(prompt, "Triggered"):Fire(player)
+	task.wait(0.15)
+	local list = H.events("NpcSpoke", player)
+	return if #list > before then list[#list].payload else nil
+end
+local hint = talkTo(alice, giverIds[1])
+local onlyKeys = hint ~= nil
+for _, v in hint or {} do
+	onlyKeys = onlyKeys and type(v) == "string"
+end
+check(
+	hint and table.find(GameConfig.NPC.HINT_LINES, hint.lineKey) and string.find(hint.zoneKey, "^Hint%.Zone%."),
+	"힌트 NPC에게 말 걸면 장소 힌트",
+	hint and hint.lineKey
+)
+check(onlyKeys, "힌트에는 좌표 없이 번역 키만")
+local again = talkTo(alice, giverIds[1])
+check(again and again.lineKey == "Npc.AlreadyAsked", "같은 NPC는 한 판에 힌트 한 번", again and again.lineKey)
+local second = talkTo(alice, giverIds[2])
+check(second and second.zoneKey ~= nil, "다른 힌트 NPC에게는 또 받을 수 있음")
+local plainId
+for _, info in NpcService.list("PicnicPark") do
+	if not table.find(giverIds, info.id) then
+		plainId = info.id
+		break
+	end
+end
+local chat = talkTo(alice, plainId)
+check(
+	chat and table.find(GameConfig.NPC.CHAT_LINES, chat.lineKey) and chat.zoneKey == nil,
+	"힌트 NPC가 아니면 그냥 인사",
+	chat and chat.lineKey
+)
+-- 멀리서 말 걸기 요청 (부정 요청)
+rootOf(alice).CFrame = CFrame.new(NpcService.get(giverIds[3]).position + Vector3.new(60, 0, 0))
+local farPrompt = NpcService.get(giverIds[3]).model:FindFirstChildWhichIsA("ProximityPrompt", true)
+H.instanceSignal(farPrompt, "Triggered"):Fire(alice)
+task.wait(0.15)
+check((AntiExploit.getStrikes(alice).npc_too_far or 0) >= 1, "멀리서 말 걸기는 거부·기록")
 local stop1 = { stop = false }
 humanBrain(alice, stop1)
 
@@ -294,6 +353,7 @@ task.wait(0.2)
 check(#H.workspace.Bots:GetChildren() == 0, "라운드 끝나면 봇 제거")
 check(rootOf(alice) and rootOf(alice).CFrame.Position.Z > 380, "대기실로 복귀")
 check(#TreasureService.getAvailable() == 0, "남은 보물 정리")
+check(#NpcService.getGivers() == 0, "라운드 끝나면 힌트 NPC(?) 해제")
 
 print("▶ 라운드 2: 해변 맵, 사람 2명, 동시 줍기, 부정 요청")
 MapService.forceNextMap("SunnyBeach")

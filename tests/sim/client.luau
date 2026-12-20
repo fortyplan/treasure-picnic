@@ -113,6 +113,19 @@ local camera = H.workspace.CurrentCamera or roblox.Instance.new("Camera")
 camera.ViewportSize = roblox.Vector2.new(tonumber(process.env.SIM_WIDTH) or 1280, 720)
 H.workspace:SetAttribute("MapIds", "PicnicPark,SunnyBeach")
 H.workspace:SetAttribute("CurrentMap", "PicnicPark")
+-- 서버가 세워 두는 힌트 NPC 흉내 (4.7절)
+local npcModel = roblox.Instance.new("Model")
+npcModel.Name = "PP_Teacher1"
+npcModel:SetAttribute("NpcId", "PP_Teacher1")
+npcModel:SetAttribute("HasHint", true)
+local npcHead = roblox.Instance.new("Part")
+npcHead.Name = "Head"
+npcHead.Parent = npcModel
+local npcPrompt = roblox.Instance.new("ProximityPrompt")
+npcPrompt:SetAttribute("ActionTextKey", "Npc.Talk")
+npcPrompt:SetAttribute("ObjectTextKey", "Npc.Role.Teacher")
+npcPrompt.Parent = npcHead
+npcModel.Parent = H.workspace
 local ok, err = pcall(function()
 	H.runScript(place:GetService("StarterPlayer").StarterPlayerScripts.Client.ClientMain)
 end)
@@ -128,6 +141,45 @@ check(
 	"화면 GUI 생성"
 )
 check(gui("DevPanel") ~= nil, "Studio 개발 패널")
+local isEnglish = string.sub(process.env.SIM_LOCALE or "ko", 1, 2) == "en"
+check(
+	npcPrompt.ActionText == (if isEnglish then "Talk" else "말 걸기"),
+	"NPC 말 걸기 버튼 번역",
+	npcPrompt.ActionText
+)
+local NpcController = H.require(place:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers.NpcController)
+check(NpcController.isMarkerShown("PP_Teacher1"), "힌트 NPC 머리 위 ? 표시")
+serverSends("NpcSpoke", {
+	npcId = "PP_Teacher1",
+	roleKey = "Npc.Role.Teacher",
+	lineKey = "Npc.Hint1",
+	zoneKey = "Hint.Zone.Pond",
+	spotKey = "Hint.Spot.Bush",
+})
+local bubble = NpcController.getBubbleText("PP_Teacher1")
+print("    NPC 말풍선: " .. tostring(bubble))
+check(
+	bubble
+		== (
+			if isEnglish
+				then "Teacher: Try looking by the bushes near the pond!"
+				else "선생님: 연못 근처 수풀 쪽을 한번 살펴봐!"
+		),
+	"NPC 힌트 말풍선 문장",
+	bubble
+)
+check(not NpcController.isMarkerShown("PP_Teacher1"), "힌트를 받으면 내 화면에서 ? 끄기")
+check(table.find(played, "NpcHint") ~= nil, "힌트 효과음")
+serverSends(
+	"NpcSpoke",
+	{ npcId = "PP_Teacher1", roleKey = "Npc.Role.Teacher", lineKey = "Npc.Hint2", zoneKey = "Hint.Zone.Hill" }
+)
+bubble = NpcController.getBubbleText("PP_Teacher1")
+check(
+	bubble ~= nil and string.find(bubble, if isEnglish then "on the hill" else "언덕 쪽에서", 1, true) ~= nil,
+	"장소 물건이 없으면 구역만",
+	bubble
+)
 local mapButtons = 0
 for _, b in gui("DevPanel").Panel:GetChildren() do
 	if b:IsA("TextButton") and (string.find(b.Text, "Sunny Beach") or string.find(b.Text, "햇살 해변")) then

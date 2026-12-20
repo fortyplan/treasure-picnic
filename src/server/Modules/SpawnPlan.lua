@@ -13,6 +13,7 @@ export type SpawnPoint = {
 	id: string,
 	zone: string,
 	position: Vector3,
+	spot: string?, -- 힌트 NPC가 말하는 장소 이름 키 (Hint.Spot.<spot>), 없으면 구역만 말한다
 }
 
 export type PropPlan = {
@@ -33,6 +34,8 @@ local SpawnPlan = {}
 SpawnPlan.LAYOUT_COUNT = 4 -- 맵마다 def.LAYOUT_COUNT가 우선
 SpawnPlan.PROPS_PER_LAYOUT = 32
 SpawnPlan.POINT_LIFT = 0.35 -- 쪽지가 땅에서 떠 있는 높이
+SpawnPlan.NPC_POINT_CLEARANCE = 4 -- 보물 후보 지점은 NPC와 이만큼 떨어진다 (4.7절)
+SpawnPlan.NPC_PROP_CLEARANCE = 6 -- 소품도 NPC와 겹치지 않게
 
 -- 간단한 결정적 난수 (Roblox와 테스트 환경에서 같은 결과)
 local function makeRng(seed: number)
@@ -71,16 +74,43 @@ end
 function SpawnPlan.fixedPoints(def): { SpawnPoint }
 	def = def or MapLayout
 	local points: { SpawnPoint } = {}
-	local function add(zone: string, localPosition: Vector3)
+	local function add(zone: string, localPosition: Vector3, spot: string?)
 		table.insert(points, {
 			id = ("%s_F%03d"):format(def.ID_PREFIX, #points + 1),
 			zone = zone,
 			position = def.ORIGIN + localPosition,
+			spot = spot,
 		})
 	end
 	local onGround, polar = helpers(def)
 	def.fixedPoints(add, onGround, polar)
 	return points
+end
+
+-- 꾸밈 NPC 위치 (월드 좌표, 발 높이). NPC가 없는 맵이면 빈 목록
+function SpawnPlan.npcs(def): { { id: string, role: string, position: Vector3, lookAt: Vector3 } }
+	local list = {}
+	for _, npc in def.NPCS or {} do
+		local p = npc.position
+		table.insert(list, {
+			id = npc.id,
+			role = npc.role,
+			position = def.ORIGIN + Vector3.new(p.X, def.groundHeight(p.X, p.Z), p.Z),
+			lookAt = def.ORIGIN + Vector3.new(npc.lookAt.X, def.groundHeight(p.X, p.Z), npc.lookAt.Z),
+		})
+	end
+	return list
+end
+
+-- 로컬 좌표 (x, z)가 NPC와 radius 안인지
+local function nearNpc(def, x: number, z: number, radius: number): boolean
+	for _, npc in def.NPCS or {} do
+		local dx, dz = x - npc.position.X, z - npc.position.Z
+		if dx * dx + dz * dz < radius * radius then
+			return true
+		end
+	end
+	return false
 end
 
 -- 소품을 둘 수 있는 자리 후보 (격자 + 흔들기). 배치마다 다른 흔들기와 순서를 쓴다.
@@ -94,7 +124,7 @@ local function propSites(def, rng): { Vector3 }
 		while z <= half do
 			local px = x + rng.range(-4, 4)
 			local pz = z + rng.range(-4, 4)
-			if not def.isBlockedForProp(px, pz) then
+			if not def.isBlockedForProp(px, pz) and not nearNpc(def, px, pz, SpawnPlan.NPC_PROP_CLEARANCE) then
 				table.insert(sites, Vector3.new(px, 0, pz))
 			end
 			z += step
@@ -137,10 +167,14 @@ function SpawnPlan.layout(def, index: number): LayoutPlan
 			local px = site.X + math.cos(angle) * rule.distance
 			local pz = site.Z + math.sin(angle) * rule.distance
 			local position = onGround(px, pz)
+			if nearNpc(def, px, pz, SpawnPlan.NPC_POINT_CLEARANCE) then
+				continue
+			end
 			table.insert(points, {
 				id = ("%s_L%d_%03d"):format(def.ID_PREFIX, index, #points + 1),
 				zone = def.nearestZone(position),
 				position = def.ORIGIN + position,
+				spot = kind,
 			})
 		end
 	end
