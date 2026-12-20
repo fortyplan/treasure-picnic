@@ -10,6 +10,7 @@ local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared").GameConfig)
+local PicnicGear = require(script.Parent.Parent.Modules.PicnicGear)
 
 local PlayerService = {}
 
@@ -109,6 +110,7 @@ local function onCharacterAdded(player: Player, character: Model)
 	end
 	character:WaitForChild("HumanoidRootPart", 10)
 	PlayerService.applyMovement(humanoid)
+	PicnicGear.equipPlayer(player, character) -- 노란 유치원 모자 + 작은 가방
 	-- 기본 스폰(대기실)이 아니면 라운드 위치로
 	task.defer(moveToResolvedSpawn, player)
 	for _, fn in characterAddedCallbacks do

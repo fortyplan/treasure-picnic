@@ -103,6 +103,7 @@ roblox.implementMethod("Model", "GetPivot", function(self)
 end)
 for _, c in { "Model", "Workspace" } do
 	instanceSignal(c, "DescendantAdded")
+	instanceSignal(c, "ChildAdded")
 end
 instanceSignal("RemoteEvent", "OnClientEvent")
 for _, c in { "TextButton", "ImageButton" } do
@@ -431,6 +432,9 @@ function H.addPlayer(name)
 	function player:GetAttribute(k)
 		return attributes[k]
 	end
+	function player:HasAppearanceLoaded()
+		return true
+	end
 	function player:LoadCharacter()
 		if self.Character then
 			self.Character:Destroy()
@@ -443,6 +447,21 @@ function H.addPlayer(name)
 		local humanoid = newInstance("Humanoid")
 		humanoid.Parent = model
 		model.PrimaryPart = root
+		-- 아바타 흉내: 머리·몸통과 장신구 (모자 1개, 머리카락 1개)
+		local head = Instance.new("Part")
+		head.Name = "Head"
+		head.Size = Vector3.new(1.2, 1.2, 1.2)
+		head.Parent = model
+		local torso = Instance.new("Part")
+		torso.Name = "UpperTorso"
+		torso.Size = Vector3.new(2, 1.6, 1)
+		torso.Parent = model
+		for accessoryName, accessoryType in { OwnHat = Enum.AccessoryType.Hat, OwnHair = Enum.AccessoryType.Hair } do
+			local accessory = Instance.new("Accessory")
+			accessory.Name = accessoryName
+			accessory.AccessoryType = accessoryType
+			accessory.Parent = model
+		end
 		-- 대기실 스폰에서 생성
 		local spawn = workspace.Lobby.LobbySpawn
 		root.CFrame = spawn.CFrame + Vector3.new(0, 3, 0)

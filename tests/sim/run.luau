@@ -154,6 +154,13 @@ print("▶ 라운드 1: 사람 1명 + 봇 9명")
 local alice = H.addPlayer("Alice")
 task.wait(0.3)
 check(alice.Character ~= nil, "접속하면 대기실에 캐릭터 생성")
+task.wait(0.2)
+do
+	local c = alice.Character
+	check(c and c:FindFirstChild("KinderHat") and c:FindFirstChild("Backpack"), "플레이어도 노란 모자·가방")
+	check(c and c:FindFirstChild("OwnHat") == nil, "플레이어 원래 모자는 겹쳐서 뺌")
+	check(c and c:FindFirstChild("OwnHair") ~= nil, "머리카락은 그대로")
+end
 check(rootOf(alice) and rootOf(alice).CFrame.Position.Z > 380, "대기실 위치")
 check(waitForState("Countdown", 10), "1명이면 대기 후 자동 시작")
 task.wait(0.2)
@@ -184,6 +191,23 @@ do
 			idleOk = false
 		end
 	end
+	local gearOk = true
+	for _, bot in bots and bots:GetChildren() or {} do
+		local hat, bag = bot:FindFirstChild("KinderHat"), bot:FindFirstChild("Backpack")
+		if not (hat and bag and hat:FindFirstChild("Crown") and bag:FindFirstChild("Bag")) then
+			gearOk = false
+		end
+		for _, d in bot:GetDescendants() do
+			if
+				d:IsA("BasePart")
+				and d:IsDescendantOf(hat or bag)
+				and (d.CanCollide or d.CanQuery or not d.Massless)
+			then
+				gearOk = false
+			end
+		end
+	end
+	check(gearOk, "봇마다 노란 유치원 모자·가방 (부딪힘·무게 없음)")
 	check(bodyOk, "봇이 팔·다리·얼굴이 있는 사람 모양 (대체 모델)")
 	check(animOk, "봇이 걷기·뛰기·점프·대기 동작을 불러옴")
 	check(idleOk, "봇이 서 있을 때 대기 동작 재생")
