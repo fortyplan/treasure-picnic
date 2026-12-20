@@ -48,7 +48,7 @@ src/server/
     BeachLayout.lua      햇살 해변 좌표·구역·후보 지점·NPC 자리 (순수 데이터)
     NpcHints.lua         힌트 NPC 선정·힌트 쪽지 고르기·장소 말 만들기 (순수 로직)
     CharacterRig.lua     봇과 NPC가 함께 쓰는 사람 모델
-    AvatarLooks.lua      봇·NPC 외모 목록 (Man/Woman 몸, 머리카락, 옷 색, 키)
+    AvatarLooks.lua      봇·NPC 외모 목록 (Man 몸, 머리카락, 옷 색, 키)
     NpcAnimator.lua      서버 모델에 걷기·뛰기·점프·대기 동작 재생
     PicnicGear.lua       봇·플레이어의 노란 유치원 모자와 작은 가방 (파트로 만들어 붙임)
     MapBuilder.lua       공원 파트 생성 (다리, 동상, 정자, 숲 등), 맵 공용 도우미

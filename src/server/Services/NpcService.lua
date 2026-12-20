@@ -38,7 +38,12 @@ local NPC = GameConfig.NPC
 -- 역할별 옷 색과 몸 (피부색은 NPC마다 돌아가며, 머리카락은 무작위)
 local ROLE_LOOKS = {
 	Teacher = { shirt = Color3.fromRGB(90, 140, 200), pants = Color3.fromRGB(60, 60, 70) },
-	Mom = { body = "Woman", shirt = Color3.fromRGB(245, 150, 180), pants = Color3.fromRGB(90, 110, 160) },
+	Mom = {
+		body = "Man",
+		hair = 2956239660,
+		shirt = Color3.fromRGB(245, 150, 180),
+		pants = Color3.fromRGB(90, 110, 160),
+	},
 	Dad = { body = "Man", shirt = Color3.fromRGB(110, 175, 110), pants = Color3.fromRGB(150, 120, 90) },
 	Kid = { shirt = Color3.fromRGB(255, 210, 80), pants = Color3.fromRGB(80, 150, 220), scale = 0.75 },
 	Lifeguard = { shirt = Color3.fromRGB(225, 55, 55), pants = Color3.fromRGB(250, 220, 90) },
@@ -110,6 +115,7 @@ local function buildNpc(entry, index: number): Model
 		shirt = look.shirt,
 		pants = look.pants,
 		body = look.body,
+		hair = look.hair,
 	}, "NpcService")
 	model.Name = entry.id
 	if look.scale then

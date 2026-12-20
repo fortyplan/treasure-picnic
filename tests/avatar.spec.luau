@@ -50,9 +50,10 @@ T.describe("외모 고르기", function()
 	end)
 	T.it("정해 준 값(옷 색·몸)은 그대로 쓴다", function()
 		local shirt = Color3.fromRGB(1, 2, 3)
-		local look = AvatarLooks.pick(randomRng(), { shirt = shirt, body = "Woman" })
+		local look = AvatarLooks.pick(randomRng(), { shirt = shirt, body = "Man", girl = true })
 		T.eq(look.shirt, shirt, "셔츠")
-		T.eq(look.body, "Woman", "몸")
+		T.eq(look.body, "Man", "몸")
+		T.eq(look.girl, true, "여자아이")
 	end)
 	T.it("아이템 ID는 모두 양의 정수", function()
 		for name, body in AvatarLooks.BODIES do
@@ -287,5 +288,58 @@ T.describe("유치원 원복", function()
 		local hair = Instance.new("Accessory")
 		hair.AccessoryType = Enum.AccessoryType.Hair
 		T.ok(not PicnicGear.isClothing(hair), "머리카락은 옷 아님")
+	end)
+end)
+
+T.describe("머리카락이 모자를 뚫지 않게", function()
+	local PicnicGear = T.load("src/server/Modules/PicnicGear")
+	local function headModel()
+		local model = Instance.new("Model")
+		local head = Instance.new("Part")
+		head.Name = "Head"
+		head.Size = Vector3.new(1.2, 1.2, 1.2)
+		head.CFrame = CFrame.new(0, 5, 0)
+		head.Parent = model
+		return model
+	end
+	local function hair(model, size, offset)
+		local a = Instance.new("Accessory")
+		a.AccessoryType = Enum.AccessoryType.Hair
+		local h = Instance.new("Part")
+		h.Name = "Handle"
+		h.Size = size
+		h.CFrame = CFrame.new(Vector3.new(0, 5, 0) + offset)
+		h.Parent = a
+		a.Parent = model
+	end
+	local function crownWidth(hat)
+		return hat:FindFirstChild("Crown").Size.Y
+	end
+
+	T.it("머리카락이 없으면 모자는 기본 크기", function()
+		local model = headModel()
+		T.eq(PicnicGear.hairRadius(model), 0, "반지름")
+		T.ok(math.abs(crownWidth(PicnicGear.addHat(model)) - 1.2 * 1.12) < 1e-4, "기본 폭")
+	end)
+	T.it("부스스한 머리카락이면 모자가 그만큼 넓어진다", function()
+		local model = headModel()
+		hair(model, Vector3.new(1.7, 1, 1.6), Vector3.new(0, 0.3, 0.05))
+		T.ok(math.abs(PicnicGear.hairRadius(model) - 0.85) < 1e-4, "반지름 " .. PicnicGear.hairRadius(model))
+		local width = crownWidth(PicnicGear.addHat(model))
+		T.ok(width >= 1.7, "머리카락보다 넓음 " .. width)
+	end)
+	T.it("아주 큰 머리카락이어도 모자는 머리 폭의 1.6배까지만", function()
+		local model = headModel()
+		hair(model, Vector3.new(4, 3, 4), Vector3.zero)
+		local width = crownWidth(PicnicGear.addHat(model))
+		T.ok(math.abs(width - 1.2 * PicnicGear.MAX_CROWN_RATIO) < 1e-4, "상한 " .. width)
+	end)
+	T.it("긴 머리·묶은 머리는 여자아이(치마)", function()
+		local AvatarLooks = T.load("src/server/Modules/AvatarLooks")
+		T.eq(AvatarLooks.pick(randomRng(), { hair = 376527350 }).girl, true, "포니테일")
+		T.eq(AvatarLooks.pick(randomRng(), { hair = 63690008 }).girl, false, "짧은 머리")
+		for _, body in AvatarLooks.BODY_ORDER do
+			T.ok(AvatarLooks.BODIES[body] ~= nil, "몸 " .. body)
+		end
 	end)
 end)
