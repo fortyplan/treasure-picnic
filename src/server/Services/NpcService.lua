@@ -23,6 +23,7 @@ local NpcAnimator = require(Modules.NpcAnimator)
 local NpcHints = require(Modules.NpcHints)
 local RoundState = require(Modules.RoundState)
 local SpawnPlan = require(Modules.SpawnPlan)
+local TerrainBuilder = require(Modules.TerrainBuilder)
 
 local Services = script.Parent
 local MapService = require(Services.MapService)
@@ -123,7 +124,10 @@ local function buildNpc(entry, index: number): Model
 		humanoid.RequiresNeck = false
 	end
 	setAnchored(model)
-	standAt(model, entry.position, entry.lookAt)
+	-- 계산한 땅 높이와 실제 지형 표면이 조금 달라서 다리가 땅에 묻히지 않게, 실제 지형 표면에 세운다
+	local feet = entry.position
+	feet = Vector3.new(feet.X, TerrainBuilder.surfaceY(feet, feet.Y), feet.Z)
+	standAt(model, feet, entry.lookAt)
 	-- Studio 기본 설정(스트리밍)에서도 NPC가 통째로, 항상 클라이언트에 있도록 ("?" 표시용)
 	pcall(function()
 		(model :: any).ModelStreamingMode = Enum.ModelStreamingMode.Persistent
