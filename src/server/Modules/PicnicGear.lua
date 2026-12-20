@@ -49,12 +49,18 @@ local function gearPart(
 	return p
 end
 
+-- 붙일 파트(to) 기준 위치를 C0에 직접 적어 두는 Weld를 쓴다.
+-- WeldConstraint는 모델이 Workspace에 들어가는 순간의 위치로 간격을 다시 재서,
+-- 봇처럼 Workspace 밖에서 만든 모델은 관절이 맞춰지며 모자가 목까지 내려가 붙었다 (2026-12-20)
 local function weldAll(folder: Instance, to: BasePart)
 	for _, p in folder:GetChildren() do
 		if p:IsA("BasePart") then
-			local weld = Instance.new("WeldConstraint")
+			local weld = Instance.new("Weld")
+			weld.Name = "GearWeld"
 			weld.Part0 = to
 			weld.Part1 = p
+			weld.C0 = to.CFrame:ToObjectSpace(p.CFrame)
+			weld.C1 = CFrame.new()
 			weld.Parent = p
 		end
 	end

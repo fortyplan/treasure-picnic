@@ -343,3 +343,25 @@ T.describe("머리카락이 모자를 뚫지 않게", function()
 		end
 	end)
 end)
+
+T.describe("모자·가방 붙이는 방식", function()
+	local PicnicGear = T.load("src/server/Modules/PicnicGear")
+	T.it("모자는 머리 기준 위치(C0)로 붙어서 머리 위에 있다", function()
+		local model = Instance.new("Model")
+		local head = Instance.new("Part")
+		head.Name = "Head"
+		head.Size = Vector3.new(1.2, 1.2, 1.2)
+		head.CFrame = CFrame.new(3, 5, -2)
+		head.Parent = model
+		local hat = PicnicGear.addHat(model)
+		for _, part in hat:GetChildren() do
+			local weld = part:FindFirstChildOfClass("Weld")
+			T.ok(weld ~= nil and weld.Part0 == head and weld.Part1 == part, part.Name .. " Weld")
+			T.ok(part:FindFirstChildOfClass("WeldConstraint") == nil, part.Name .. " WeldConstraint 안 씀")
+			local diff = (head.CFrame * weld.C0).Position - part.CFrame.Position
+			T.ok(diff.Magnitude < 1e-4, part.Name .. " 위치")
+		end
+		local crownWeld = hat.Crown:FindFirstChildOfClass("Weld")
+		T.ok(crownWeld.C0.Position.Y > 0.3, "모자 몸통이 머리 중심보다 위 " .. crownWeld.C0.Position.Y)
+	end)
+end)
