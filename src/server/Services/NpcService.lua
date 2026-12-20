@@ -19,6 +19,7 @@ local Modules = script.Parent.Parent.Modules
 local AntiExploit = require(Modules.AntiExploit)
 local CharacterRig = require(Modules.CharacterRig)
 local MapRegistry = require(Modules.MapRegistry)
+local NpcAnimator = require(Modules.NpcAnimator)
 local NpcHints = require(Modules.NpcHints)
 local RoundState = require(Modules.RoundState)
 local SpawnPlan = require(Modules.SpawnPlan)
@@ -33,11 +34,11 @@ local NpcService = {}
 
 local NPC = GameConfig.NPC
 
--- 역할별 옷 색 (피부색은 NPC마다 돌아가며)
+-- 역할별 옷 색과 몸 (피부색은 NPC마다 돌아가며, 머리카락은 무작위)
 local ROLE_LOOKS = {
 	Teacher = { shirt = Color3.fromRGB(90, 140, 200), pants = Color3.fromRGB(60, 60, 70) },
-	Mom = { shirt = Color3.fromRGB(245, 150, 180), pants = Color3.fromRGB(90, 110, 160) },
-	Dad = { shirt = Color3.fromRGB(110, 175, 110), pants = Color3.fromRGB(150, 120, 90) },
+	Mom = { body = "Woman", shirt = Color3.fromRGB(245, 150, 180), pants = Color3.fromRGB(90, 110, 160) },
+	Dad = { body = "Man", shirt = Color3.fromRGB(110, 175, 110), pants = Color3.fromRGB(150, 120, 90) },
 	Kid = { shirt = Color3.fromRGB(255, 210, 80), pants = Color3.fromRGB(80, 150, 220), scale = 0.75 },
 	Lifeguard = { shirt = Color3.fromRGB(225, 55, 55), pants = Color3.fromRGB(250, 220, 90) },
 	Beachgoer = { shirt = Color3.fromRGB(90, 210, 210), pants = Color3.fromRGB(250, 140, 90) },
@@ -57,10 +58,12 @@ local rng = {
 	end,
 }
 
+-- 몸 중심(HumanoidRootPart)만 고정: 제자리에 서 있되 숨쉬는 동작은 재생되게
 local function setAnchored(model: Model)
+	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.Anchored = true
+			d.Anchored = d == root or root == nil
 		end
 	end
 end
@@ -105,6 +108,7 @@ local function buildNpc(entry, index: number): Model
 		skin = CharacterRig.SKIN_COLORS[(index - 1) % #CharacterRig.SKIN_COLORS + 1],
 		shirt = look.shirt,
 		pants = look.pants,
+		body = look.body,
 	}, "NpcService")
 	model.Name = entry.id
 	if look.scale then
@@ -120,6 +124,7 @@ local function buildNpc(entry, index: number): Model
 	end
 	setAnchored(model)
 	standAt(model, entry.position, entry.lookAt)
+	NpcAnimator.attach(model, { stillOnly = true }) -- 서 있는 동작
 	model:SetAttribute("NpcId", entry.id)
 	model:SetAttribute("Role", entry.role)
 	addPrompt(model, entry.role)

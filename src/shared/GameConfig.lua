@@ -57,6 +57,7 @@ GameConfig.BOT = {
 	THINK_INTERVAL = 0.3, -- 봇이 주변을 살피는 주기 (초)
 	STUCK_SECONDS = 3, -- 이 시간 동안 거의 안 움직이면 경로 다시 찾기
 	GIVE_UP_SECONDS = 12, -- 한 목표에 이보다 오래 걸리면 포기
+	HOP_CHANCE = 0.02, -- 생각할 때마다 괜히 한 번 점프할 확률 (사람처럼 보이게)
 	NAMES = {
 		"Mochi",
 		"Pip",

@@ -16,6 +16,7 @@ local GameConfig = require(Shared.GameConfig)
 local Modules = script.Parent.Parent.Modules
 local RoundState = require(Modules.RoundState)
 local CharacterRig = require(Modules.CharacterRig)
+local NpcAnimator = require(Modules.NpcAnimator)
 
 local Services = script.Parent
 local MapService = require(Services.MapService)
@@ -50,6 +51,7 @@ local function buildBotModel(name: string): Model
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
 	humanoid.BreakJointsOnDeath = false
 	humanoid.RequiresNeck = false
+	NpcAnimator.attach(model) -- 걷기·뛰기·점프 동작
 	return model
 end
 
@@ -223,6 +225,11 @@ local function think(brain)
 	elseif now - brain.lastProgressTime > BOT.STUCK_SECONDS and brain.goal then
 		humanoid.Jump = true
 		computePath(brain, position, brain.goal)
+	end
+
+	-- 사람처럼 가끔 폴짝 뛰기 (움직이는 중일 때만)
+	if brain.goal and math.random() < BOT.HOP_CHANCE then
+		humanoid.Jump = true
 	end
 
 	followPath(brain, humanoid, root)

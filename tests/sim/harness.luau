@@ -175,6 +175,24 @@ roblox.implementMethod("Humanoid", "MoveTo", function(self, target)
 end)
 roblox.implementMethod("Humanoid", "Move", function() end)
 
+-- 동작 재생 흉내: 불러온 동작 이름을 기록한다 (H.animLoads[Animator] = { 이름 = true })
+H.animLoads = {}
+H.animPlays = {}
+roblox.implementMethod("Animator", "LoadAnimation", function(self, animation)
+	H.animLoads[self] = H.animLoads[self] or {}
+	H.animLoads[self][animation.Name] = animation.AnimationId
+	local animator = self
+	local track = { Length = 1, Looped = true, Priority = nil, Name = animation.Name }
+	function track:Play()
+		H.animPlays[animator] = H.animPlays[animator] or {}
+		H.animPlays[animator][track.Name] = true
+	end
+	function track:Stop() end
+	function track:AdjustSpeed() end
+	function track:Destroy() end
+	return track
+end)
+
 -- RemoteEvent: 서버 → 클라이언트 신호는 기록만
 -- H.onFire(kind, target, payload)를 정하면 매번 호출된다 (검사용)
 roblox.implementMethod("RemoteEvent", "FireAllClients", function(self, payload)
