@@ -1,6 +1,10 @@
 -- 정보 출력용 (실패하지 않음): 맵·배치별 후보 수
 local SpawnPlan = T.load("src/server/Modules/SpawnPlan")
-local maps = { T.load("src/server/Modules/MapLayout"), T.load("src/server/Modules/BeachLayout") }
+local maps = {
+	T.load("src/server/Modules/MapLayout"),
+	T.load("src/server/Modules/BeachLayout"),
+	T.load("src/server/Modules/DreamLayout"),
+}
 T.describe("info", function()
 	T.it("후보 수", function()
 		for _, def in maps do

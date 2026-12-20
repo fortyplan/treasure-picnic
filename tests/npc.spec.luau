@@ -3,7 +3,11 @@ local SpawnPlan = T.load("src/server/Modules/SpawnPlan")
 local NpcHints = T.load("src/server/Modules/NpcHints")
 local GameConfig = T.load("src/shared/GameConfig")
 local Strings = T.load("src/shared/Strings")
-local maps = { T.load("src/server/Modules/MapLayout"), T.load("src/server/Modules/BeachLayout") }
+local maps = {
+	T.load("src/server/Modules/MapLayout"),
+	T.load("src/server/Modules/BeachLayout"),
+	T.load("src/server/Modules/DreamLayout"),
+}
 
 local function seq(values)
 	local i = 0

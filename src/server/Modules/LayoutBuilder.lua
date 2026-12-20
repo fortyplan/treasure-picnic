@@ -275,6 +275,75 @@ function PROP_BUILDERS.Bucket(model: Model, base: CFrame, s: number)
 	})
 end
 
+-- 놀이공원 소품 (DreamLayout.PROP_SPOTS)
+-- 꽃 화분: 나무 상자 + 꽃 (쪽지는 꽃 사이에 꽂거나 화분 옆 땅에)
+function PROP_BUILDERS.Planter(model: Model, base: CFrame, s: number)
+	part(model, "Box", {
+		Size = Vector3.new(2.6, 1.4, 2.6),
+		CFrame = base * CFrame.new(0, 0.7, 0),
+		Color = Color3.fromRGB(165, 115, 70),
+		Material = Enum.Material.WoodPlanks,
+	})
+	part(model, "Soil", {
+		Size = Vector3.new(2.3, 0.1, 2.3),
+		CFrame = base * CFrame.new(0, 1.42, 0),
+		Color = Color3.fromRGB(90, 65, 45),
+		Material = Enum.Material.Ground,
+		CanCollide = false,
+	})
+	local colors = {
+		Color3.fromRGB(255, 110, 150),
+		Color3.fromRGB(255, 215, 70),
+		Color3.fromRGB(170, 120, 240),
+		Color3.fromRGB(255, 255, 255),
+	}
+	local seed = math.floor(s * 100)
+	for i = 1, 7 do
+		local a = math.rad(i * 51 + seed)
+		local r = if i == 7 then 0 else 0.75
+		local x, z = math.cos(a) * r - 0.3, math.sin(a) * r
+		local h = 1.9 + (i % 3) * 0.25
+		part(model, "Stem" .. i, {
+			Size = Vector3.new(0.12, h - 1.4, 0.12),
+			CFrame = base * CFrame.new(x, 1.4 + (h - 1.4) / 2, z),
+			Color = Color3.fromRGB(70, 140, 60),
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+		})
+		part(model, "Flower" .. i, {
+			Size = Vector3.new(0.55, 0.4, 0.55),
+			CFrame = base * CFrame.new(x, h, z),
+			Color = colors[(i + seed) % #colors + 1],
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+		}, Enum.PartType.Ball)
+	end
+end
+
+-- 쓰레기통 (쪽지는 통 뒤 땅에)
+function PROP_BUILDERS.Bin(model: Model, base: CFrame, s: number)
+	local green = math.floor(s * 10) % 2 == 0
+	part(model, "Can", {
+		Size = Vector3.new(2.6, 1.8, 1.8),
+		CFrame = base * CFrame.new(0, 1.3, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = if green then Color3.fromRGB(70, 150, 90) else Color3.fromRGB(70, 120, 190),
+		Material = Enum.Material.Metal,
+	}, Enum.PartType.Cylinder)
+	part(model, "Lid", {
+		Size = Vector3.new(0.3, 2.1, 2.1),
+		CFrame = base * CFrame.new(0, 2.75, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(235, 235, 230),
+		Material = Enum.Material.SmoothPlastic,
+	}, Enum.PartType.Cylinder)
+	part(model, "Band", {
+		Size = Vector3.new(0.4, 1.86, 1.86),
+		CFrame = base * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(250, 250, 245),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+	}, Enum.PartType.Cylinder)
+end
+
 function LayoutBuilder.mapFolder(mapId: string): Folder
 	return folder(folder(ServerStorage, "MapData"), mapId)
 end

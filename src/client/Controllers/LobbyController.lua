@@ -2,6 +2,7 @@
 --   * 트램펄린: 태그 "Trampoline"이 붙은 매트를 밟으면 위로 튕겨 준다
 --   * 미끄럼틀: 태그 "SlideRamp" 위에 서 있으면 아래쪽으로 쭉 밀어 준다
 --   * 시소·흔들말·그네·뺑뺑이: 태그 "PlayRide" 모델에 누가 앉아 있으면 움직인다
+--   * 놀이공원 맵의 대관람차·회전목마·커피잔·롤러코스터 기차: 속성 AlwaysOn이면 늘 움직인다 (탈 수는 없음)
 -- 캐릭터 물리는 각자의 클라이언트가 계산하므로 놀이기구도 클라이언트에서 움직인다.
 -- (서버의 Seat는 가만히 있고, 앉은 캐릭터는 Seat에 붙어 있으니 각 화면에서 같이 움직인다)
 
@@ -112,7 +113,44 @@ type Ride = {
 	amount: number, -- 0(멈춤) ~ 1(신나게)
 	phase: number,
 	spin: number,
+	alwaysOn: boolean,
+	speed: number,
+	drawDistance: number,
+	-- 대관람차 곤돌라: 매달린 점만 바퀴를 따라 돌고, 곤돌라는 똑바로 선 채로 옮겨진다
+	hanging: { { part: BasePart, start: CFrame, hang: Vector3, hangWorld: Vector3 } },
+	-- 회전목마 말: 위아래로 오르내린다 (offset은 pivot 기준)
+	bobbing: { { part: BasePart, offset: CFrame, phase: number } },
+	-- 롤러코스터 기차: 트랙 점을 따라 달린다
+	track: { Vector3 }?,
+	trackLength: number,
+	cars: { { parts: { { part: BasePart, offset: CFrame } }, gap: number } },
+	distance: number,
 }
+
+-- "x,y,z;x,y,z;..." → 점 목록
+local function parsePath(text: string): { Vector3 }
+	local list = {}
+	for x, y, z in string.gmatch(text, "([%-%d%.]+),([%-%d%.]+),([%-%d%.]+)") do
+		table.insert(list, Vector3.new(tonumber(x) :: number, tonumber(y) :: number, tonumber(z) :: number))
+	end
+	return list
+end
+
+-- 닫힌 트랙에서 distance만큼 간 곳의 위치와 방향
+local function alongTrack(track: { Vector3 }, distance: number): CFrame
+	local n = #track
+	local d = distance
+	for i = 1, n do
+		local a, b = track[i], track[i % n + 1]
+		local len = (b - a).Magnitude
+		if d <= len and len > 0 then
+			local p = a:Lerp(b, d / len)
+			return CFrame.lookAt(p, p + (b - a))
+		end
+		d -= len
+	end
+	return CFrame.lookAt(track[1], track[2])
+end
 
 local rides: { [Model]: Ride } = {}
 
@@ -135,9 +173,59 @@ local function addRide(model: Instance)
 		amount = 0,
 		phase = math.random() * math.pi * 2,
 		spin = 0,
+		alwaysOn = model:GetAttribute("AlwaysOn") == true,
+		speed = model:GetAttribute("Speed") or 1,
+		drawDistance = model:GetAttribute("DrawDistance") or RIDE_DRAW_DISTANCE,
+		hanging = {},
+		bobbing = {},
+		track = nil,
+		trackLength = 0,
+		cars = {},
+		distance = 0,
 	}
+	if ride.kind == "Train" then
+		local track = parsePath(model:GetAttribute("Path") or "")
+		if #track < 3 then
+			return
+		end
+		local length = 0
+		for i = 1, #track do
+			length += (track[i % #track + 1] - track[i]).Magnitude
+		end
+		ride.track, ride.trackLength = track, length
+		for _, car in moving:GetChildren() do
+			if car:IsA("Model") then
+				local base = car:GetPivot()
+				local entry = { parts = {}, gap = car:GetAttribute("Gap") or 0 }
+				for _, d in car:GetDescendants() do
+					if d:IsA("BasePart") then
+						table.insert(entry.parts, { part = d, offset = base:ToObjectSpace(d.CFrame) })
+					end
+				end
+				table.insert(ride.cars, entry)
+			end
+		end
+		rides[model] = ride
+		return
+	end
 	for _, d in moving:GetDescendants() do
 		if d:IsA("BasePart") then
+			local holder = d.Parent
+			local hanger = holder and holder:IsA("Model") and holder:FindFirstChild("Hanger")
+			if hanger and hanger:IsA("BasePart") then
+				table.insert(ride.hanging, {
+					part = d,
+					start = d.CFrame,
+					hang = pivot:PointToObjectSpace(hanger.CFrame.Position),
+					hangWorld = hanger.CFrame.Position,
+				})
+				continue
+			end
+			local bob = d:GetAttribute("Bob") or (holder and holder:GetAttribute("Bob"))
+			if type(bob) == "number" then
+				table.insert(ride.bobbing, { part = d, offset = pivot:ToObjectSpace(d.CFrame), phase = bob })
+				continue
+			end
 			table.insert(ride.parts, { part = d, offset = pivot:ToObjectSpace(d.CFrame) })
 			if d:IsA("Seat") then
 				table.insert(ride.seats, d)
@@ -165,10 +253,31 @@ local function poseFor(ride: Ride): CFrame
 		return CFrame.Angles(math.rad(12) * a * math.sin(ride.phase * 4.5), 0, 0)
 	elseif ride.kind == "Swing" then
 		return CFrame.Angles(math.rad(35) * a * math.sin(ride.phase * 2.2), 0, 0)
-	elseif ride.kind == "Spinner" then
+	elseif ride.kind == "Spinner" or ride.kind == "Carousel" then
 		return CFrame.Angles(0, ride.spin, 0)
+	elseif ride.kind == "Wheel" then
+		return CFrame.Angles(0, 0, ride.spin)
 	end
 	return CFrame.identity
+end
+
+-- 롤러코스터 기차: 높은 곳에서는 느리게, 내려가면 빠르게 (정거장 앞에서 잠깐 쉰다)
+local function trainStep(ride: Ride, dt: number)
+	local track = ride.track :: { Vector3 }
+	local head = alongTrack(track, ride.distance)
+	local top = ride.model:GetAttribute("TopY") or head.Position.Y
+	local speed = 8 + math.max(0, top - head.Position.Y) * 0.8
+	if ride.distance < 6 then
+		speed = 4 -- 정거장
+	end
+	ride.distance = (ride.distance + speed * dt * ride.speed) % ride.trackLength
+	for _, car in ride.cars do
+		local d = (ride.distance - car.gap) % ride.trackLength
+		local cf = alongTrack(track, d)
+		for _, item in car.parts do
+			item.part.CFrame = cf * item.offset
+		end
+	end
 end
 
 local function rideStep(dt: number)
@@ -179,10 +288,14 @@ local function rideStep(dt: number)
 			rides[model] = nil
 			continue
 		end
-		if here and (ride.pivot.Position - here).Magnitude > RIDE_DRAW_DISTANCE then
+		if here and (ride.pivot.Position - here).Magnitude > ride.drawDistance then
 			continue
 		end
-		local target = if occupied(ride) then 1 else 0
+		if ride.track then
+			trainStep(ride, dt)
+			continue
+		end
+		local target = if ride.alwaysOn or occupied(ride) then 1 else 0
 		local before = ride.amount
 		-- 천천히 시작하고 천천히 멈춘다
 		ride.amount += math.clamp(target - ride.amount, -dt * 0.8, dt * 0.8)
@@ -190,10 +303,18 @@ local function rideStep(dt: number)
 			continue
 		end
 		ride.phase += dt
-		ride.spin = (ride.spin + dt * 1.4 * ride.amount) % (math.pi * 2)
+		ride.spin = (ride.spin + dt * 1.4 * ride.amount * ride.speed) % (math.pi * 2)
 		local pose = ride.pivot * poseFor(ride)
 		for _, item in ride.parts do
 			item.part.CFrame = pose * item.offset
+		end
+		for _, item in ride.hanging do
+			local moved = pose:PointToWorldSpace(item.hang)
+			item.part.CFrame = item.start + (moved - item.hangWorld)
+		end
+		for _, item in ride.bobbing do
+			local lift = 0.9 * ride.amount * math.sin(ride.phase * 2.4 + item.phase)
+			item.part.CFrame = (pose * item.offset) + Vector3.new(0, lift, 0)
 		end
 	end
 end
