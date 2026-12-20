@@ -191,6 +191,20 @@ end
 check(#ScoreService.list() == 10, "참가자 항상 10명", #ScoreService.list())
 local aliceRoot = rootOf(alice)
 check(MapService.getMapId() == "PicnicPark", "1판 맵: 소풍 공원", MapService.getMapId())
+do
+	local seen, repeated = {}, false
+	local last = MapService.getTimeOfDay()
+	for _ = 1, 30 do
+		local name = MapService.pickRandomTimeOfDay()
+		seen[name] = true
+		repeated = repeated or name == last
+		last = name
+	end
+	check(
+		seen.Day and seen.Sunset and seen.Night and not repeated,
+		"시간대는 판마다 무작위 (낮·노을·밤 모두 나오고 직전 판과 다름)"
+	)
+end
 local countdownEvents = H.events("RoundStateChanged")
 local lastPayload = countdownEvents[#countdownEvents] and countdownEvents[#countdownEvents].payload
 check(
