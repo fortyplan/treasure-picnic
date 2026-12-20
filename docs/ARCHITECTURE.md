@@ -51,7 +51,8 @@ src/server/
     AvatarLooks.lua      봇·NPC 외모 목록 (Man/Woman 몸, 머리카락, 옷 색, 키)
     NpcAnimator.lua      서버 모델에 걷기·뛰기·점프·대기 동작 재생
     PicnicGear.lua       봇·플레이어의 노란 유치원 모자와 작은 가방 (파트로 만들어 붙임)
-    MapBuilder.lua       공원·대기실 파트 생성 (다리, 동상, 정자, 숲 등), 맵 공용 도우미
+    MapBuilder.lua       공원 파트 생성 (다리, 동상, 정자, 숲 등), 맵 공용 도우미
+    LobbyBuilder.lua     대기실 유치원 놀이터 (트램펄린, 미끄럼틀, 시소, 흔들말, 그네, 뺑뺑이)
     BeachBuilder.lua     해변 파트 생성 (부두, 망루, 오두막, 매점, 야자수 등)
     TerrainShape.lua     언덕·길·평평한 자리 계산 도우미 (순수 로직)
     TerrainBuilder.lua   맵 정의의 높이·재질로 Roblox Terrain(언덕, 물, 모래, 길) 생성
@@ -72,7 +73,7 @@ src/client/
   Controllers/
     LocalizationController.lua  TextKey 월드 텍스트 번역
     CoreGuiController.lua       리셋 버튼 끄기
-    LobbyController.lua         트램펄린
+    LobbyController.lua         대기실 놀이기구 (트램펄린 튕김, 미끄럼틀, 앉으면 움직이는 놀이기구)
     UIController.lua            대기실 안내, HUD, 순위표, 중앙 알림, 카운트다운
     TreasureRenderController.lua 받은 보물만 로컬로 그림, 획득 연출
     TreasureFeedbackController.lua 근접 반응 (가장자리 빛, 종소리)

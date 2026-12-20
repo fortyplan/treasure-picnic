@@ -1,0 +1,188 @@
+--[[
+	대기실 놀이터 점검 (Lune)
+	  lune run tests/sim/lobby.luau build/sim.rbxlx
+	대기실을 코드로 만들어 보고, 놀이기구(시소·흔들말·그네·뺑뺑이)가 앉으면 움직이고
+	내리면 제자리로 돌아오는지 클라이언트 코드(LobbyController)로 확인한다.
+	LOBBY_DUMP=파일.json 을 주면 파트 목록을 저장한다 (미리보기 그림용).
+]]
+
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+local task = require("@lune/task")
+
+local H = require("./harness")
+H.verbose = process.env.SIM_VERBOSE == "1"
+H.boot(process.args[1] or "build/sim.rbxlx")
+
+local place = H.place
+local RS = place:GetService("ReplicatedStorage")
+local SSS = place:GetService("ServerScriptService")
+local Signal = H.Signal
+
+local failures = {}
+local function check(cond, name, detail)
+	if cond then
+		print("  ✓ " .. name)
+	else
+		print("  ✗ " .. name .. (if detail then "  (" .. tostring(detail) .. ")" else ""))
+		table.insert(failures, name)
+	end
+end
+
+print("대기실 놀이터 점검")
+local MapBuilder = H.require(SSS.Server.Modules.MapBuilder)
+local lobby = MapBuilder.buildLobby()
+-- 서버 코드가 쓰는 (가짜) CollectionService를 그대로 꺼내 온다
+local probe = roblox.Instance.new("ModuleScript")
+probe.Source = 'return game:GetService("CollectionService")'
+local ServerTags = H.require(probe)
+local function tagged(tag)
+	local list = {}
+	for _, d in ServerTags:GetTagged(tag) do
+		if d:IsDescendantOf(lobby) then
+			table.insert(list, d)
+		end
+	end
+	return list
+end
+
+check(lobby.Parent == H.workspace, "대기실이 Workspace에 생김")
+check(lobby:FindFirstChild("LobbySpawn") ~= nil, "대기실 스폰 있음")
+check(MapBuilder.buildLobby() == lobby, "두 번 불러도 다시 만들지 않음")
+
+local center = MapBuilder.LOBBY_CENTER
+local half = MapBuilder.LOBBY_HALF_SIZE
+local parts, outside, bad = 0, {}, {}
+local dump = {}
+for _, d in lobby:GetDescendants() do
+	if d:IsA("BasePart") then
+		parts += 1
+		local p = d.CFrame.Position
+		if p.X ~= p.X or p.Y ~= p.Y or p.Z ~= p.Z then
+			table.insert(bad, d:GetFullName())
+		end
+		local lx, lz = p.X - center.X, p.Z - center.Z
+		if d.Parent.Name ~= "Boundary" and (math.abs(lx) > half or math.abs(lz) > half) then
+			table.insert(outside, d:GetFullName())
+		end
+		local r = { d.CFrame:GetComponents() }
+		table.insert(dump, {
+			name = d:GetFullName(),
+			class = d.ClassName,
+			shape = if d:IsA("Part") then d.Shape.Name else d.ClassName,
+			cf = r,
+			size = { d.Size.X, d.Size.Y, d.Size.Z },
+			color = { d.Color.R, d.Color.G, d.Color.B },
+			transparency = d.Transparency,
+		})
+	end
+end
+print("    파트 " .. parts .. "개")
+check(#bad == 0, "좌표가 모두 정상", table.concat(bad, ", "))
+check(#outside == 0, "모든 놀이기구가 울타리 안", table.concat(outside, ", "))
+check(parts < 900, "파트 수가 휴대폰에 무리 없음", parts)
+
+local rides = tagged("PlayRide")
+local kinds = {}
+for _, r in rides do
+	local k = r:GetAttribute("RideKind")
+	kinds[k] = (kinds[k] or 0) + 1
+end
+check(
+	kinds.Seesaw == 2 and kinds.Horse == 3 and kinds.Swing == 2 and kinds.Spinner == 1,
+	"시소2·흔들말3·그네2·뺑뺑이1"
+)
+check(#tagged("Trampoline") == 3, "트램펄린 3개")
+check(#tagged("SlideRamp") == 1, "미끄럼틀 1개")
+local seats = 0
+for _, r in rides do
+	check(r:FindFirstChild("Pivot") and r:FindFirstChild("Moving"), r.Name .. " 구조 (Pivot, Moving)")
+	for _, d in r.Moving:GetDescendants() do
+		if d:IsA("Seat") then
+			seats += 1
+		end
+	end
+end
+check(seats == 4 + 3 + 2 + 4, "놀이기구 자리 13개", seats)
+
+if process.env.LOBBY_DUMP then
+	fs.writeFile(process.env.LOBBY_DUMP, serde.encode("json", dump))
+	print("    파트 목록 저장: " .. process.env.LOBBY_DUMP)
+end
+
+---------------------------------------------------------------------------
+-- 클라이언트: 앉으면 움직이고 내리면 멈춘다
+---------------------------------------------------------------------------
+local heartbeat = Signal.new()
+H.overrideService("RunService", {
+	IsClient = function()
+		return true
+	end,
+	Heartbeat = heartbeat,
+})
+local liveTags = {}
+for _, tag in { "PlayRide", "Trampoline", "SlideRamp" } do
+	liveTags[tag] = tagged(tag)
+end
+H.overrideService("CollectionService", {
+	GetTagged = function(_, tag)
+		return liveTags[tag] or {}
+	end,
+	GetInstanceAddedSignal = function()
+		return Signal.new()
+	end,
+})
+H.Players.LocalPlayer = { Name = "Tester", Character = nil }
+
+local LobbyController =
+	H.require(RS.Parent:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers.LobbyController)
+LobbyController.init()
+
+local function frames(n)
+	for _ = 1, n do
+		heartbeat:Fire(1 / 30)
+	end
+	task.wait(0.01)
+end
+
+local rider = roblox.Instance.new("Humanoid")
+rider.Parent = H.workspace -- 같은 place 안에 있어야 Ref 속성이 유지된다
+for _, r in rides do
+	local seat
+	for _, d in r.Moving:GetDescendants() do
+		if d:IsA("Seat") then
+			seat = d
+			break
+		end
+	end
+	local before = seat.CFrame
+	local ok = pcall(function()
+		seat.Occupant = rider
+	end)
+	if not ok then
+		print("    (Lune에서 Seat.Occupant를 바꿀 수 없어 움직임 점검은 건너뜀)")
+		break
+	end
+	frames(45)
+	local moved = (seat.CFrame.Position - before.Position).Magnitude
+	check(
+		moved > 0.05 or r:GetAttribute("RideKind") == "Spinner" and moved > 0.01,
+		r.Name .. " 앉으면 움직임",
+		moved
+	)
+	seat.Occupant = nil
+	frames(120)
+	if r:GetAttribute("RideKind") ~= "Spinner" then
+		local back = (seat.CFrame.Position - before.Position).Magnitude
+		check(back < 0.01, r.Name .. " 내리면 제자리", back)
+	end
+end
+
+print()
+if #failures > 0 then
+	print("대기실 점검 실패 " .. #failures .. "개")
+	process.exit(1)
+end
+print("대기실 점검 통과")
