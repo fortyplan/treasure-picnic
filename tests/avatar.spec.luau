@@ -200,3 +200,92 @@ T.describe("유치원 모자와 머리카락", function()
 		T.ok(crown and crown.CFrame.Position.Y > 6.5, "모자가 위로 올라감")
 	end)
 end)
+
+T.describe("유치원 원복", function()
+	local PicnicGear = T.load("src/server/Modules/PicnicGear")
+	local U = PicnicGear.UNIFORM
+
+	local function r15(skinColor)
+		local model = Instance.new("Model")
+		local y = 5
+		for _, name in
+			{
+				"Head",
+				"UpperTorso",
+				"LowerTorso",
+				"LeftUpperArm",
+				"LeftLowerArm",
+				"LeftHand",
+				"RightUpperArm",
+				"RightLowerArm",
+				"RightHand",
+				"LeftUpperLeg",
+				"LeftLowerLeg",
+				"LeftFoot",
+				"RightUpperLeg",
+				"RightLowerLeg",
+				"RightFoot",
+			}
+		do
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Size = if name == "LowerTorso" then Vector3.new(2, 0.4, 1) else Vector3.new(1, 1, 1)
+			p.CFrame = CFrame.new(0, y, 0)
+			p.Color = if name == "Head" then skinColor else Color3.new(1, 0, 0)
+			p.Parent = model
+			y -= 0.3
+		end
+		local shirt = Instance.new("Shirt")
+		shirt.Parent = model
+		local pants = Instance.new("Pants")
+		pants.Parent = model
+		local bodyColors = Instance.new("BodyColors")
+		bodyColors.Parent = model
+		return model
+	end
+
+	T.it("부위별 색 역할: 반팔·반바지·운동화", function()
+		T.eq(PicnicGear.uniformRole("UpperTorso"), "shirt", "몸통")
+		T.eq(PicnicGear.uniformRole("LeftUpperArm"), "shirt", "소매")
+		T.eq(PicnicGear.uniformRole("LeftLowerArm"), "skin", "아래팔")
+		T.eq(PicnicGear.uniformRole("LowerTorso"), "shorts", "엉덩이")
+		T.eq(PicnicGear.uniformRole("RightUpperLeg"), "shorts", "허벅지 (반바지)")
+		T.eq(PicnicGear.uniformRole("RightUpperLeg", true), "skin", "허벅지 (치마)")
+		T.eq(PicnicGear.uniformRole("LeftLowerLeg"), "skin", "종아리")
+		T.eq(PicnicGear.uniformRole("RightFoot"), "shoe", "운동화")
+		T.eq(PicnicGear.uniformRole("Head"), nil, "머리는 그대로")
+	end)
+	T.it("원래 옷을 벗기고 원복 색, 피부는 머리 색", function()
+		local skin = Color3.fromRGB(141, 85, 54)
+		local model = r15(skin)
+		PicnicGear.applyUniform(model)
+		T.eq(model:FindFirstChildOfClass("Shirt"), nil, "셔츠 벗김")
+		T.eq(model:FindFirstChildOfClass("Pants"), nil, "바지 벗김")
+		T.eq(model:FindFirstChildOfClass("BodyColors"), nil, "몸 색 설정 뺌")
+		T.eq(model.UpperTorso.Color, U.shirt, "흰 카라티")
+		T.eq(model.LeftUpperLeg.Color, U.shorts, "남색 반바지")
+		T.eq(model.LeftFoot.Color, U.shoe, "흰 운동화")
+		T.eq(model.LeftHand.Color, skin, "손은 피부색")
+		T.eq(model.Head.Color, skin, "머리 그대로")
+		local details = model:FindFirstChild("UniformDetails")
+		T.ok(
+			details and details:FindFirstChild("CollarBand") and details:FindFirstChild("BearFace"),
+			"카라·곰 패치"
+		)
+		T.eq(model:FindFirstChild("UniformSkirt"), nil, "반바지면 치마 없음")
+	end)
+	T.it("치마", function()
+		local model = r15(Color3.fromRGB(255, 220, 185))
+		PicnicGear.applyUniform(model, { skirt = true })
+		T.ok(model:FindFirstChild("UniformSkirt") ~= nil, "치마")
+		T.eq(model.LeftUpperLeg.Color, model.Head.Color, "치마 아래 허벅지는 피부")
+	end)
+	T.it("겹쳐 입는 옷 장신구도 옷으로 본다", function()
+		local jacket = Instance.new("Accessory")
+		jacket.AccessoryType = Enum.AccessoryType.Jacket
+		T.ok(PicnicGear.isClothing(jacket), "재킷")
+		local hair = Instance.new("Accessory")
+		hair.AccessoryType = Enum.AccessoryType.Hair
+		T.ok(not PicnicGear.isClothing(hair), "머리카락은 옷 아님")
+	end)
+end)

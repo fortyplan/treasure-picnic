@@ -157,6 +157,7 @@ function CharacterRig.build(options: { [string]: any }?, label: string?): Model
 		model = CharacterRig.buildFallback(look)
 	end
 	local m = model :: Model
+	m:SetAttribute("Body", look.body) -- 원복 고를 때 씀 (Woman이면 치마)
 	-- 플레이어용 Animate 스크립트는 서버 모델에서 안 돌아간다. 동작은 NpcAnimator가 맡는다
 	local animate = m:FindFirstChild("Animate")
 	if animate then

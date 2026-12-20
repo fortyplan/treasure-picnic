@@ -79,6 +79,7 @@ local RoundService = H.require(Services.RoundService)
 local TreasureService = H.require(Services.TreasureService)
 local ScoreService = H.require(Services.ScoreService)
 local AntiExploit = H.require(SSS.Server.Modules.AntiExploit)
+local PicnicGearUniformShirt = H.require(SSS.Server.Modules.PicnicGear).UNIFORM.shirt
 local MapService = H.require(Services.MapService)
 
 -- 맵이 무작위라서 시뮬레이션은 판마다 맵을 지정한다 (1판 공원, 2·3판 해변)
@@ -160,6 +161,10 @@ do
 	check(c and c:FindFirstChild("KinderHat") and c:FindFirstChild("Backpack"), "플레이어도 노란 모자·가방")
 	check(c and c:FindFirstChild("OwnHat") == nil, "플레이어 원래 모자는 겹쳐서 뺌")
 	check(c and c:FindFirstChild("OwnHair") ~= nil, "머리카락은 그대로")
+	check(
+		c and c:FindFirstChild("UniformDetails") and c:FindFirstChildOfClass("Shirt") == nil,
+		"플레이어도 원복 (원래 셔츠 벗김)"
+	)
 end
 check(rootOf(alice) and rootOf(alice).CFrame.Position.Z > 380, "대기실 위치")
 -- 흔들말에 앉아 있다가 라운드가 시작되면 내려서 출발선에 서야 한다
@@ -222,6 +227,14 @@ do
 		end
 	end
 	check(gearOk, "봇마다 노란 유치원 모자·가방 (부딪힘·무게 없음)")
+	local uniformOk = true
+	for _, bot in bots and bots:GetChildren() or {} do
+		local torso = bot:FindFirstChild("UpperTorso") or bot:FindFirstChild("Torso")
+		if not (torso and torso.Color == PicnicGearUniformShirt and bot:FindFirstChild("UniformDetails")) then
+			uniformOk = false
+		end
+	end
+	check(uniformOk, "봇마다 원복 (흰 카라티·카라·곰 패치)")
 	check(bodyOk, "봇이 팔·다리·얼굴이 있는 사람 모양 (대체 모델)")
 	check(animOk, "봇이 걷기·뛰기·점프·대기 동작을 불러옴")
 	check(idleOk, "봇이 서 있을 때 대기 동작 재생")

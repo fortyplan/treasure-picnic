@@ -456,6 +456,8 @@ function H.addPlayer(name)
 		torso.Name = "UpperTorso"
 		torso.Size = Vector3.new(2, 1.6, 1)
 		torso.Parent = model
+		local ownShirt = Instance.new("Shirt")
+		ownShirt.Parent = model
 		for accessoryName, accessoryType in { OwnHat = Enum.AccessoryType.Hat, OwnHair = Enum.AccessoryType.Hair } do
 			local accessory = Instance.new("Accessory")
 			accessory.Name = accessoryName
