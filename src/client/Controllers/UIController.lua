@@ -72,19 +72,21 @@ local function build()
 	gui = UIKit.screen("GameGui", 5)
 	-- 휴대폰: HUD를 작게 만들고 위쪽 한 줄로 모은다 (시야 가림 줄이기)
 	local compact = UIKit.isCompact()
+	-- 휴대폰은 Roblox 기본 버튼 줄 높이까지 써서 HUD를 그 줄에 끼워 넣는다
+	gui.IgnoreGuiInset = compact
 
 	-- 대기실 안내 (상단 가운데)
 	lobbyPanel = UIKit.frame(gui, {
 		Name = "LobbyPanel",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.new(0.5, 0, 0, if compact then 46 else 64),
+		Position = UDim2.new(0.5, 0, 0, if compact then 12 else 8),
+		Size = UDim2.new(0.5, 0, 0, if compact then 42 else 64),
 		BackgroundTransparency = if compact then 0.25 else 0.1,
 	})
 	UIKit.corner(lobbyPanel, 12)
 	UIKit.stroke(lobbyPanel, C.ink, 2)
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = if compact then Vector2.new(320, 46) else Vector2.new(460, 64)
+	limit.MaxSize = if compact then Vector2.new(300, 42) else Vector2.new(460, 64)
 	limit.Parent = lobbyPanel
 	lobbyTitle = UIKit.label(
 		lobbyPanel,
@@ -99,61 +101,115 @@ local function build()
 
 	-- 게임 HUD
 	hud = UIKit.frame(gui, { Name = "HUD", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
-	-- 휴대폰에서는 [시간·순위][점수·보물] 두 칸을 화면 맨 위 가운데에 나란히 작게 둔다
-	local top = UIKit.frame(hud, {
-		Name = "Top",
-		AnchorPoint = if compact then Vector2.new(1, 0) else Vector2.new(0.5, 0),
-		Position = if compact then UDim2.new(0.5, -3, 0, 4) else UDim2.new(0.5, 0, 0, 6),
-		Size = if compact then UDim2.fromOffset(96, 44) else UDim2.fromOffset(170, 70),
-		BackgroundTransparency = if compact then 0.25 else 0.1,
-	})
-	UIKit.corner(top, 12)
-	UIKit.stroke(top, C.ink, 2)
-	timerLabel =
-		UIKit.label(top, { Size = UDim2.new(1, -10, 0.62, 0), Position = UDim2.new(0, 5, 0, 2), MaxTextSize = 34 })
-	rankLabel = UIKit.label(top, {
-		Size = UDim2.new(1, -10, 0.34, 0),
-		Position = UDim2.new(0, 5, 0.62, 0),
-		Font = UIKit.FONT_BODY,
-		MaxTextSize = 16,
-	})
+	if compact then
+		-- 휴대폰: Roblox 기본 버튼 줄(화면 맨 위)과 같은 높이에 얇은 알약 하나로 모은다
+		--   [0:43 2위/10명 | 점수 100 6개]  → 게임 화면은 거의 가리지 않는다
+		local bar = UIKit.frame(hud, {
+			Name = "Bar",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 16),
+			Size = UDim2.fromOffset(236, 34),
+			BackgroundTransparency = 0.3,
+		})
+		UIKit.corner(bar, 17)
+		local top = UIKit.frame(bar, {
+			Name = "Top",
+			Position = UDim2.new(0, 10, 0, 0),
+			Size = UDim2.new(0, 104, 1, 0),
+			BackgroundTransparency = 1,
+		})
+		timerLabel = UIKit.label(
+			top,
+			{ Size = UDim2.new(0.48, 0, 0.8, 0), Position = UDim2.fromScale(0, 0.1), MaxTextSize = 22 }
+		)
+		rankLabel = UIKit.label(top, {
+			Size = UDim2.new(0.52, 0, 0.6, 0),
+			Position = UDim2.fromScale(0.48, 0.2),
+			Font = UIKit.FONT_BODY,
+			MaxTextSize = 13,
+		})
+		UIKit.frame(bar, {
+			Name = "Divider",
+			Position = UDim2.new(0, 117, 0.2, 0),
+			Size = UDim2.new(0, 2, 0.6, 0),
+			BackgroundColor3 = C.ink,
+			BackgroundTransparency = 0.6,
+		})
+		local bottom = UIKit.frame(bar, {
+			Name = "Bottom",
+			Position = UDim2.new(0, 122, 0, 0),
+			Size = UDim2.new(0, 104, 1, 0),
+			BackgroundTransparency = 1,
+		})
+		scoreLabel = UIKit.label(
+			bottom,
+			{ Size = UDim2.new(0.58, 0, 0.7, 0), Position = UDim2.fromScale(0, 0.15), MaxTextSize = 16 }
+		)
+		countLabel = UIKit.label(bottom, {
+			Size = UDim2.new(0.42, 0, 0.6, 0),
+			Position = UDim2.fromScale(0.58, 0.2),
+			Font = UIKit.FONT_BODY,
+			MaxTextSize = 13,
+		})
+	else
+		local top = UIKit.frame(hud, {
+			Name = "Top",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 6),
+			Size = UDim2.fromOffset(170, 70),
+			BackgroundTransparency = 0.1,
+		})
+		UIKit.corner(top, 12)
+		UIKit.stroke(top, C.ink, 2)
+		timerLabel =
+			UIKit.label(top, { Size = UDim2.new(1, -10, 0.62, 0), Position = UDim2.new(0, 5, 0, 2), MaxTextSize = 34 })
+		rankLabel = UIKit.label(top, {
+			Size = UDim2.new(1, -10, 0.34, 0),
+			Position = UDim2.new(0, 5, 0.62, 0),
+			Font = UIKit.FONT_BODY,
+			MaxTextSize = 16,
+		})
 
-	local bottom = UIKit.frame(hud, {
-		Name = "Bottom",
-		AnchorPoint = if compact then Vector2.new(0, 0) else Vector2.new(0.5, 1),
-		Position = if compact then UDim2.new(0.5, 3, 0, 4) else UDim2.new(0.5, 0, 1, -10),
-		Size = if compact then UDim2.fromOffset(150, 44) else UDim2.fromOffset(240, 46),
-		BackgroundTransparency = if compact then 0.25 else 0.1,
-	})
-	UIKit.corner(bottom, 12)
-	UIKit.stroke(bottom, C.ink, 2)
-	scoreLabel =
-		UIKit.label(bottom, { Size = UDim2.new(0.55, -6, 1, -8), Position = UDim2.new(0, 6, 0, 4), MaxTextSize = 24 })
-	countLabel = UIKit.label(bottom, {
-		Size = UDim2.new(0.45, -6, 1, -8),
-		Position = UDim2.new(0.55, 0, 0, 4),
-		Font = UIKit.FONT_BODY,
-		MaxTextSize = 18,
-	})
+		local bottom = UIKit.frame(hud, {
+			Name = "Bottom",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -10),
+			Size = UDim2.fromOffset(240, 46),
+			BackgroundTransparency = 0.1,
+		})
+		UIKit.corner(bottom, 12)
+		UIKit.stroke(bottom, C.ink, 2)
+		scoreLabel = UIKit.label(
+			bottom,
+			{ Size = UDim2.new(0.55, -6, 1, -8), Position = UDim2.new(0, 6, 0, 4), MaxTextSize = 24 }
+		)
+		countLabel = UIKit.label(bottom, {
+			Size = UDim2.new(0.45, -6, 1, -8),
+			Position = UDim2.new(0.55, 0, 0, 4),
+			Font = UIKit.FONT_BODY,
+			MaxTextSize = 18,
+		})
+	end
 
-	-- 오른쪽 순위표 (접기 가능)
+	-- 오른쪽 순위표 (접기 가능). 펼침·접힘 표시는 +/- (게임 글꼴에 ▾▸ 모양이 없어 안 보였음)
 	standingsFrame = UIKit.frame(hud, {
 		Name = "Standings",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = if compact then UDim2.new(1, -8, 0, 4) else UDim2.new(1, -8, 0, 80),
-		Size = UDim2.new(0, if compact then 130 else 170, 0, 30),
+		-- 휴대폰: 오른쪽 맨 위, 기본 버튼 줄 높이에 작은 버튼으로. 펼치면 넓어진다
+		Position = if compact then UDim2.new(1, -12, 0, 16) else UDim2.new(1, -8, 0, 80),
+		Size = UDim2.new(0, if compact then 84 else 170, 0, 30),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = C.dark,
 		BackgroundTransparency = 0.35,
 	})
 	UIKit.corner(standingsFrame, 10)
-	UIKit.padding(standingsFrame, if compact then 4 else 6)
+	UIKit.padding(standingsFrame, if compact then 3 else 6)
 	UIKit.list(standingsFrame, 4)
 	local toggle = UIKit.button(standingsFrame, {
 		Name = "Toggle",
 		LayoutOrder = 0,
-		Size = UDim2.new(1, 0, 0, if compact then 22 else 24),
-		Text = L("HUD.Standings") .. " ▾",
+		Size = UDim2.new(1, 0, 0, if compact then 28 else 24),
+		Text = L("HUD.Standings") .. " -",
 		MaxTextSize = 16,
 	})
 	standingsList = UIKit.frame(standingsFrame, {
@@ -167,21 +223,24 @@ local function build()
 	toggle.Activated:Connect(function()
 		standingsOpen = not standingsOpen
 		standingsList.Visible = standingsOpen
-		toggle.Text = L("HUD.Standings") .. (if standingsOpen then " ▾" else " ▸")
+		if compact then
+			standingsFrame.Size = UDim2.new(0, if standingsOpen then 160 else 84, 0, 30)
+		end
+		toggle.Text = L("HUD.Standings") .. (if standingsOpen then " -" else " +")
 	end)
 	-- 휴대폰이나 좁은 화면에서는 처음부터 접어 둔다 (11.2절)
 	local camera = workspace.CurrentCamera
 	if compact or (camera and camera.ViewportSize.X < 700) then
 		standingsOpen = false
 		standingsList.Visible = false
-		toggle.Text = L("HUD.Standings") .. " ▸"
+		toggle.Text = L("HUD.Standings") .. " +"
 	end
 
 	-- 중앙 알림 (짧게)
 	announceLabel = UIKit.label(gui, {
 		Name = "Announce",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, if compact then 0.22 else 0.3),
+		Position = UDim2.fromScale(0.5, if compact then 0.25 else 0.3),
 		Size = UDim2.fromScale(0.7, 0.07),
 		TextColor3 = C.white,
 		TextStrokeTransparency = 0.3,
