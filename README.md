@@ -6,6 +6,7 @@
 - 작업 순서와 진행 상황: [docs/TASKS.md](docs/TASKS.md)
 - 코드 구조: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - 출시 준비: [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)
+- 자동 게시 (main에 합치면 Roblox에 게시): [docs/AUTO_PUBLISH.md](docs/AUTO_PUBLISH.md)
 
 현재 상태: Task 1~8 코드 완료. Studio 밖 자동 검증(단위 테스트, 서버 시뮬레이션, UI 실행 점검)은 통과했고,
 Studio에서 직접 확인할 항목은 [docs/TASKS.md](docs/TASKS.md)에 정리했다.
@@ -103,6 +104,8 @@ Studio에서 실행하면 화면 왼쪽에 **개발 패널**이 뜬다. 게시�
 
 맵은 2개(소풍 공원 `PicnicPark`, 햇살 해변 `SunnyBeach`)이고 라운드마다 무작위로 하나가 고정된다.
 대기실과 두 맵은 실행할 때 코드(`MapRegistry`)가 만든다. 직접 꾸미려면 편집 모드에서 한 번 실제 파트로 만들어 둔다.
+
+> 주의: 자동 게시를 켜 두면 Studio에서만 꾸민 것은 다음 게시 때 사라진다. 꾸민 것을 게임에 넣으려면 코드로 옮겨야 한다 ([docs/AUTO_PUBLISH.md](docs/AUTO_PUBLISH.md)).
 
 1. Rojo가 연결된 상태에서 Studio 위쪽 **View** 탭 → **Command Bar**를 켠다.
 2. 아래 줄을 붙여 넣고 Enter.
