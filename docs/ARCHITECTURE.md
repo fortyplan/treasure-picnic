@@ -76,7 +76,7 @@ src/client/
     ResultController.lua        결과 화면
     CollectionController.lua    기록·도감
     DevPanelController.lua      Studio 전용 패널
-    NpcController.lua           NPC 말 걸기 문구 번역, "?" 표시, 말풍선
+    NpcController.lua           NPC 말 걸기 문구 번역, "?" 표시, 화면 아래 대화 상자
 
 tests/
   run.luau               순수 로직 단위 테스트 (lune run tests/run.luau)

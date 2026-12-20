@@ -79,7 +79,7 @@ GameConfig.NPC = {
 	TALK_DISTANCE = 10, -- 말 걸기 버튼이 보이는 거리
 	TALK_TOLERANCE = 4, -- 서버 거리 확인 여유
 	TALK_COOLDOWN = 1, -- 같은 사람의 말 걸기 간격 (초)
-	BUBBLE_SECONDS = 6, -- 말풍선이 떠 있는 시간
+	BUBBLE_SECONDS = 6, -- NPC 대화 상자가 떠 있는 시간
 	HINT_LINES = { "Npc.Hint1", "Npc.Hint2", "Npc.Hint3" },
 	CHAT_LINES = { "Npc.Chat1", "Npc.Chat2", "Npc.Chat3", "Npc.Chat4" },
 }

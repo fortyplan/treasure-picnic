@@ -126,6 +126,11 @@ npcPrompt:SetAttribute("ActionTextKey", "Npc.Talk")
 npcPrompt:SetAttribute("ObjectTextKey", "Npc.Role.Teacher")
 npcPrompt.Parent = npcHead
 npcModel.Parent = H.workspace
+-- 스트리밍 흉내: 파트가 아직 안 온 NPC 모델 (Studio 기본 설정에서 생기는 경우)
+local streamedNpc = roblox.Instance.new("Model")
+streamedNpc.Name = "PP_Mom"
+streamedNpc:SetAttribute("NpcId", "PP_Mom")
+streamedNpc.Parent = H.workspace
 local ok, err = pcall(function()
 	H.runScript(place:GetService("StarterPlayer").StarterPlayerScripts.Client.ClientMain)
 end)
@@ -156,8 +161,8 @@ serverSends("NpcSpoke", {
 	zoneKey = "Hint.Zone.Pond",
 	spotKey = "Hint.Spot.Bush",
 })
-local bubble = NpcController.getBubbleText("PP_Teacher1")
-print("    NPC 말풍선: " .. tostring(bubble))
+local bubble = NpcController.getDialogText()
+print("    NPC 대화: " .. tostring(bubble))
 check(
 	bubble
 		== (
@@ -165,16 +170,23 @@ check(
 				then "Teacher: Try looking by the bushes near the pond!"
 				else "선생님: 연못 근처 수풀 쪽을 한번 살펴봐!"
 		),
-	"NPC 힌트 말풍선 문장",
+	"NPC 힌트 대화 문장",
 	bubble
 )
 check(not NpcController.isMarkerShown("PP_Teacher1"), "힌트를 받으면 내 화면에서 ? 끄기")
+serverSends("NpcSpoke", { npcId = "PP_Mom", roleKey = "Npc.Role.Mom", lineKey = "Npc.Chat2" })
+local streamedText = NpcController.getDialogText()
+check(
+	streamedText == (if isEnglish then "Mom: Good luck finding notes!" else "엄마: 쪽지 찾기 화이팅!"),
+	"NPC 파트가 아직 안 와도 대화가 보임 (스트리밍)",
+	streamedText
+)
 check(table.find(played, "NpcHint") ~= nil, "힌트 효과음")
 serverSends(
 	"NpcSpoke",
 	{ npcId = "PP_Teacher1", roleKey = "Npc.Role.Teacher", lineKey = "Npc.Hint2", zoneKey = "Hint.Zone.Hill" }
 )
-bubble = NpcController.getBubbleText("PP_Teacher1")
+bubble = NpcController.getDialogText()
 check(
 	bubble ~= nil and string.find(bubble, if isEnglish then "on the hill" else "언덕 쪽에서", 1, true) ~= nil,
 	"장소 물건이 없으면 구역만",
