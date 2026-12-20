@@ -75,7 +75,7 @@ local function addNpc(model: Model)
 	if not marker then
 		marker = Instance.new("BillboardGui")
 		marker.Name = "Hint_" .. id
-		marker.Size = UDim2.fromOffset(44, 44)
+		marker.Size = if UIKit.isCompact() then UDim2.fromOffset(32, 32) else UDim2.fromOffset(44, 44)
 		marker.StudsOffset = Vector3.new(0, 2.6, 0)
 		marker.AlwaysOnTop = true
 		marker.MaxDistance = 120
@@ -84,7 +84,7 @@ local function addNpc(model: Model)
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = C.gold,
 		})
-		UIKit.corner(bg, 22)
+		UIKit.corner(bg, 999)
 		UIKit.stroke(bg, C.ink, 2)
 		UIKit.label(bg, { Size = UDim2.fromScale(1, 1), Text = "?", MaxTextSize = 34 })
 		marker.Parent = gui
@@ -151,16 +151,17 @@ end
 local function buildDialog()
 	dialog = UIKit.frame(gui, {
 		Name = "NpcDialog",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -140),
-		Size = UDim2.new(0.6, 0, 0, 84),
+		-- 휴대폰: 조이스틱·점프·줍기 버튼을 가리지 않게 위쪽 HUD 바로 아래에 둔다
+		AnchorPoint = if UIKit.isCompact() then Vector2.new(0.5, 0) else Vector2.new(0.5, 1),
+		Position = if UIKit.isCompact() then UDim2.new(0.5, 0, 0, 54) else UDim2.new(0.5, 0, 1, -140),
+		Size = UDim2.new(0.6, 0, 0, if UIKit.isCompact() then 70 else 84),
 		BackgroundTransparency = 0.05,
 		Visible = false,
 	})
 	UIKit.corner(dialog, 14)
 	UIKit.stroke(dialog, C.ink, 2)
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(560, 84)
+	limit.MaxSize = if UIKit.isCompact() then Vector2.new(440, 70) else Vector2.new(560, 84)
 	limit.Parent = dialog
 	dialogName = UIKit.label(dialog, {
 		Name = "Speaker",

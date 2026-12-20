@@ -56,19 +56,23 @@ end
 local function build()
 	local gui = UIKit.screen("PickupGui", 6)
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local compact = UIKit.isCompact()
+	local touchSize = if compact then 64 else 86
 	button = UIKit.button(gui, {
 		Name = "Pickup",
 		AnchorPoint = Vector2.new(1, 1),
 		-- 터치: 점프 버튼(오른쪽 아래)의 왼쪽 위. PC: 화면 아래 가운데보다 오른쪽
-		Position = if touch then UDim2.new(1, -120, 1, -110) else UDim2.new(0.5, 190, 1, -70),
-		Size = UDim2.fromOffset(if touch then 86 else 120, if touch then 86 else 52),
+		Position = if touch then UDim2.new(1, -112, 1, -96) else UDim2.new(0.5, 190, 1, -70),
+		Size = UDim2.fromOffset(if touch then touchSize else 120, if touch then touchSize else 52),
 		BackgroundColor3 = UIKit.COLORS.gold,
 		Text = Localization.get("Pickup.Button") .. (if touch then "" else "  [E]"),
 		Visible = false,
 		MaxTextSize = 26,
 	})
 	if touch then
-		UIKit.corner(button, 43)
+		-- 동그란 버튼 (UIKit.button이 만든 모서리를 바꾼다. UICorner가 둘이면 하나만 먹는다)
+		(button:FindFirstChild("Corner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
+		button.BackgroundTransparency = 0.1
 	end
 	UIKit.stroke(button, UIKit.COLORS.ink, 3)
 	button.Activated:Connect(tryPickup)

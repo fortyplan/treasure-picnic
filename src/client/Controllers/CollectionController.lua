@@ -102,7 +102,7 @@ local function build()
 		Name = "Open",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 8, 0.62, 0),
-		Size = UDim2.fromOffset(78, 40),
+		Size = if UIKit.isCompact() then UDim2.fromOffset(64, 32) else UDim2.fromOffset(78, 40),
 		Text = L("Record.Button"),
 		MaxTextSize = 18,
 	})
