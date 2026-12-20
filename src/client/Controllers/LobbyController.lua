@@ -56,6 +56,25 @@ end
 ---------------------------------------------------------------------------
 -- 미끄럼틀
 
+-- 서버가 순간이동하며 자리에서 내려 줬는데 앉은 자세가 남아 있으면 일으켜 세운다
+-- (막 앉는 순간을 잘못 잡지 않게 0.3초 넘게 그 상태일 때만)
+local strandedSince: number? = nil
+local function standUpIfUnseated()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or not humanoid.Sit or humanoid.SeatPart ~= nil then
+		strandedSince = nil
+		return
+	end
+	local now = os.clock()
+	strandedSince = strandedSince or now
+	if now - (strandedSince :: number) > 0.3 then
+		strandedSince = nil
+		humanoid.Sit = false
+		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+end
+
 local function slideStep()
 	local root = rootPart()
 	if not root then
@@ -197,6 +216,7 @@ function LobbyController.init()
 	stepped:Connect(function(dt)
 		rideStep(dt)
 		slideStep()
+		standUpIfUnseated()
 	end)
 end
 

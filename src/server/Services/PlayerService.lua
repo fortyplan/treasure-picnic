@@ -66,12 +66,31 @@ function PlayerService.getRoot(player: Player): BasePart?
 end
 
 -- 캐릭터를 특정 위치로 옮긴다. 발판(마커) 위 3스터드에 세운다.
+-- 대기실 놀이기구(흔들말, 시소, 그네, 뺑뺑이)나 벤치에 앉아 있으면 먼저 내린다.
+-- 앉은 채로 옮기면 출발선에서도 앉은 자세로 남는다.
+function PlayerService.unseat(character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	local seat = humanoid.SeatPart
+	if seat then
+		for _, child in seat:GetChildren() do
+			if child:IsA("Weld") and child.Name == "SeatWeld" then
+				child:Destroy()
+			end
+		end
+	end
+	humanoid.Sit = false
+end
+
 function PlayerService.teleportCharacter(player: Player, target: CFrame): boolean
 	local character = player.Character
 	if not character or not character.PrimaryPart then
 		return false
 	end
 	lastTeleport[player] = os.clock()
+	PlayerService.unseat(character)
 	character:PivotTo(target + Vector3.new(0, 3, 0))
 	local root = character.PrimaryPart
 	root.AssemblyLinearVelocity = Vector3.zero
