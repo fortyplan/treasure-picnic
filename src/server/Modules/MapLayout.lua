@@ -459,13 +459,43 @@ MapLayout.NPCS = {
 -- 소품 배치(Layout)에 쓰는 소품 종류 (여러 번 넣으면 더 자주 나옴)
 MapLayout.PROP_KINDS = { "Tree", "Tree", "Tree", "Bush", "Bush", "Rock", "Rock", "Bench", "Stump" }
 
--- 소품 종류별 보물 지점 (소품 중심에서의 거리, 개수)
-MapLayout.PROP_POINTS = {
-	Tree = { distance = 2.2, count = 2 }, -- 나무 뿌리 근처
-	Bush = { distance = 3.8, count = 1 }, -- 덤불 옆
-	Rock = { distance = 3.0, count = 1 },
-	Bench = { distance = 0, count = 1 }, -- 벤치 아래
-	Stump = { distance = 1.8, count = 1 },
+-- 소품 종류별 쪽지 숨길 자리 (진짜 보물찾기처럼: 가지 위, 바위 밑·틈, 벤치 위 등)
+-- offset은 소품 바닥 중심 기준 로컬 위치(높이 포함), approach는 봇이 서는 자리. 자세한 형식은 SpawnPlan.PropSpot
+MapLayout.PROP_SPOTS = {
+	Tree = {
+		{
+			pose = "Branch",
+			offset = Vector3.new(1.6, 5.05, 0),
+			approach = Vector3.new(2.8, 0, 1.4),
+			spot = "TreeBranch",
+		},
+		{ pose = "Ground", offset = Vector3.new(-2.2, 0, 0.4), spot = "Tree" }, -- 나무 뿌리 옆
+	},
+	Bush = {
+		{ pose = "Branch", offset = Vector3.new(0.65, 2.3, 0.3), approach = Vector3.new(3.2, 0, 1.6), spot = "BushIn" },
+	},
+	Rock = {
+		{ pose = "Tuck", offset = Vector3.new(2.2, 0, 0), approach = Vector3.new(4.2, 0, 0), spot = "RockUnder" },
+		{
+			pose = "Wedge",
+			offset = Vector3.new(-0.3, 0.8, 1.9),
+			approach = Vector3.new(-3.4, 0, 1.9),
+			spot = "RockCrevice",
+		},
+	},
+	Bench = {
+		{
+			pose = "Seat",
+			offset = Vector3.new(1.3, 2.32, -0.25),
+			approach = Vector3.new(1.3, 0, -2.6),
+			spot = "BenchSeat",
+			unscaled = true,
+		},
+		{ pose = "Ground", offset = Vector3.new(-1, 0, 0.1), approach = Vector3.new(-1, 0, -2.6), unscaled = true }, -- 벤치 아래
+	},
+	Stump = {
+		{ pose = "Seat", offset = Vector3.new(0.2, 1.67, 0.1), approach = Vector3.new(2.6, 0, 0), spot = "StumpTop" },
+	},
 }
 
 ---------------------------------------------------------------------------

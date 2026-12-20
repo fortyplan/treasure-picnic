@@ -446,12 +446,43 @@ BeachLayout.NPCS = {
 -- 소품 배치에 쓰는 해변 소품
 BeachLayout.PROP_KINDS = { "Palm", "Palm", "Palm", "Umbrella", "Umbrella", "Chair", "Rock", "Rock", "Bucket" }
 
-BeachLayout.PROP_POINTS = {
-	Palm = { distance = 2.4, count = 2 }, -- 야자나무 밑동
-	Umbrella = { distance = 1.8, count = 1 }, -- 파라솔 그늘 아래 (기둥 옆)
-	Chair = { distance = 3.0, count = 1 }, -- 비치 의자 옆
-	Rock = { distance = 3.0, count = 1 },
-	Bucket = { distance = 1.6, count = 1 }, -- 모래 양동이 옆
+-- 소품 종류별 쪽지 숨길 자리 (MapLayout.PROP_SPOTS와 같은 형식)
+BeachLayout.PROP_SPOTS = {
+	Palm = {
+		{
+			pose = "Wedge", -- 야자나무 줄기 틈에 끼움
+			offset = Vector3.new(1.0, 2.6, 0),
+			yawOffset = math.pi / 2,
+			approach = Vector3.new(2.8, 0, 0),
+			spot = "PalmTrunk",
+		},
+		{ pose = "Ground", offset = Vector3.new(-2.4, 0, 0), spot = "Palm" }, -- 밑동
+	},
+	Umbrella = {
+		{ pose = "Ground", offset = Vector3.new(-1.8, 0, 0.6), spot = "Umbrella" }, -- 파라솔 아래 수건 위
+	},
+	Chair = {
+		{
+			pose = "Seat",
+			offset = Vector3.new(0.1, 1.47, -0.5),
+			approach = Vector3.new(0, 0, -3.2),
+			spot = "ChairSeat",
+			unscaled = true,
+		},
+		{ pose = "Ground", offset = Vector3.new(3, 0, 0), spot = "Chair", unscaled = true },
+	},
+	Rock = {
+		{ pose = "Tuck", offset = Vector3.new(2.2, 0, 0), approach = Vector3.new(4.2, 0, 0), spot = "RockUnder" },
+		{
+			pose = "Wedge",
+			offset = Vector3.new(-0.3, 0.8, 1.9),
+			approach = Vector3.new(-3.4, 0, 1.9),
+			spot = "RockCrevice",
+		},
+	},
+	Bucket = {
+		{ pose = "Wedge", offset = Vector3.new(0, 1.6, 0), approach = Vector3.new(2.4, 0, 0), spot = "BucketIn" }, -- 양동이에 꽂힘
+	},
 }
 
 ---------------------------------------------------------------------------

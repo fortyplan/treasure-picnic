@@ -220,7 +220,7 @@ local function think(brain)
 		end
 		if best then
 			brain.chasing = best.id
-			computePath(brain, position, best.position)
+			computePath(brain, position, best.approach or best.position) -- 가지 위·바위 틈 쪽지는 옆 땅으로
 		end
 	end
 

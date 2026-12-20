@@ -69,7 +69,13 @@ local function update()
 				visibleNow[t.id] = true
 				if not set[t.id] then
 					-- 꽝 쪽지는 일반 쪽지로 보낸다. 주울 때까지 클라이언트도 모른다 (4.6절)
-					table.insert(added, { id = t.id, type = TreasureConfig.publicType(t.type), position = t.position })
+					table.insert(added, {
+						id = t.id,
+						type = TreasureConfig.publicType(t.type),
+						position = t.position,
+						pose = t.pose,
+						yaw = t.yaw,
+					})
 				end
 			end
 		end
