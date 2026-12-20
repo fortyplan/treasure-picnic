@@ -162,7 +162,21 @@ do
 	check(c and c:FindFirstChild("OwnHair") ~= nil, "머리카락은 그대로")
 end
 check(rootOf(alice) and rootOf(alice).CFrame.Position.Z > 380, "대기실 위치")
+-- 흔들말에 앉아 있다가 라운드가 시작되면 내려서 출발선에 서야 한다
+local horseSeat = H.workspace.Lobby.Horses.Horse1.Moving.Seat
+local aliceHumanoid = alice.Character:FindFirstChildOfClass("Humanoid")
+do
+	local weld = roblox.Instance.new("Weld")
+	weld.Name = "SeatWeld"
+	weld.Part0 = horseSeat
+	weld.Part1 = rootOf(alice)
+	weld.Parent = horseSeat
+	aliceHumanoid.SeatPart = horseSeat
+	aliceHumanoid.Sit = true
+end
 check(waitForState("Countdown", 10), "1명이면 대기 후 자동 시작")
+check(horseSeat:FindFirstChild("SeatWeld") == nil, "라운드 시작 때 흔들말에서 내림 (SeatWeld 제거)")
+check(aliceHumanoid.Sit == false, "라운드 시작 때 앉은 자세 풀림")
 task.wait(0.2)
 local bots = H.workspace:FindFirstChild("Bots")
 check(bots and #bots:GetChildren() == 9, "봇 9명 생성", bots and #bots:GetChildren())
