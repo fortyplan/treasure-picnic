@@ -48,6 +48,7 @@ local ROLE_LOOKS = {
 	Kid = { shirt = Color3.fromRGB(255, 210, 80), pants = Color3.fromRGB(80, 150, 220), scale = 0.75 },
 	Lifeguard = { shirt = Color3.fromRGB(225, 55, 55), pants = Color3.fromRGB(250, 220, 90) },
 	Beachgoer = { shirt = Color3.fromRGB(90, 210, 210), pants = Color3.fromRGB(250, 140, 90) },
+	Staff = { shirt = Color3.fromRGB(235, 70, 90), pants = Color3.fromRGB(45, 50, 70) }, -- 놀이공원 직원
 }
 
 type NpcInfo = { id: string, role: string, mapId: string, position: Vector3, model: Model }

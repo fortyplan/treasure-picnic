@@ -298,7 +298,9 @@ check(H.workspace:FindFirstChild("LocalTreasures") == nil, "보물이 Workspace�
 local NpcService = H.require(Services.NpcService)
 GameConfig.NPC.TALK_COOLDOWN = 0.1
 check(
-	#H.workspace.Maps.PicnicPark.Npcs:GetChildren() == 7 and #H.workspace.Maps.SunnyBeach.Npcs:GetChildren() == 5,
+	#H.workspace.Maps.PicnicPark.Npcs:GetChildren() == 7
+		and #H.workspace.Maps.SunnyBeach.Npcs:GetChildren() == 5
+		and #H.workspace.Maps.DreamLand.Npcs:GetChildren() == 8,
 	"맵마다 꾸밈 NPC 배치 (공원 7, 해변 5)"
 )
 local giverIds = NpcService.getGivers()
@@ -558,22 +560,43 @@ check(waitForState("Waiting", 3), "참가자가 모두 나가면 라운드 중�
 task.wait(0.2)
 check(#H.workspace.Bots:GetChildren() == 0, "중단 시 봇 제거")
 
-print("▶ 라운드 3: 해변 다시, Carol 혼자, 저장 실패에도 진행")
-local layoutBefore = MapService.getLayout()
-MapService.forceNextMap("SunnyBeach")
+print("▶ 라운드 3: 놀이공원, Carol 혼자, 저장 실패에도 진행")
+MapService.forceNextMap("DreamLand")
 check(waitForState("Playing", 10), "다음 라운드에 Carol 참가")
-check(MapService.getLayout() ~= layoutBefore, "같은 맵이면 직전과 다른 소품 배치", MapService.getLayout())
+check(MapService.getMapId() == "DreamLand", "3판 맵: 꿈나라 놀이공원", MapService.getMapId())
+check(#H.workspace.Maps.SunnyBeach.ActiveLayout:GetChildren() == 0, "해변 소품은 치움")
+check(
+	#H.workspace.Maps.DreamLand.ActiveLayout:GetChildren() == MapService.getMapDef().PROPS_PER_LAYOUT,
+	"놀이공원 소품 40개 배치"
+)
+local inLand = true
+for _, t in TreasureService.getAvailable() do
+	local p = localPos(t.position)
+	local half = MapService.getMapDef().HALF_SIZE
+	if math.abs(p.X) > half or math.abs(p.Z) > half then
+		inLand = false
+	end
+end
+check(
+	#TreasureService.getAvailable() == 33 and inLand,
+	"보물 33개 모두 놀이공원 안",
+	#TreasureService.getAvailable()
+)
 local collectedBefore = #H.events("TreasureCollected")
 check(ScoreService.isParticipant(carol), "Carol 참가자")
 H.dataFailures = 100
 check(waitForState("Results", 30), "저장소 오류가 있어도 라운드 진행")
-local beachBotClaims = 0
+local landBotClaims = 0
 for i = collectedBefore + 1, #H.events("TreasureCollected") do
 	if H.events("TreasureCollected")[i].payload.isBot then
-		beachBotClaims += 1
+		landBotClaims += 1
 	end
 end
-check(beachBotClaims > 0, "해변에서도 봇이 보물을 찾음", beachBotClaims)
+check(landBotClaims > 0, "놀이공원에서도 봇이 보물을 찾음", landBotClaims)
+-- 같은 맵이면 직전과 다른 소품 배치
+local layoutBefore = MapService.getLayout()
+MapService.pickNextLayout()
+check(MapService.getLayout() ~= layoutBefore, "같은 맵이면 직전과 다른 소품 배치", MapService.getLayout())
 check(waitForState("Waiting", 10), "다음 대기로")
 H.dataFailures = 0
 
@@ -593,7 +616,7 @@ local picked = {}
 for _ = 1, 40 do
 	picked[MapService.pickNextMap()] = true
 end
-check(picked.PicnicPark and picked.SunnyBeach, "무작위로 두 맵 모두 선택됨")
+check(picked.PicnicPark and picked.SunnyBeach and picked.DreamLand, "무작위로 세 맵 모두 선택됨")
 
 -- 예기치 않은 오류 확인
 local errors = {}

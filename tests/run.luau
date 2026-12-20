@@ -116,7 +116,9 @@ end
 
 local specs = {}
 for _, name in fs.readDir(ROOT .. "tests") do
-	if string.match(name, "%.spec%.luau$") then
+	-- SPEC=이름 일부 를 주면 그 파일만 (예: SPEC=npc lune run tests/run.luau)
+	local only = process.env.SPEC
+	if string.match(name, "%.spec%.luau$") and (not only or string.find(name, only, 1, true)) then
 		table.insert(specs, name)
 	end
 end
