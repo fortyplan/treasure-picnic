@@ -33,6 +33,9 @@ jobs:
       - name: Server simulation
         run: lune run tests/sim/run.luau build/sim.rbxlx
 
+      - name: Lobby playground check
+        run: lune run tests/sim/lobby.luau build/sim.rbxlx
+
       - name: Client smoke test (ko, PC)
         run: lune run tests/sim/client.luau build/sim.rbxlx
 
