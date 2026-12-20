@@ -144,3 +144,59 @@ T.describe("HumanoidDescription 속성 이름", function()
 		end
 	end)
 end)
+
+T.describe("유치원 모자와 머리카락", function()
+	local PicnicGear = T.load("src/server/Modules/PicnicGear")
+
+	local function part(parent, name, size, cframe)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = cframe
+		p.Parent = parent
+		return p
+	end
+	local function accessory(model, name, size, y)
+		local a = Instance.new("Accessory")
+		a.Name = name
+		part(a, "Handle", size, CFrame.new(0, y, 0))
+		a.Parent = model
+		return a
+	end
+	local function botModel()
+		local model = Instance.new("Model")
+		part(model, "Head", Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, 5, 0))
+		part(model, "UpperTorso", Vector3.new(2, 1.6, 1), CFrame.new(0, 3.6, 0))
+		return model
+	end
+
+	T.it("기울어진 파트의 꼭대기 높이", function()
+		local p = Instance.new("Part")
+		p.Size = Vector3.new(4, 1, 1)
+		p.CFrame = CFrame.new(0, 10, 0)
+		T.ok(math.abs(PicnicGear.partTopY(p) - 10.5) < 1e-4, "똑바로")
+		p.CFrame = CFrame.new(0, 10, 0) * CFrame.Angles(0, 0, math.rad(90))
+		T.ok(math.abs(PicnicGear.partTopY(p) - 12) < 1e-4, "세우면 길이 방향이 위로")
+	end)
+	T.it("봇: 모자를 덮는 높은 머리카락은 빼고 낮은 머리카락은 둔다", function()
+		local model = botModel()
+		accessory(model, "TallHair", Vector3.new(1.5, 2, 1.5), 6.2) -- 꼭대기 7.2 (머리 위 1.6)
+		accessory(model, "ShortHair", Vector3.new(1.3, 0.6, 1.3), 5.6) -- 꼭대기 5.9 (머리 위 0.3)
+		PicnicGear.equip(model, 1)
+		T.eq(model:FindFirstChild("TallHair"), nil, "높은 머리카락")
+		T.ok(model:FindFirstChild("ShortHair") ~= nil, "낮은 머리카락")
+		T.ok(model:FindFirstChild("KinderHat") ~= nil, "모자")
+		T.ok(model:FindFirstChild("Backpack") ~= nil, "가방")
+	end)
+	T.it("모자를 올려 얹을 높이 계산", function()
+		local model = botModel()
+		accessory(model, "TallHair", Vector3.new(1.5, 2, 1.5), 6.2)
+		local list, overflow = PicnicGear.coveringAccessories(model)
+		T.eq(#list, 1, "덮는 장신구 수")
+		-- 머리 꼭대기 5.6, 기준 5.6 + 1.2*0.4 = 6.08, 머리카락 꼭대기 7.2
+		T.ok(math.abs(overflow - 1.12) < 1e-4, "넘친 높이 " .. overflow)
+		local hat = PicnicGear.addHat(model, overflow)
+		local crown = hat and hat:FindFirstChild("Crown")
+		T.ok(crown and crown.CFrame.Position.Y > 6.5, "모자가 위로 올라감")
+	end)
+end)

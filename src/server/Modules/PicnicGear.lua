@@ -69,19 +69,61 @@ end
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
 -- 노란 유치원 모자: 둥근 몸통 + 챙 + 흰 띠 + 꼭지
-function PicnicGear.addHat(model: Model): Model?
+-- 파트 꼭대기의 월드 높이 (기울어진 파트도 계산)
+function PicnicGear.partTopY(part: BasePart): number
+	local cf, size = part.CFrame, part.Size
+	local extent = math.abs(cf.RightVector.Y) * size.X / 2
+		+ math.abs(cf.UpVector.Y) * size.Y / 2
+		+ math.abs(cf.LookVector.Y) * size.Z / 2
+	return cf.Position.Y + extent
+end
+
+-- 머리 크기 (R6 클래식 머리는 파트보다 실제 모양이 작다)
+local function headSize(head: BasePart): (number, number)
+	local mesh = head:FindFirstChildOfClass("SpecialMesh")
+	if mesh and mesh.MeshType == Enum.MeshType.Head then
+		return 1.25, 1.25
+	end
+	return math.max(head.Size.X, head.Size.Z), head.Size.Y
+end
+
+-- 머리 꼭대기보다 이만큼(머리 높이 비율) 넘게 솟은 장신구는 모자를 덮어 가린다
+PicnicGear.COVER_RATIO = 0.4
+PicnicGear.MAX_HAT_LIFT = 1.5
+
+-- 모자를 덮을 만큼 높이 솟은 장신구(머리카락 등)와, 가장 높은 꼭대기가 머리 꼭대기보다 얼마나 높은지
+function PicnicGear.coveringAccessories(model: Model): ({ Accessory }, number)
+	local head = model:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) then
+		return {}, 0
+	end
+	local _, h = headSize(head)
+	local headTop = head.CFrame.Position.Y + h / 2
+	local limit = headTop + h * PicnicGear.COVER_RATIO
+	local list, highest = {}, 0
+	for _, child in model:GetChildren() do
+		if child:IsA("Accessory") then
+			local handle = child:FindFirstChild("Handle")
+			if handle and handle:IsA("BasePart") then
+				local topY = PicnicGear.partTopY(handle)
+				if topY > limit then
+					table.insert(list, child)
+					highest = math.max(highest, topY - limit)
+				end
+			end
+		end
+	end
+	return list, highest
+end
+
+-- lift: 모자를 이만큼 위로 올려 씌운다 (큰 머리카락 위에 얹을 때)
+function PicnicGear.addHat(model: Model, lift: number?): Model?
 	local head = model:FindFirstChild("Head")
 	if not (head and head:IsA("BasePart")) then
 		return nil
 	end
-	local w = math.max(head.Size.X, head.Size.Z)
-	local h = head.Size.Y
-	-- R6 클래식 머리(SpecialMesh)는 파트(2×1×1)보다 실제 모양이 작다
-	local mesh = head:FindFirstChildOfClass("SpecialMesh")
-	if mesh and mesh.MeshType == Enum.MeshType.Head then
-		w, h = 1.25, 1.25
-	end
-	local top = head.CFrame * CFrame.new(0, h / 2, 0)
+	local w, h = headSize(head)
+	local top = head.CFrame * CFrame.new(0, h / 2 + (lift or 0), 0)
 	local hat = Instance.new("Model")
 	hat.Name = "KinderHat"
 	local brimY = -h * 0.2 -- 챙 높이 (머리 꼭대기 기준)
@@ -188,6 +230,10 @@ end
 
 -- 봇 하나에 모자와 가방을 모두 입힌다. 가방 색은 index로 돌아가며
 function PicnicGear.equip(model: Model, index: number)
+	-- 봇 머리카락이 너무 높이 솟아 모자를 덮으면 그 머리카락은 뺀다 (모자가 안 보이던 문제)
+	for _, accessory in (PicnicGear.coveringAccessories(model)) do
+		accessory:Destroy()
+	end
 	PicnicGear.addHat(model)
 	PicnicGear.addBackpack(model, bagColor(index))
 end
@@ -261,7 +307,9 @@ function PicnicGear.equipPlayer(player: Player, character: Model)
 			end
 		end)
 		if not character:FindFirstChild("KinderHat") then
-			PicnicGear.addHat(character)
+			-- 플레이어 머리카락은 그대로 두고, 높이 솟은 머리면 모자를 그 위로 올려 얹는다
+			local _, overflow = PicnicGear.coveringAccessories(character)
+			PicnicGear.addHat(character, math.min(overflow, PicnicGear.MAX_HAT_LIFT))
 		end
 		if not character:FindFirstChild("Backpack") then
 			PicnicGear.addBackpack(character, bagColor(math.abs(player.UserId) % #PicnicGear.BAG_COLORS + 1))
