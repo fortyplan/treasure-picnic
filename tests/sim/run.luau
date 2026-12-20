@@ -179,9 +179,18 @@ do
 	aliceHumanoid.SeatPart = horseSeat
 	aliceHumanoid.Sit = true
 end
+local seatedAt = rootOf(alice).CFrame
 check(waitForState("Countdown", 10), "1명이면 대기 후 자동 시작")
 check(horseSeat:FindFirstChild("SeatWeld") == nil, "라운드 시작 때 흔들말에서 내림 (SeatWeld 제거)")
 check(aliceHumanoid.Sit == false, "라운드 시작 때 앉은 자세 풀림")
+-- 내린 직후 기기가 옛 위치(흔들말)를 다시 보내 순간이동을 덮어쓴 상황 흉내
+rootOf(alice).CFrame = seatedAt
+task.wait(0.3)
+check(
+	rootOf(alice).CFrame.Position.Z < 380,
+	"덮어써져도 다시 출발선으로 옮김",
+	rootOf(alice).CFrame.Position.Z
+)
 task.wait(0.2)
 local bots = H.workspace:FindFirstChild("Bots")
 check(bots and #bots:GetChildren() == 9, "봇 9명 생성", bots and #bots:GetChildren())

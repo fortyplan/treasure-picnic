@@ -84,16 +84,60 @@ function PlayerService.unseat(character: Model)
 	humanoid.Sit = false
 end
 
+-- 앉아 있던 캐릭터는 놀이기구(고정 파트)에 붙어 있어서 서버가 위치를 정하다가,
+-- 내리는 순간 다시 플레이어 기기가 위치를 정한다. 그때 기기가 옛 위치(대기실)를 다시 보내면
+-- 순간이동이 덮어써져 대기실에 남는다. 그래서 잠시 뒤 옛 자리에 남아 있으면 다시 옮긴다.
+local TELEPORT_RECHECKS = { 0.25, 0.5, 1, 2 } -- 앞 확인에서 몇 초 뒤에 다시 볼지
+local TELEPORT_TOLERANCE = 10 -- 이만큼 떨어져 있으면 덮어써진 것으로 본다
+local teleportToken: { [Player]: number } = {}
+
+local function placeAt(character: Model, target: CFrame)
+	PlayerService.unseat(character)
+	character:PivotTo(target + Vector3.new(0, 3, 0))
+	local root = character.PrimaryPart
+	if root then
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
 function PlayerService.teleportCharacter(player: Player, target: CFrame): boolean
 	local character = player.Character
 	if not character or not character.PrimaryPart then
 		return false
 	end
 	lastTeleport[player] = os.clock()
-	PlayerService.unseat(character)
-	character:PivotTo(target + Vector3.new(0, 3, 0))
-	local root = character.PrimaryPart
-	root.AssemblyLinearVelocity = Vector3.zero
+	local origin = character.PrimaryPart.CFrame.Position
+	local token = (teleportToken[player] or 0) + 1
+	teleportToken[player] = token
+	placeAt(character, target)
+	-- 내 기기도 같은 자리로 스스로 옮기게 알린다 (TeleportController)
+	player:SetAttribute("TeleportTarget", target + Vector3.new(0, 3, 0))
+	player:SetAttribute("TeleportSeq", token)
+	task.spawn(function()
+		-- 목적지 주변을 기기에 미리 불러오게 한다 (스트리밍). 시뮬레이터에는 없어서 pcall
+		pcall(function()
+			(player :: any):RequestStreamAroundAsync(target.Position, 2)
+		end)
+		for _, delay in TELEPORT_RECHECKS do
+			task.wait(delay)
+			-- 그사이 다른 곳으로 옮겼거나 캐릭터가 바뀌었으면 그만
+			if teleportToken[player] ~= token or player.Character ~= character or not character.Parent then
+				return
+			end
+			local root = character.PrimaryPart
+			if not root then
+				return
+			end
+			-- 옛 자리로 되돌아가 있을 때만 다시 옮긴다 (출발 후 걸어간 것은 건드리지 않음)
+			local here = root.Position
+			local backAtOrigin = (here - origin).Magnitude < TELEPORT_TOLERANCE
+			local farFromTarget = (here - target.Position).Magnitude > TELEPORT_TOLERANCE
+			if backAtOrigin and farFromTarget then
+				lastTeleport[player] = os.clock()
+				placeAt(character, target)
+			end
+		end
+	end)
 	return true
 end
 
@@ -188,6 +232,7 @@ function PlayerService.init()
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(function(player)
 		lastTeleport[player] = nil
+		teleportToken[player] = nil
 	end)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
