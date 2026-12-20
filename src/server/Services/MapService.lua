@@ -96,8 +96,14 @@ function MapService.setTimeOfDay(name: string): boolean
 end
 
 -- 라운드용: 무작위 시간대 (Task 4에서 Preparing 단계가 호출)
+-- 실제 시각과는 상관없다. 같은 시간대가 계속 나와 "늘 밤"처럼 느껴지지 않게 직전 판과는 다른 것 중에서 고른다.
 function MapService.pickRandomTimeOfDay(): string
-	local options = GameConfig.TIME_OF_DAY
+	local options = {}
+	for _, name in GameConfig.TIME_OF_DAY do
+		if name ~= currentTimeOfDay or #GameConfig.TIME_OF_DAY == 1 then
+			table.insert(options, name)
+		end
+	end
 	local name = options[math.random(1, #options)]
 	MapService.setTimeOfDay(name)
 	return name
