@@ -159,6 +159,35 @@ check(waitForState("Countdown", 10), "1명이면 대기 후 자동 시작")
 task.wait(0.2)
 local bots = H.workspace:FindFirstChild("Bots")
 check(bots and #bots:GetChildren() == 9, "봇 9명 생성", bots and #bots:GetChildren())
+-- 봇이 사람 모양(팔·다리·얼굴)이고 걷기 동작을 불러왔는지
+task.wait(0.3)
+do
+	local bodyOk, animOk, idleOk = true, true, true
+	for _, bot in bots and bots:GetChildren() or {} do
+		for _, partName in { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
+			if not bot:FindFirstChild(partName) then
+				bodyOk = false
+			end
+		end
+		local head = bot:FindFirstChild("Head")
+		if not (head and head:FindFirstChild("face")) then
+			bodyOk = false
+		end
+		local humanoid = bot:FindFirstChildOfClass("Humanoid")
+		local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+		local loads = animator and H.animLoads[animator]
+		if not (loads and loads.walk and loads.run and loads.idle and loads.jump) then
+			animOk = false
+		end
+		local plays = animator and H.animPlays[animator]
+		if not (plays and plays.idle) then
+			idleOk = false
+		end
+	end
+	check(bodyOk, "봇이 팔·다리·얼굴이 있는 사람 모양 (대체 모델)")
+	check(animOk, "봇이 걷기·뛰기·점프·대기 동작을 불러옴")
+	check(idleOk, "봇이 서 있을 때 대기 동작 재생")
+end
 check(#ScoreService.list() == 10, "참가자 항상 10명", #ScoreService.list())
 local aliceRoot = rootOf(alice)
 check(MapService.getMapId() == "PicnicPark", "1판 맵: 소풍 공원", MapService.getMapId())
