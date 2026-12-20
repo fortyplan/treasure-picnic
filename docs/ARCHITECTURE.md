@@ -50,6 +50,7 @@ src/server/
     CharacterRig.lua     봇과 NPC가 함께 쓰는 사람 모델
     AvatarLooks.lua      봇·NPC 외모 목록 (Man/Woman 몸, 머리카락, 옷 색, 키)
     NpcAnimator.lua      서버 모델에 걷기·뛰기·점프·대기 동작 재생
+    PicnicGear.lua       봇·플레이어의 노란 유치원 모자와 작은 가방 (파트로 만들어 붙임)
     MapBuilder.lua       공원·대기실 파트 생성 (다리, 동상, 정자, 숲 등), 맵 공용 도우미
     BeachBuilder.lua     해변 파트 생성 (부두, 망루, 오두막, 매점, 야자수 등)
     TerrainShape.lua     언덕·길·평평한 자리 계산 도우미 (순수 로직)

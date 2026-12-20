@@ -17,6 +17,7 @@ local Modules = script.Parent.Parent.Modules
 local RoundState = require(Modules.RoundState)
 local CharacterRig = require(Modules.CharacterRig)
 local NpcAnimator = require(Modules.NpcAnimator)
+local PicnicGear = require(Modules.PicnicGear)
 
 local Services = script.Parent
 local MapService = require(Services.MapService)
@@ -43,8 +44,9 @@ local function getFolder(): Folder
 	return f
 end
 
-local function buildBotModel(name: string): Model
+local function buildBotModel(name: string, index: number): Model
 	local model = CharacterRig.build(nil, "BotService")
+	PicnicGear.equip(model, index) -- 노란 유치원 모자 + 작은 가방
 	model.Name = "[BOT] " .. name
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayName = "[BOT] " .. name
@@ -254,7 +256,7 @@ function BotService.spawnBots(count: number)
 	local names = table.clone(BOT.NAMES)
 	for i = 1, count do
 		local name = table.remove(names, math.random(1, #names)) or ("Bot" .. i)
-		local model = buildBotModel(name)
+		local model = buildBotModel(name, i)
 		PlayerService.applyCharacterCollision(model)
 		model:PivotTo(MapService.getSafeSpawn().CFrame + Vector3.new(0, 3, 0))
 		model.Parent = getFolder()
