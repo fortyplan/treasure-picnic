@@ -165,8 +165,13 @@ for _, r in rides do
 		print("    (Lune에서 Seat.Occupant를 바꿀 수 없어 움직임 점검은 건너뜀)")
 		break
 	end
-	frames(45)
-	local moved = (seat.CFrame.Position - before.Position).Magnitude
+	-- 흔들리는 놀이기구는 시작 위상이 무작위라 한 순간만 재면 우연히 제자리 근처일 수 있다.
+	-- 45프레임 동안 가장 많이 움직인 거리를 본다.
+	local moved = 0
+	for _ = 1, 45 do
+		frames(1)
+		moved = math.max(moved, (seat.CFrame.Position - before.Position).Magnitude)
+	end
 	check(
 		moved > 0.05 or r:GetAttribute("RideKind") == "Spinner" and moved > 0.01,
 		r.Name .. " 앉으면 움직임",
