@@ -73,3 +73,18 @@ T.describe("RecordSchema", function()
 		T.eq(RecordSchema.isEmpty(d), false)
 	end)
 end)
+
+T.describe("꽝 쪽지", function()
+	local TreasureConfig = T.load("src/shared/TreasureConfig")
+	T.it("0점, 일반 쪽지와 외형이 같고, 클라이언트에는 일반 쪽지로 보인다", function()
+		local dud = TreasureConfig.Types.Dud
+		local normal = TreasureConfig.Types.Normal
+		T.eq(dud.score, 0)
+		T.eq(GameConfig.TREASURE_TYPES.Dud.Count, 3)
+		T.ok(dud.color == normal.color and dud.glowColor == normal.glowColor, "색이 다름")
+		T.ok(dud.size == normal.size, "크기가 다름")
+		T.eq(TreasureConfig.publicType("Dud"), "Normal")
+		T.eq(TreasureConfig.publicType("Golden"), "Golden")
+		T.ok(not table.find(TreasureConfig.Order, "Dud"), "도감에 꽝이 있음")
+	end)
+end)

@@ -34,6 +34,7 @@ local function newData(participantId: string, isBot: boolean, userId: number?, d
 		goldenCount = 0,
 		specialCount = 0,
 		eventCount = 0,
+		dudCount = 0, -- 꽝 쪽지 (점수·보물 수·동점 기준에 안 들어감)
 		lastCollectTime = nil,
 		collectedTreasures = {},
 		-- 내부용
@@ -120,6 +121,11 @@ end
 
 -- 점수 지급. TreasureService가 Claimed로 바꾼 직후(같은 스레드, yield 없음) 호출한다.
 function ScoreService.recordCollect(data, treasure, now: number)
+	if treasure.type == "Dud" then
+		-- 꽝: 0점. 찾은 보물 수, 마지막 획득 시각, 누적 기록에도 넣지 않는다 (4.6절)
+		data.dudCount += 1
+		return
+	end
 	data.score += treasure.score
 	data.collectedCount += 1
 	local field = TYPE_FIELD[treasure.type]
@@ -177,6 +183,7 @@ function ScoreService.resultPayload()
 			golden = e.goldenCount,
 			special = e.specialCount,
 			event = e.eventCount,
+			dud = e.dudCount,
 			isWinner = winnerSet[e.participantId] == true,
 		})
 	end

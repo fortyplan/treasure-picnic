@@ -29,6 +29,7 @@ local Strings: { [string]: { [string]: string } } = {
 	["Treasure.Golden"] = { ko = "황금 쪽지", en = "Golden Note" },
 	["Treasure.Special"] = { ko = "특별 쪽지", en = "Special Note" },
 	["Treasure.Event"] = { ko = "반짝 쪽지", en = "Sparkle Note" },
+	["Treasure.Dud"] = { ko = "꽝 쪽지", en = "Dud Note" },
 
 	-- 줍기 (6.2절)
 	["Pickup.Button"] = { ko = "줍기", en = "Pick up" },
@@ -67,6 +68,7 @@ local Strings: { [string]: { [string]: string } } = {
 	-- 획득 (6.5절)
 	["Collect.Popup"] = { ko = "+{score}", en = "+{score}" },
 	["Collect.You"] = { ko = "{treasure} 획득!", en = "Got a {treasure}!" },
+	["Collect.Dud"] = { ko = "꽝! 다음 기회에~", en = "Oops, a dud! Better luck next time~" },
 	["Collect.SpecialAnnounce"] = {
 		ko = "{name}님이 특별 쪽지를 찾았어요!",
 		en = "{name} found the Special Note!",

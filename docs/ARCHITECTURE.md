@@ -49,7 +49,7 @@ src/server/
     BeachBuilder.lua     해변 파트 생성
     SpawnPlan.lua        보물 후보 지점·소품 배치 계산 (순수 로직)
     LayoutBuilder.lua    맵마다 후보 지점·소품 배치를 ServerStorage/MapData에 생성
-    TreasurePlacement.lua 30개 선정, 구역 상한, 최소 거리, 반짝 쪽지 위치 (순수 로직)
+    TreasurePlacement.lua 33개(기본 30 + 꽝 3) 선정, 구역 상한, 최소 거리, 반짝 쪽지 위치 (순수 로직)
     RoundRules.lua       시작·중단·획득 가능 판단 (순수 로직)
     RoundState.lua       현재 상태 공유
     RecordSchema.lua     저장 기록 형태·마이그레이션·합치기 (순수 로직)
@@ -86,7 +86,7 @@ tests/
 
 ```
 Waiting      사람 1명 이상 → 20초(Studio 8초), 10명이면 즉시
-Preparing    참가자 등록, 시간대·소품 배치 선택, 보물 30개 선정, 봇 생성, 출발선 배치, 이동 제한
+Preparing    참가자 등록, 시간대·소품 배치 선택, 보물 33개(꽝 3 포함) 선정, 봇 생성, 출발선 배치, 이동 제한
 Countdown    10초. 보물 정보 안 보냄
 Playing      180초. 이동 허용, 반경 노출 시작. 150초에 반짝 쪽지 3개 (FinalEvent)
 Ending       4초. 획득 차단, 이동 제한

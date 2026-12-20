@@ -1,7 +1,7 @@
 --!strict
 -- TreasurePlacement: 라운드 보물 위치 선정 (순수 로직, 기획서 4.4절, 9.1절)
 --
--- select: 후보 지점 중 30개를 골라 일반 24 / 황금 5 / 특별 1을 배정한다.
+-- select: 후보 지점 중 33개를 골라 일반 24 / 황금 5 / 특별 1 / 꽝 3을 배정한다.
 --   * 구역당 상한(zoneCap)으로 한 구역에 몰리지 않게
 --   * 보물 사이 최소 거리. 못 채우면 거리를 단계적으로 줄여 다시 뽑음
 --   * 특별 쪽지는 직전 라운드와 다른 구역 (가능하면)
@@ -59,7 +59,7 @@ local function tryPick(candidates: { Candidate }, total: number, zoneCap: number
 end
 
 export type SelectOptions = {
-	counts: { [string]: number }, -- 예: { Normal = 24, Golden = 5, Special = 1 }
+	counts: { [string]: number }, -- 예: { Normal = 24, Golden = 5, Special = 1, Dud = 3 }
 	zoneCap: number,
 	minDistances: { number }, -- 큰 값부터. 예: { 24, 18, 12, 8, 4, 0 }
 	attemptsPerDistance: number?,
@@ -92,7 +92,7 @@ function TreasurePlacement.select(candidates: { Candidate }, options: SelectOpti
 	end
 	assert(picked, "보물 위치를 고르지 못함")
 
-	-- 종류 배정: 특별 → 황금 → 일반
+	-- 종류 배정: 특별 → 황금 → 꽝 → 일반
 	local pool = shuffled(picked, rng)
 	local result: { Assignment } = {}
 	local specialCount = options.counts.Special or 0
@@ -106,7 +106,7 @@ function TreasurePlacement.select(candidates: { Candidate }, options: SelectOpti
 		end
 		table.insert(result, { candidate = table.remove(pool, index) :: Candidate, treasureType = "Special" })
 	end
-	for _, typeName in { "Golden", "Normal" } do
+	for _, typeName in { "Golden", "Dud", "Normal" } do
 		for _ = 1, options.counts[typeName] or 0 do
 			table.insert(result, { candidate = table.remove(pool, 1) :: Candidate, treasureType = typeName })
 		end

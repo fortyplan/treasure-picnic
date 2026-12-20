@@ -224,6 +224,24 @@ root.CFrame = roblox.CFrame.new(0, 3, 50)
 frames(5)
 check(gui("PickupGui").Pickup.Visible == false, "멀어지면 줍기 버튼 숨김")
 
+-- 꽝 쪽지: 일반 쪽지처럼 보였다가, 주우면 웃긴 문구와 효과음
+serverSends("TreasureVisible", { { id = "T1_03", type = "Normal", position = Vector3.new(0, 0.35, 52) } })
+frames(3)
+serverSends("TreasureCollected", {
+	treasureId = "T1_03",
+	treasureType = "Dud",
+	score = 0,
+	collectorId = "user:42",
+	collectorName = "Tester",
+	isBot = false,
+})
+frames(3)
+print("    알림: " .. announce.Text)
+check(table.find(played, "CollectDud") ~= nil, "꽝 효과음")
+local dudText = if string.find(string.lower(process.env.SIM_LOCALE or "ko"), "en") then "dud" else "꽝"
+check(announce.Visible and string.find(string.lower(announce.Text), dudText) ~= nil, "꽝 알림 문구")
+check(string.find(announce.Text, "+0") == nil, "꽝은 +0 표시 없음")
+
 serverSends("TreasureVisible", { { id = "T1_02", type = "Special", position = Vector3.new(10, 0.35, 60) } })
 serverSends("TreasureCollected", {
 	treasureId = "T1_02",
@@ -273,7 +291,8 @@ check(rowCount == 10, "결과 10줄", rowCount)
 serverSends("RoundStateChanged", { state = "Intermission", endsAt = now + 5, humans = 1, participants = 10 })
 frames(1)
 check(panel.Visible == false, "다음 단계에서 결과 화면 닫힘")
-check(#localTreasures:GetChildren() <= 1, "라운드 끝나면 로컬 보물 정리")
+-- 내가 주운 보물 2개(황금, 꽝)의 사라지는 연출은 1초 뒤에 지워지므로 남아 있을 수 있다
+check(#localTreasures:GetChildren() <= 2, "라운드 끝나면 로컬 보물 정리")
 
 serverSends("RecordUpdated", {
 	roundsPlayed = 3,

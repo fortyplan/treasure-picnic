@@ -30,7 +30,7 @@ GameConfig.COLLECT_SERVER_TOLERANCE = 3
 GameConfig.COLLECT_MAX_HEIGHT_DIFF = 6
 
 -- 보물 배치 (4.4절)
-GameConfig.TREASURE_ZONE_CAP = 7 -- 구역 하나에 최대 7개 (30개 / 6구역 = 5 + 여유)
+GameConfig.TREASURE_ZONE_CAP = 7 -- 구역 하나에 최대 7개 (꽝 포함 33개 / 6구역 = 5.5 + 여유)
 GameConfig.TREASURE_MIN_DISTANCES = { 24, 18, 14, 10, 8, 4, 0 } -- 보물 사이 최소 거리, 못 채우면 다음 값으로
 GameConfig.EVENT_MIN_DISTANCE_FROM_PARTICIPANTS = 40 -- 반짝 쪽지는 참가자들과 이만큼 떨어진 곳 우선
 GameConfig.EVENT_MIN_DISTANCE_BETWEEN = 20
@@ -80,6 +80,8 @@ GameConfig.TREASURE_TYPES = {
 	Normal = { Count = 24, Score = 10 },
 	Golden = { Count = 5, Score = 30 },
 	Special = { Count = 1, Score = 50 },
+	-- 꽝 쪽지 (기획서 v1.5, 4.6절): 일반 쪽지와 똑같이 생겼지만 0점. 기본 30개에 포함하지 않는다.
+	Dud = { Count = 3, Score = 0 },
 }
 
 -- 추락 (3.6절): 이 높이 아래로 떨어지면 캐릭터가 사라지고 안전 지점에서 다시 생성

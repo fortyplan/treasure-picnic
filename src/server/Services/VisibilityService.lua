@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
+local TreasureConfig = require(Shared.TreasureConfig)
 local Remotes = require(Shared.Remotes)
 
 local Modules = script.Parent.Parent.Modules
@@ -67,7 +68,8 @@ local function update()
 			if (t.position - position).Magnitude <= radius then
 				visibleNow[t.id] = true
 				if not set[t.id] then
-					table.insert(added, { id = t.id, type = t.type, position = t.position })
+					-- 꽝 쪽지는 일반 쪽지로 보낸다. 주울 때까지 클라이언트도 모른다 (4.6절)
+					table.insert(added, { id = t.id, type = TreasureConfig.publicType(t.type), position = t.position })
 				end
 			end
 		end

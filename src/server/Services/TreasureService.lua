@@ -52,7 +52,7 @@ local function newTreasure(id: string, typeName: string, candidate, isFinalEvent
 	}
 end
 
--- 라운드 준비: 이번 소품 배치의 후보 지점에서 30개 선정
+-- 라운드 준비: 이번 소품 배치의 후보 지점에서 33개 선정 (기본 30 + 꽝 3)
 function TreasureService.prepareRound()
 	TreasureService.clear()
 	roundNumber += 1
@@ -67,6 +67,8 @@ function TreasureService.prepareRound()
 		minDistances = GameConfig.TREASURE_MIN_DISTANCES,
 		avoidSpecialZone = lastSpecialZone,
 	}, rng)
+	-- ID 순서로 종류를 짐작할 수 없게 섞는다 (꽝 쪽지가 ID로 드러나지 않게)
+	assignments = TreasurePlacement.shuffled(assignments, rng)
 	for i, a in assignments do
 		local id = ("T%d_%02d"):format(roundNumber, i)
 		treasures[id] = newTreasure(id, a.treasureType, a.candidate, false)
