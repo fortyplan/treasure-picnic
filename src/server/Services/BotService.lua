@@ -109,8 +109,16 @@ local function pickWanderGoal(brain, from: Vector3): Vector3
 	local jitter = 6 + 20 * BOT.WANDER_RANDOMNESS
 	if #spots == 0 or math.random() < BOT.WANDER_RANDOMNESS * 0.3 then
 		local def = MapService.getMapDef()
-		local zone = def.ZONES[def.ZONE_ORDER[math.random(1, #def.ZONE_ORDER)]]
-		return def.ORIGIN + zone + Vector3.new(math.random(-15, 15), 0, math.random(-15, 15))
+		for _ = 1, 6 do
+			local zone = def.ZONES[def.ZONE_ORDER[math.random(1, #def.ZONE_ORDER)]]
+			local lx, lz = zone.X + math.random(-15, 15), zone.Z + math.random(-15, 15)
+			if not (def.isWater and def.isWater(lx, lz)) then -- 연못·바다 한가운데는 고르지 않는다
+				return def.ORIGIN + Vector3.new(lx, def.groundHeight(lx, lz), lz)
+			end
+		end
+		if #spots == 0 then
+			return from
+		end
 	end
 	-- 가까운 곳을 더 자주 고르도록 3개 뽑아 가장 가까운 것
 	local best, bestDist = nil, math.huge
@@ -128,6 +136,9 @@ local function pickWanderGoal(brain, from: Vector3): Vector3
 	local edge = def.HALF_SIZE - 10
 	local lx = math.clamp(best.X - o.X + (math.random() - 0.5) * jitter, -edge, edge)
 	local lz = math.clamp(best.Z - o.Z + (math.random() - 0.5) * jitter, -edge, edge)
+	if def.isWater and def.isWater(lx, lz) then
+		return best -- 흔든 자리가 물이면 후보 지점 그대로
+	end
 	return o + Vector3.new(lx, def.groundHeight(lx, lz), lz)
 end
 
@@ -261,6 +272,7 @@ function BotService.spawnBots(count: number)
 				AgentHeight = 5,
 				AgentCanJump = true,
 				WaypointSpacing = 6,
+				Costs = { Water = math.huge }, -- 물(연못·시냇물·바다)은 돌아가거나 다리로 건넌다
 			}),
 		}
 		active[participant.participantId] = brain

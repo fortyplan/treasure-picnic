@@ -137,6 +137,8 @@ local Strings: { [string]: { [string]: string } } = {
 	["Hint.Zone.Sandcastles"] = { ko = "모래성 마당", en = "by the sandcastles" },
 	["Hint.Zone.Huts"] = { ko = "탈의실 오두막", en = "by the beach huts" },
 	["Hint.Zone.RockPool"] = { ko = "갯바위 웅덩이", en = "at the rock pool" },
+	["Hint.Zone.Plaza"] = { ko = "동상 광장", en = "at the statue plaza" },
+	["Hint.Zone.Palms"] = { ko = "야자수 숲", en = "in the palm grove" },
 	["Hint.Spot.Tree"] = { ko = "나무 아래", en = "under a tree" },
 	["Hint.Spot.Bush"] = { ko = "수풀", en = "by the bushes" },
 	["Hint.Spot.Rock"] = { ko = "바위 옆", en = "next to a rock" },
@@ -155,6 +157,12 @@ local Strings: { [string]: { [string]: string } } = {
 	["Hint.Spot.Basket"] = { ko = "소풍 바구니", en = "by the picnic basket" },
 	["Hint.Spot.Tent"] = { ko = "텐트", en = "around the tent" },
 	["Hint.Spot.Campfire"] = { ko = "모닥불", en = "around the campfire" },
+	["Hint.Spot.Statue"] = { ko = "동상 주위", en = "around the statue" },
+	["Hint.Spot.Bridge"] = { ko = "다리 옆", en = "by the bridge" },
+	["Hint.Spot.Gazebo"] = { ko = "정자", en = "around the gazebo" },
+	["Hint.Spot.Crate"] = { ko = "나무 상자 옆", en = "next to a wooden crate" },
+	["Hint.Spot.Dune"] = { ko = "모래 언덕 위", en = "on a sand dune" },
+	["Hint.Spot.Kiosk"] = { ko = "매점", en = "around the snack stand" },
 
 	-- 기록과 도감 (12절)
 	["Record.Button"] = { ko = "기록", en = "Records" },
