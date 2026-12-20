@@ -433,6 +433,42 @@ if result then
 	end
 	check(dudRows == dudsPicked, "결과의 꽝 수가 실제와 같음", dudRows)
 	check(scoreOk, "점수 = 쪽지 점수 합 (꽝 0점)")
+
+	-- 시상식 (10.5절): 1~3등(봇 포함)이 시상대 위, 참가한 사람에게 카메라 신호
+	local PodiumBuilder = H.require(SSS.Server.Modules.PodiumBuilder)
+	local shown = H.events("PodiumShown", alice)
+	local podium = shown[#shown] and shown[#shown].payload
+	check(H.workspace:FindFirstChild("PodiumStage") ~= nil, "시상대 무대 있음")
+	check(podium ~= nil and #podium.slots >= 1, "참가자에게 시상식 신호", podium and #podium.slots)
+	if podium then
+		local placedOk = true
+		for _, slot in podium.slots do
+			local row = result.rows[slot.place]
+			if row.participantId ~= slot.participantId or row.score <= 0 then
+				placedOk = false
+			end
+			local p = ScoreService.get(slot.participantId)
+			local model = p and (if p.isBot then p.botModel else p.player.Character)
+			local root = model and model:FindFirstChild("HumanoidRootPart")
+			local top = PodiumBuilder.standTop(slot.place)
+			if not root or (root.CFrame.Position - (top + Vector3.new(0, 3, 0))).Magnitude > 1 then
+				placedOk = false
+			end
+		end
+		check(placedOk, "1·2·3등이 순서대로 시상대 위에 섬")
+		local aliceOnPodium = false
+		for _, slot in podium.slots do
+			if slot.participantId == "user:" .. alice.UserId then
+				aliceOnPodium = true
+			end
+		end
+		local aPos = rootOf(alice).CFrame.Position
+		check(
+			aliceOnPodium or (aPos - PodiumBuilder.CENTER).Magnitude < 40,
+			"시상대에 없는 사람은 관객 자리로",
+			aPos
+		)
+	end
 end
 task.wait(0.3)
 local store = H.stores[GameConfig.DATASTORE_NAME]

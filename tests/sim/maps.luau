@@ -211,6 +211,44 @@ for _, entry in MapRegistry.MAPS do
 	end
 end
 
+-- 시상대 무대 (10.5절)
+print("▶ 시상대 무대")
+local PodiumBuilder = H.require(Modules.PodiumBuilder)
+local stage = PodiumBuilder.build()
+local tops = {}
+for rank = 1, 3 do
+	local stand = stage:FindFirstChild("Stand" .. rank)
+	check(stand ~= nil and stage:FindFirstChild("Pedestal" .. rank) ~= nil, ("%d등 시상대"):format(rank))
+	tops[rank] = PodiumBuilder.standTop(rank).Y
+end
+check(tops[1] > tops[2] and tops[2] > tops[3], "1등이 가장 높고 3등이 가장 낮음")
+local farOk = true
+for _, id in MapRegistry.ids() do
+	local def = MapRegistry.get(id)
+	local d = Vector3.new(def.ORIGIN.X - PodiumBuilder.CENTER.X, 0, def.ORIGIN.Z - PodiumBuilder.CENTER.Z).Magnitude
+	if d < def.HALF_SIZE + 120 then
+		farOk = false
+	end
+end
+check(farOk, "시상대가 맵과 겹치지 않음")
+check(PodiumBuilder.build() == stage, "다시 불러도 무대 하나")
+if process.env.MAP_DUMP then
+	local out = { parts = {} }
+	for _, d in stage:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			table.insert(out.parts, {
+				n = d.Name,
+				s = if d:IsA("Part") then d.Shape.Name else d.ClassName,
+				cf = { d.CFrame:GetComponents() },
+				sz = { d.Size.X, d.Size.Y, d.Size.Z },
+				c = { d.Color.R, d.Color.G, d.Color.B },
+				m = d.Material.Name,
+			})
+		end
+	end
+	fs.writeFile(process.env.MAP_DUMP .. "/Podium.json", serde.encode("json", out))
+end
+
 if #failures > 0 then
 	print(("실패 %d개"):format(#failures))
 	process.exit(1)
