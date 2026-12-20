@@ -69,7 +69,7 @@ end
 -- 원기둥 파트는 X축이 길이 방향이라 세우려면 Z축으로 90도 돌린다
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
--- 노란 유치원 모자 (둥근 벙거지): 둥근 몸통 + 넓은 챙
+-- 노란 유치원 모자 (작은 벙거지): 낮은 몸통 + 둥근 윗부분 + 처진 짧은 챙
 -- 파트 꼭대기의 월드 높이 (기울어진 파트도 계산)
 function PicnicGear.partTopY(part: BasePart): number
 	local cf, size = part.CFrame, part.Size
@@ -118,7 +118,7 @@ function PicnicGear.coveringAccessories(model: Model): ({ Accessory }, number)
 end
 
 -- 머리카락이 머리 중심에서 옆·앞뒤로 얼마나 퍼져 있는지 (머리 기준 반지름). 머리카락이 없으면 0
-PicnicGear.MAX_CROWN_RATIO = 1.6 -- 모자 둥근 부분은 머리 폭의 최대 이 배까지 커진다
+PicnicGear.MAX_CROWN_RATIO = 1.25 -- 모자 둥근 부분은 머리 폭의 최대 이 배까지 커진다
 function PicnicGear.hairRadius(model: Model): number
 	local head = model:FindFirstChild("Head")
 	if not (head and head:IsA("BasePart")) then
@@ -159,9 +159,11 @@ function PicnicGear.addHat(model: Model, lift: number?): Model?
 	local top = head.CFrame * CFrame.new(0, h / 2 + (lift or 0), 0)
 	local hat = Instance.new("Model")
 	hat.Name = "KinderHat"
-	local brimY = -h * 0.2 -- 챙 높이 (머리 꼭대기 기준)
-	local crownHeight = h * 0.5
-	local crownWidth = math.clamp(PicnicGear.hairRadius(model) * 2 * 1.04, w * 1.12, w * PicnicGear.MAX_CROWN_RATIO)
+	-- 작고 부드러운 유치원 벙거지: 머리에 꼭 맞는 낮은 몸통 + 둥근 윗부분 + 아래로 처진 짧은 챙
+	-- (2026-12-20: 넓고 평평한 챙과 큰 몸통이 공사장 안전모 같다고 해서 줄임)
+	local brimY = -h * 0.24 -- 챙이 시작하는 높이 (머리 꼭대기 기준)
+	local crownHeight = h * 0.36 -- 머리 꼭대기를 감싸고 조금 위로
+	local crownWidth = math.clamp(PicnicGear.hairRadius(model) * 2 * 1.02, w * 1.06, w * PicnicGear.MAX_CROWN_RATIO)
 	local color = PicnicGear.HAT_COLOR
 	gearPart(
 		hat,
@@ -174,17 +176,27 @@ function PicnicGear.addHat(model: Model, lift: number?): Model?
 	gearPart(
 		hat,
 		"Dome",
-		Vector3.new(crownWidth, crownWidth * 0.75, crownWidth),
+		Vector3.new(crownWidth, crownWidth * 0.45, crownWidth),
 		color,
 		top * CFrame.new(0, brimY + crownHeight, 0),
 		"Ellipsoid"
 	)
+	-- 챙: 위쪽은 조금, 아래쪽은 조금 더 넓은 두 고리를 겹쳐 아래로 처진 모양
+	local ring = h * 0.08
 	gearPart(
 		hat,
 		"Brim",
-		Vector3.new(0.1, math.max(w * 1.7, crownWidth * 1.35), math.max(w * 1.7, crownWidth * 1.35)),
+		Vector3.new(ring, crownWidth * 1.16, crownWidth * 1.16),
 		color,
-		top * CFrame.new(0, brimY, 0) * UPRIGHT,
+		top * CFrame.new(0, brimY + ring / 2, 0) * UPRIGHT,
+		"Cylinder"
+	)
+	gearPart(
+		hat,
+		"BrimEdge",
+		Vector3.new(ring, crownWidth * 1.32, crownWidth * 1.32),
+		color,
+		top * CFrame.new(0, brimY - ring / 2, 0) * UPRIGHT,
 		"Cylinder"
 	)
 	weldAll(hat, head)
