@@ -47,6 +47,10 @@ end
 local function buildBotModel(name: string, index: number): Model
 	local model = CharacterRig.build(nil, "BotService")
 	PicnicGear.equip(model, index) -- 노란 유치원 모자 + 작은 가방
+	-- 스트리밍 중에도 봇 몸·모자·가방이 따로 놀지 않고 통째로 보이게
+	pcall(function()
+		(model :: any).ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	end)
 	model.Name = "[BOT] " .. name
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayName = "[BOT] " .. name
