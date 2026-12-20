@@ -146,6 +146,23 @@ check(
 	"화면 GUI 생성"
 )
 check(gui("DevPanel") ~= nil, "Studio 개발 패널")
+do
+	-- 휴대폰: 가로 화면 고정, HUD는 위쪽 한 줄로 작게 (시야 가림 줄이기)
+	local touch = process.env.SIM_TOUCH == "1"
+	local hudGui = gui("GameGui").HUD
+	local bottom = hudGui.Bottom
+	check(
+		playerGui.ScreenOrientation == roblox.Enum.ScreenOrientation.LandscapeSensor,
+		"휴대폰 가로 화면 고정",
+		tostring(playerGui.ScreenOrientation)
+	)
+	if touch then
+		check(bottom.Position.Y.Scale == 0 and hudGui.Top.Size.Y.Offset <= 44, "휴대폰 HUD 위쪽 한 줄로 작게")
+		check(gui("PickupGui").Pickup.Size.X.Offset <= 64, "휴대폰 줍기 버튼 작게")
+	else
+		check(bottom.Position.Y.Scale == 1 and hudGui.Top.Size.Y.Offset == 70, "PC HUD 배치 그대로")
+	end
+end
 local isEnglish = string.sub(process.env.SIM_LOCALE or "ko", 1, 2) == "en"
 check(
 	npcPrompt.ActionText == (if isEnglish then "Talk" else "말 걸기"),

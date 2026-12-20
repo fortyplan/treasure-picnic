@@ -15,6 +15,17 @@ UIKit.COLORS = {
 }
 
 UIKit.FONT = Enum.Font.FredokaOne
+
+-- 작은 화면(휴대폰) 모드: 터치만 있는 기기이거나 화면 높이가 낮을 때.
+-- 이 모드에서는 HUD를 작게, 화면 위쪽 가장자리로 모아서 시야를 덜 가린다.
+function UIKit.isCompact(): boolean
+	local UserInputService = game:GetService("UserInputService")
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		return true
+	end
+	local camera = workspace.CurrentCamera
+	return camera ~= nil and camera.ViewportSize.Y > 0 and camera.ViewportSize.Y < 500
+end
 UIKit.FONT_BODY = Enum.Font.GothamBold
 
 function UIKit.screen(name: string, order: number?): ScreenGui
@@ -89,7 +100,8 @@ function UIKit.button(parent: Instance, props: { [string]: any }?): TextButton
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = (props and props.MaxTextSize) or 28
 	limit.Parent = b
-	UIKit.corner(b, 10)
+	local corner = UIKit.corner(b, 10)
+	corner.Name = "Corner"
 	b.Parent = parent
 	return b
 end
