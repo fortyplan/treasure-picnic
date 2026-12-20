@@ -15,6 +15,23 @@ export type SpawnPoint = {
 	position: Vector3,
 	spot: string?, -- 힌트 NPC가 말하는 장소 이름 키 (Hint.Spot.<spot>), 없으면 구역만 말한다
 	onPart: boolean?, -- 지형이 아니라 파트(부두 데크 등) 위의 지점. 땅 높이에 맞추지 않는다
+	-- 숨긴 모양 (쪽지를 어떻게 놓을지, 클라이언트가 그린다): Ground(땅에 놓임) | Tuck(바위 밑에 반쯤 밀어 넣음)
+	--   | Wedge(틈·줄기·양동이에 세워 끼움) | Branch(가지·덤불 위에 비스듬히) | Seat(의자·그루터기 위)
+	pose: string?,
+	yaw: number?, -- 쪽지 방향 (라디안)
+	lift: number?, -- liftFrom 지점의 땅 높이에서 이만큼 위 (소품 위에 올린 쪽지)
+	liftFrom: Vector3?, -- 높이 기준이 되는 소품 바닥 중심 (월드 좌표)
+	approach: Vector3?, -- 봇이 걸어가서 서는 땅 위치 (월드 좌표). 없으면 position
+}
+
+-- 소품 하나에 숨길 자리 (def.PROP_SPOTS[kind]의 항목)
+export type PropSpot = {
+	pose: string,
+	offset: Vector3, -- 소품 바닥 중심 기준 로컬 위치 (Y = 높이). unscaled가 아니면 소품 크기를 곱한다
+	approach: Vector3?, -- 봇이 서는 로컬 위치 (Y 무시)
+	yawOffset: number?,
+	spot: string?, -- 힌트 장소 키 (없으면 소품 종류)
+	unscaled: boolean?, -- 벤치·의자처럼 크기가 바뀌지 않는 소품
 }
 
 export type PropPlan = {
@@ -34,7 +51,8 @@ local SpawnPlan = {}
 
 SpawnPlan.LAYOUT_COUNT = 4 -- 맵마다 def.LAYOUT_COUNT가 우선
 SpawnPlan.PROPS_PER_LAYOUT = 32 -- 맵마다 def.PROPS_PER_LAYOUT가 우선
-SpawnPlan.POINT_LIFT = 0.35 -- 쪽지가 땅에서 떠 있는 높이
+SpawnPlan.POINT_LIFT = 0.12 -- 땅에 놓인 쪽지 중심의 높이 (쪽지 두께의 절반쯤)
+SpawnPlan.PROP_SINK = 0.2 -- LayoutBuilder가 소품을 땅에 살짝 묻는 깊이
 SpawnPlan.NPC_POINT_CLEARANCE = 4 -- 보물 후보 지점은 NPC와 이만큼 떨어진다 (4.7절)
 SpawnPlan.NPC_PROP_CLEARANCE = 6 -- 소품도 NPC와 겹치지 않게
 SpawnPlan.DRY_MARGIN = 0.3 -- 보물 지점은 수면보다 이만큼 높은 땅에만
@@ -158,29 +176,59 @@ function SpawnPlan.layout(def, index: number): LayoutPlan
 		local site = sites[i]
 		local kind = def.PROP_KINDS[rng.int(1, #def.PROP_KINDS)]
 		local yaw = rng.range(0, math.pi * 2)
+		local scale = rng.range(0.85, 1.2)
+		local siteGround = def.groundHeight(site.X, site.Z)
 		table.insert(props, {
 			kind = kind,
-			position = def.ORIGIN + Vector3.new(site.X, def.groundHeight(site.X, site.Z), site.Z),
+			position = def.ORIGIN + Vector3.new(site.X, siteGround, site.Z),
 			yaw = yaw,
-			scale = rng.range(0.85, 1.2),
+			scale = scale,
 		})
-		local rule = def.PROP_POINTS[kind]
-		for k = 1, rule.count do
-			local angle = yaw + (k - 1) * math.pi
-			local px = site.X + math.cos(angle) * rule.distance
-			local pz = site.Z + math.sin(angle) * rule.distance
-			local position = onGround(px, pz)
+		local cosY, sinY = math.cos(yaw), math.sin(yaw)
+		-- 소품 로컬 (x, z) → 맵 로컬 (x, z). CFrame.Angles(0, yaw, 0)과 같은 회전
+		local function toMap(o: Vector3, k: number): (number, number)
+			return site.X + (o.X * cosY + o.Z * sinY) * k, site.Z + (-o.X * sinY + o.Z * cosY) * k
+		end
+		for _, spec: PropSpot in def.PROP_SPOTS[kind] do
+			local k = if spec.unscaled then 1 else scale
+			local px, pz = toMap(spec.offset, k)
 			if nearNpc(def, px, pz, SpawnPlan.NPC_POINT_CLEARANCE) then
 				continue
 			end
-			if def.WATER_LEVEL and position.Y - SpawnPlan.POINT_LIFT < def.WATER_LEVEL + SpawnPlan.DRY_MARGIN then
+			local ax, az = px, pz
+			if spec.approach then
+				ax, az = toMap(spec.approach, k)
+			end
+			local approach = Vector3.new(ax, def.groundHeight(ax, az), az)
+			if def.WATER_LEVEL and approach.Y < def.WATER_LEVEL + SpawnPlan.DRY_MARGIN then
 				continue -- 물가에 너무 붙은 지점
+			end
+			if def.isWater and def.isWater(ax, az) then
+				continue
+			end
+			local onTerrain = spec.pose == "Ground" or spec.pose == "Tuck"
+			local position, lift, liftFrom
+			if onTerrain then
+				position = onGround(px, pz)
+				if def.WATER_LEVEL and position.Y - SpawnPlan.POINT_LIFT < def.WATER_LEVEL + SpawnPlan.DRY_MARGIN then
+					continue
+				end
+			else
+				-- 소품 위·속: 소품 바닥(묻힌 깊이 포함)에서 offset.Y만큼 위
+				lift = spec.offset.Y * k - SpawnPlan.PROP_SINK
+				position = Vector3.new(px, siteGround + lift, pz)
+				liftFrom = def.ORIGIN + Vector3.new(site.X, siteGround, site.Z)
 			end
 			table.insert(points, {
 				id = ("%s_L%d_%03d"):format(def.ID_PREFIX, index, #points + 1),
 				zone = def.nearestZone(position),
 				position = def.ORIGIN + position,
-				spot = kind,
+				spot = spec.spot or kind,
+				pose = spec.pose,
+				yaw = yaw + (spec.yawOffset or 0),
+				lift = lift,
+				liftFrom = liftFrom,
+				approach = def.ORIGIN + approach,
 			})
 		end
 	end

@@ -279,6 +279,11 @@ serverSends("TreasureVisible", { { id = "T1_01", type = "Golden", position = Vec
 frames(10)
 local localTreasures = H.workspace:FindFirstChild("LocalTreasures")
 check(localTreasures and localTreasures:FindFirstChild("T1_01"), "받은 보물만 로컬로 그림")
+local noteModel = localTreasures:FindFirstChild("T1_01")
+check(
+	noteModel:IsA("Model") and noteModel:FindFirstChild("Strip") and noteModel:FindFirstChild("Crease1"),
+	"쪽지는 접은 모양 (몸통 + 접은 자국 + 띠)"
+)
 check(gui("PickupGui").Pickup.Visible == true, "5스터드 안이면 줍기 버튼 표시")
 check(H.bound == true, "E 키 바인딩")
 local glow = gui("ProximityGlow"):FindFirstChild("Edge1")
@@ -299,8 +304,13 @@ serverSends("TreasureCollected", {
 frames(3)
 check(table.find(played, "CollectGolden") ~= nil, "획득 효과음")
 local announce = gui("GameGui").Announce
-print("    알림: " .. announce.Text)
-check(announce.Visible and string.find(announce.Text, "30") ~= nil, "획득 알림 +30")
+local reveal = gui("NoteRevealGui").Holder
+local sheet = reveal.Sheet
+print("    펼친 쪽지: " .. sheet.Title.Text .. " / " .. sheet.Score.Text)
+check(reveal.Visible and reveal:FindFirstChild("Folded") ~= nil, "주우면 접힌 쪽지가 화면에 나타남")
+check(string.find(sheet.Score.Text, "30") ~= nil, "펼친 쪽지에 +30")
+check(sheet.Title.Text ~= "", "펼친 쪽지에 쪽지 이름")
+
 root.CFrame = roblox.CFrame.new(0, 3, 50)
 frames(5)
 check(gui("PickupGui").Pickup.Visible == false, "멀어지면 줍기 버튼 숨김")
@@ -317,11 +327,12 @@ serverSends("TreasureCollected", {
 	isBot = false,
 })
 frames(3)
-print("    알림: " .. announce.Text)
+print("    펼친 쪽지: " .. sheet.Title.Text .. " / " .. sheet.Message.Text)
 check(table.find(played, "CollectDud") ~= nil, "꽝 효과음")
 local dudText = if string.find(string.lower(process.env.SIM_LOCALE or "ko"), "en") then "dud" else "꽝"
-check(announce.Visible and string.find(string.lower(announce.Text), dudText) ~= nil, "꽝 알림 문구")
-check(string.find(announce.Text, "+0") == nil, "꽝은 +0 표시 없음")
+check(reveal.Visible and string.find(string.lower(sheet.Title.Text), dudText) ~= nil, "꽝 쪽지를 펼치면 꽝")
+check(sheet.Message.Text ~= "", "꽝 쪽지에 웃긴 문구")
+check(sheet.Score.Text == "", "꽝은 +0 표시 없음")
 
 serverSends("TreasureVisible", { { id = "T1_02", type = "Special", position = Vector3.new(10, 0.35, 60) } })
 serverSends("TreasureCollected", {

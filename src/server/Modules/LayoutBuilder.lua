@@ -18,6 +18,9 @@ local TerrainBuilder = require(script.Parent.TerrainBuilder)
 
 local LayoutBuilder = {}
 
+-- 숨길 자리·소품 모양을 바꾸면 올린다. 예전에 만든 배치가 있으면 새로 만든다
+LayoutBuilder.VERSION = 2
+
 local function folder(parent: Instance, name: string): Folder
 	local existing = parent:FindFirstChild(name)
 	if existing then
@@ -52,7 +55,16 @@ local function snapped(position: Vector3, lift: number): Vector3
 end
 
 local function spawnMarker(parent: Instance, point)
-	local position = if point.onPart then point.position else snapped(point.position, SpawnPlan.POINT_LIFT)
+	local position
+	if point.onPart then
+		position = point.position
+	elseif point.liftFrom then
+		-- 소품 위·속에 숨긴 쪽지: 소품이 선 땅 높이 기준 (소품도 같은 방법으로 땅에 맞춘다)
+		local groundY = TerrainBuilder.surfaceY(point.liftFrom, point.liftFrom.Y)
+		position = Vector3.new(point.position.X, groundY + point.lift, point.position.Z)
+	else
+		position = snapped(point.position, SpawnPlan.POINT_LIFT)
+	end
 	local marker = part(parent, point.id, {
 		Size = Vector3.new(0.6, 0.6, 0.6),
 		CFrame = CFrame.new(position),
@@ -66,6 +78,15 @@ local function spawnMarker(parent: Instance, point)
 	marker:SetAttribute("Zone", point.zone)
 	if point.spot then
 		marker:SetAttribute("Spot", point.spot) -- 힌트 NPC용 장소 이름 (4.7절)
+	end
+	if point.pose then
+		marker:SetAttribute("Pose", point.pose) -- 쪽지를 놓는 모양 (클라이언트가 그린다)
+	end
+	if point.yaw then
+		marker:SetAttribute("Yaw", point.yaw)
+	end
+	if point.approach then
+		marker:SetAttribute("Approach", snapped(point.approach, 0)) -- 봇이 걸어가서 서는 자리
 	end
 end
 
@@ -85,6 +106,26 @@ function PROP_BUILDERS.Tree(model: Model, base: CFrame, s: number)
 		Material = Enum.Material.Grass,
 		CanCollide = false,
 	}, Enum.PartType.Ball)
+	-- 손이 닿는 낮은 가지 (쪽지를 끼워 두는 곳, MapLayout.PROP_SPOTS.Tree)
+	local slope = math.rad(25)
+	local start = Vector3.new(0.6, 4.2, 0) * s
+	local direction = Vector3.new(math.cos(slope), math.sin(slope), 0)
+	part(model, "Branch", {
+		Size = Vector3.new(3.6, 0.6, 0.6) * s,
+		CFrame = base * CFrame.new(start + direction * 1.8 * s) * CFrame.Angles(0, 0, slope),
+		Color = Color3.fromRGB(120, 85, 55),
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+	}, Enum.PartType.Cylinder)
+	part(model, "Twig", {
+		Size = Vector3.new(1.6, 0.3, 0.3) * s,
+		CFrame = base
+			* CFrame.new(start + direction * 3.2 * s + Vector3.new(0.3, 0.5, 0) * s)
+			* CFrame.Angles(0, 0, math.rad(60)),
+		Color = Color3.fromRGB(120, 85, 55),
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+	}, Enum.PartType.Cylinder)
 end
 
 function PROP_BUILDERS.Bush(model: Model, base: CFrame, s: number)
@@ -98,11 +139,18 @@ function PROP_BUILDERS.Bush(model: Model, base: CFrame, s: number)
 	end
 end
 
+-- 큰 바위 + 작은 바위. 둘 사이에 좁은 틈이 있다 (쪽지를 끼우는 곳, PROP_SPOTS.Rock)
 function PROP_BUILDERS.Rock(model: Model, base: CFrame, s: number)
 	part(model, "Rock", {
 		Size = Vector3.new(4, 2.4, 3.2) * s,
-		CFrame = base * CFrame.new(0, 1 * s, 0) * CFrame.Angles(0.15, 0.4, 0.1),
+		CFrame = base * CFrame.new(0, 1 * s, 0) * CFrame.Angles(0.15, 0, 0.1),
 		Color = Color3.fromRGB(135, 135, 130),
+		Material = Enum.Material.Slate,
+	})
+	part(model, "SmallRock", {
+		Size = Vector3.new(2.6, 2, 2.2) * s,
+		CFrame = base * CFrame.new(-0.3 * s, 0.8 * s, 3.3 * s) * CFrame.Angles(-0.18, 0.1, -0.08),
+		Color = Color3.fromRGB(125, 125, 120),
 		Material = Enum.Material.Slate,
 	})
 end
@@ -257,7 +305,7 @@ function LayoutBuilder.buildLayout(def, index: number)
 	for i, prop in plan.props do
 		local model = Instance.new("Model")
 		model.Name = ("%s%02d"):format(prop.kind, i)
-		local ground = snapped(prop.position, 0) - Vector3.new(0, 0.2, 0) -- 살짝 묻어서 뜨지 않게
+		local ground = snapped(prop.position, 0) - Vector3.new(0, SpawnPlan.PROP_SINK, 0) -- 살짝 묻어서 뜨지 않게
 		local base = CFrame.new(ground) * CFrame.Angles(0, prop.yaw, 0)
 		PROP_BUILDERS[prop.kind](model, base, prop.scale)
 		model.Parent = props
@@ -272,9 +320,13 @@ end
 function LayoutBuilder.build(def)
 	-- 맵 지형이 바뀌었으면(버전이 다르면) 예전 후보 지점·배치를 지우고 새로 만든다
 	local root = LayoutBuilder.mapFolder(def.ID)
-	if root:GetAttribute("MapVersion") ~= def.VERSION then
+	if
+		root:GetAttribute("MapVersion") ~= def.VERSION
+		or root:GetAttribute("LayoutVersion") ~= LayoutBuilder.VERSION
+	then
 		root:ClearAllChildren()
 		root:SetAttribute("MapVersion", def.VERSION)
+		root:SetAttribute("LayoutVersion", LayoutBuilder.VERSION)
 	end
 	LayoutBuilder.buildFixedSpawns(def)
 	for i = 1, def.LAYOUT_COUNT do
@@ -289,9 +341,17 @@ function LayoutBuilder.buildAll()
 end
 
 -- 후보 지점 파트들을 읽어서 데이터로 (TreasureService가 사용)
-function LayoutBuilder.readSpawnPoints(
-	container: Instance
-): { { id: string, zone: string, position: Vector3, spot: string? } }
+function LayoutBuilder.readSpawnPoints(container: Instance): {
+	{
+		id: string,
+		zone: string,
+		position: Vector3,
+		spot: string?,
+		pose: string?,
+		yaw: number?,
+		approach: Vector3?,
+	}
+}
 	local list = {}
 	for _, marker in container:GetChildren() do
 		if marker:IsA("BasePart") then
@@ -300,6 +360,9 @@ function LayoutBuilder.readSpawnPoints(
 				zone = marker:GetAttribute("Zone") or "Unknown",
 				position = marker.Position,
 				spot = marker:GetAttribute("Spot"),
+				pose = marker:GetAttribute("Pose"),
+				yaw = marker:GetAttribute("Yaw"),
+				approach = marker:GetAttribute("Approach"),
 			})
 		end
 	end

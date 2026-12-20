@@ -59,7 +59,21 @@ for _, def in MAPS do
 					T.ok(math.abs(p.X) < edge and math.abs(p.Z) < edge, c.id .. " 맵 밖")
 					T.ok(p.Y < 30, c.id .. " 높이 " .. p.Y)
 					T.ok(not (p.Z > def.START_LINE_Z - 10 and math.abs(p.X) < 30), c.id .. " 출발선 근처")
-					if not c.onPart then
+					if c.liftFrom then
+						-- 소품 위·속에 숨긴 쪽지: 손이 닿는 높이, 봇·사람이 설 자리는 마른 땅이고 줍기 거리 안
+						local base = c.liftFrom - o
+						local height = p.Y - def.groundHeight(base.X, base.Z)
+						T.ok(height > 0 and height < 6.5, ("%s 높이 %.2f"):format(c.id, height))
+						local a = c.approach - o
+						local flat = Vector3.new(a.X - p.X, 0, a.Z - p.Z).Magnitude
+						T.ok(flat < GameConfig.COLLECT_DISTANCE - 0.5, ("%s 설 자리가 멂 %.2f"):format(c.id, flat))
+						T.ok(
+							math.abs(a.Y + 3 - p.Y) < GameConfig.COLLECT_MAX_HEIGHT_DIFF - 1,
+							c.id .. " 손이 안 닿음"
+						)
+						T.ok(a.Y > def.WATER_LEVEL + 0.2, c.id .. " 설 자리가 물속")
+						T.ok(TerrainShape.slope(def.groundHeight, a.X, a.Z) < 0.7, c.id .. " 설 자리 급경사")
+					elseif not c.onPart then
 						local ground = def.groundHeight(p.X, p.Z)
 						T.ok(math.abs(p.Y - SpawnPlan.POINT_LIFT - ground) < 0.01, c.id .. " 땅에서 뜸")
 						T.ok(ground > def.WATER_LEVEL + 0.2, ("%s 물속 (땅 %.2f)"):format(c.id, ground))

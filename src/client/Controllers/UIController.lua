@@ -314,16 +314,8 @@ function UIController.init()
 		end
 	end)
 	Remotes.get("TreasureCollected").OnClientEvent:Connect(function(info)
-		if info.collectorId == ClientState.myId and info.treasureType == "Dud" then
-			-- 꽝 쪽지: 점수 없이 웃긴 문구만 (4.6절)
-			UIController.announce(L("Collect.Dud"), C.white, 1.8)
-		elseif info.collectorId == ClientState.myId then
-			local name = L("Treasure." .. info.treasureType)
-			UIController.announce(
-				F("Collect.You", { treasure = name }) .. "  " .. F("Collect.Popup", { score = info.score }),
-				C.gold,
-				1.6
-			)
+		if info.collectorId == ClientState.myId then
+			return -- 내가 주운 쪽지는 NoteRevealController가 쪽지를 펼쳐서 보여 준다 (꽝 문구 포함)
 		elseif info.treasureType == "Special" then
 			-- 특별 쪽지는 전체 알림 (획득자 이름만, 위치는 알리지 않음)
 			UIController.announce(F("Collect.SpecialAnnounce", { name = info.collectorName }), C.white, 2.5)

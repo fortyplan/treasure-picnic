@@ -47,6 +47,9 @@ local function newTreasure(id: string, typeName: string, candidate, isFinalEvent
 		zone = candidate.zone,
 		spot = candidate.spot, -- 힌트 NPC가 말하는 장소 (4.7절)
 		position = candidate.position,
+		pose = candidate.pose, -- 쪽지를 놓은 모양·방향 (클라이언트가 그린다)
+		yaw = candidate.yaw,
+		approach = candidate.approach or candidate.position, -- 봇이 서는 자리
 		score = TreasureConfig.Types[typeName].score,
 		status = "Available",
 		isFinalEvent = isFinalEvent,
