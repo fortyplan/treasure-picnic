@@ -120,6 +120,10 @@ local function buildNpc(entry, index: number): Model
 	end
 	setAnchored(model)
 	standAt(model, entry.position, entry.lookAt)
+	-- Studio 기본 설정(스트리밍)에서도 NPC가 통째로, 항상 클라이언트에 있도록 ("?" 표시용)
+	pcall(function()
+		(model :: any).ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	end)
 	model:SetAttribute("NpcId", entry.id)
 	model:SetAttribute("Role", entry.role)
 	addPrompt(model, entry.role)
