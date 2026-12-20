@@ -15,6 +15,7 @@ local GameConfig = require(Shared.GameConfig)
 
 local Modules = script.Parent.Parent.Modules
 local RoundState = require(Modules.RoundState)
+local CharacterRig = require(Modules.CharacterRig)
 
 local Services = script.Parent
 local MapService = require(Services.MapService)
@@ -30,21 +31,6 @@ local botsFolder: Folder? = nil
 local active = {} -- participantId → brain
 local generation = 0 -- 라운드마다 증가. 이전 라운드 루프를 멈추는 데 씀
 
-local SHIRT_COLORS = {
-	Color3.fromRGB(240, 120, 120),
-	Color3.fromRGB(120, 180, 240),
-	Color3.fromRGB(250, 200, 90),
-	Color3.fromRGB(140, 210, 140),
-	Color3.fromRGB(200, 150, 230),
-	Color3.fromRGB(250, 160, 200),
-}
-local SKIN_COLORS = {
-	Color3.fromRGB(255, 220, 185),
-	Color3.fromRGB(234, 184, 146),
-	Color3.fromRGB(198, 134, 96),
-	Color3.fromRGB(141, 85, 54),
-}
-
 local function getFolder(): Folder
 	if botsFolder and botsFolder.Parent then
 		return botsFolder
@@ -56,55 +42,8 @@ local function getFolder(): Folder
 	return f
 end
 
--- 간단한 대체 모델 (아바타 생성이 실패했을 때)
-local function buildFallbackRig(): Model
-	local model = Instance.new("Model")
-	local root = Instance.new("Part")
-	root.Name = "HumanoidRootPart"
-	root.Size = Vector3.new(2, 2, 1)
-	root.Transparency = 1
-	root.Parent = model
-	local body = Instance.new("Part")
-	body.Name = "Torso"
-	body.Size = Vector3.new(2, 2, 1)
-	body.Massless = true
-	body.Parent = model
-	local head = Instance.new("Part")
-	head.Name = "Head"
-	head.Size = Vector3.new(1.2, 1.2, 1.2)
-	head.Massless = true
-	head.Parent = model
-	head.CFrame = root.CFrame * CFrame.new(0, 1.6, 0)
-	for _, p in { body, head } do
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = root
-		weld.Part1 = p
-		weld.Parent = p
-	end
-	local humanoid = Instance.new("Humanoid")
-	humanoid.HipHeight = 2
-	humanoid.Parent = model
-	model.PrimaryPart = root
-	return model
-end
-
 local function buildBotModel(name: string): Model
-	local ok, model = pcall(function()
-		local description = Instance.new("HumanoidDescription")
-		local skin = SKIN_COLORS[math.random(1, #SKIN_COLORS)]
-		local shirt = SHIRT_COLORS[math.random(1, #SHIRT_COLORS)]
-		description.HeadColor = skin
-		description.LeftArmColor = skin
-		description.RightArmColor = skin
-		description.TorsoColor = shirt
-		description.LeftLegColor = Color3.fromRGB(70, 80, 110)
-		description.RightLegColor = Color3.fromRGB(70, 80, 110)
-		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
-	end)
-	if not ok or not model then
-		warn("[BotService] 아바타 생성 실패, 단순 모델 사용: " .. tostring(model))
-		model = buildFallbackRig()
-	end
+	local model = CharacterRig.build(nil, "BotService")
 	model.Name = "[BOT] " .. name
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayName = "[BOT] " .. name

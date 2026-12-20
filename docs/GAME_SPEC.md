@@ -1,6 +1,6 @@
 # Treasure Picnic
 
-최종 게임 기획서 및 개발 명세서 v1.5
+최종 게임 기획서 및 개발 명세서 v1.6
 
 * 프로젝트명: Treasure Picnic
 * 플랫폼: Roblox
@@ -8,7 +8,14 @@
 * 개발 형태: 1인 개발 + AI 코딩 보조
 * 대상: Roblox 캐주얼 게임 이용자
 * 개발 목표: 작고 완성도 높은 MVP 출시 후 이용자 반응에 따라 확장
-* 문서 버전: 1.5 (2026-12-20, v1.4 + 꽝 쪽지)
+* 문서 버전: 1.6 (2026-12-20, v1.5 + 힌트 NPC)
+
+## v1.5 → v1.6 변경 요약
+
+* 맵에 꾸밈 NPC를 세운다 (4.7절). 소풍 공원은 선생님과 돗자리 가족, 햇살 해변은 안전요원과 피서객이다.
+* 라운드마다 그중 3명이 힌트 NPC가 된다 (머리 위 "?"). 말을 걸면 숨긴 쪽지 하나가 있는 장소를 말로 알려 준다. 예: "연못 근처 수풀 쪽을 한번 살펴봐!"
+* 힌트는 라운드 시작 때 숨긴 쪽지 중 무작위라서, 이미 누가 가져간 쪽지일 수도 있다 (헛걸음 가능). 꽝 쪽지와 반짝 쪽지는 알려 주지 않는다.
+* 같은 NPC의 힌트는 한 사람이 한 판에 한 번만 받을 수 있다. 점수, 보물 수, 시간 같은 게임 규칙은 바뀌지 않는다.
 
 ## v1.4 → v1.5 변경 요약
 
@@ -259,6 +266,24 @@ FinalEvent는 별도 상태가 아니라 Playing 안의 구간(`isFinalEvent` �
 * 찾은 보물 수, 순위 동점 기준(10.2절), 누적 기록·도감(12절)에 넣지 않는다.
 * 봇도 꽝 쪽지를 구별하지 못하고 일반 쪽지처럼 줍는다 (사람과 같은 조건).
 * 반짝 쪽지 위치는 꽝 쪽지가 쓴 지점도 피한다 (이미 쓴 지점).
+
+### 4.7 힌트 NPC
+
+* 목적: 그냥 뛰어다니는 것 말고 "말 걸어 볼까?" 하는 선택지를 주고, 맵에 소풍 분위기를 더한다.
+* 꾸밈 NPC: 소풍 공원 7명 (선생님 4, 돗자리 가족 엄마·아빠·꼬마), 햇살 해변 5명 (안전요원, 모래성 꼬마와 엄마, 피서객 2). 움직이지 않고, 보물 후보 지점·출발선과 떨어진 자리에 선다.
+* 힌트 NPC: 라운드마다 이번 맵 NPC 중 3명을 무작위로 고른다 (`GameConfig.NPC.HINT_GIVERS`). 머리 위에 "?"가 뜬다. 판마다 바뀌어서 외울 수 없다.
+* 말 걸기: NPC 가까이(10스터드)에서 "말 걸기" 버튼 (PC F 키, 모바일 터치, 게임패드 Y). E 키는 줍기라서 겹치지 않게 했다.
+* 힌트 내용: 라운드 시작 때 숨긴 쪽지 중 하나를 무작위로 골라 장소만 말한다. 구역 이름 + (있으면) 근처 물건. 예: "연못 근처 수풀", "캠핑장 근처 텐트", "모래성 마당".
+  * 이미 주운 쪽지도 고를 수 있다. 헛걸음일 수 있다는 것이 재미 요소다.
+  * 꽝 쪽지는 고르지 않는다. NPC가 꽝으로 안내하면 NPC를 믿을 이유가 없어지기 때문이다.
+  * 반짝 쪽지는 고르지 않는다 (라운드 시작 때 숨긴 쪽지가 아니다).
+  * 같은 사람에게 이미 알려 준 쪽지는 되도록 다시 고르지 않는다.
+  * 쪽지 종류(일반·황금·특별)는 말하지 않는다.
+* 한 번만: 같은 NPC의 힌트는 한 사람이 한 판에 한 번. 다시 말을 걸면 "다른 사람한테도 물어봐!"라고 한다. 힌트를 받으면 내 화면에서만 그 NPC의 "?"가 꺼진다.
+* 힌트 NPC가 아니거나 라운드 중이 아닐 때 말을 걸면 짧은 인사만 한다 ("쪽지 찾기 화이팅!" 등).
+* 말은 NPC 머리 위 말풍선으로 6초 동안 보인다. 말풍선은 말을 건 사람에게만 보인다.
+* 보안: 서버는 좌표를 보내지 않고 장소 이름(번역 키)만 보낸다. 말 걸기는 서버가 거리를 다시 확인하고, 멀리서 온 요청은 기록한다 (21절).
+* 봇은 NPC에게 말을 걸지 않는다.
 
 ---
 
@@ -522,12 +547,14 @@ ReplicatedStorage/
 ServerScriptService/
   ServerMain.server.lua
   Services/      RoundService, TreasureService, SpawnService, ScoreService,
-                 PlayerService, DataService, BotService, VisibilityService, MapService
+                 PlayerService, DataService, BotService, VisibilityService, MapService,
+                 NpcService(꾸밈·힌트 NPC)
   Modules/       MapRegistry(맵 목록), MapBuilder·BeachBuilder(지형),
-                 MapLayout·BeachLayout(좌표·후보 지점), LayoutBuilder, AntiExploit
+                 MapLayout·BeachLayout(좌표·후보 지점·NPC 자리), LayoutBuilder, AntiExploit,
+                 NpcHints(힌트 규칙), CharacterRig(봇·NPC 모델)
 StarterPlayer/StarterPlayerScripts/
   ClientMain.client.lua, UIController, TreasureFeedbackController,
-  TreasureRenderController, PickupController, AudioController
+  TreasureRenderController, PickupController, AudioController, NpcController
 StarterGui/
   LobbyGui, GameGui, ResultGui, CollectionGui
 Workspace/
@@ -537,6 +564,7 @@ Workspace/
     Boundary/                경계벽
     StartLine/               출발선, 출발 위치, 안전 지점
     ActiveLayout/            이번 판 소품 (이번 맵에만)
+    Npcs/                    꾸밈·힌트 NPC (서버 시작 때 생성, 같은 이름 모델이 있으면 그대로 사용)
 ServerStorage/
   MapData/<맵 ID>/Fixed/                 고정 보물 후보 지점
   MapData/<맵 ID>/Layouts/Layout1..4/    소품 배치 (소품 + 배치별 보물 후보 지점)
@@ -612,6 +640,15 @@ GameConfig.TREASURE_TYPES = {
     Dud = { Count = 3, Score = 0 }, -- 꽝 쪽지 (4.6절), 기본 30개에 포함하지 않음
 }
 
+-- 힌트 NPC (4.7절)
+GameConfig.NPC = {
+    HINT_GIVERS = 3,      -- 라운드마다 힌트 NPC 수
+    TALK_DISTANCE = 10,   -- 말 걸기 거리
+    TALK_TOLERANCE = 4,   -- 서버 거리 확인 여유
+    TALK_COOLDOWN = 1,    -- 말 걸기 간격 (초)
+    BUBBLE_SECONDS = 6,   -- 말풍선 시간
+}
+
 return GameConfig
 ```
 
@@ -665,10 +702,12 @@ local participantRoundData = {
 * ScoreUpdated
 * FinalEventStarted
 * ResultUpdated
+* NpcSpoke (말을 건 사람에게만: NPC id, 역할·대사·구역·장소 번역 키. 좌표 없음)
 
 클라이언트 → 서버:
 
 * RequestPickup (보물 ID만 전달)
+* NPC 말 걸기는 RemoteEvent 대신 ProximityPrompt를 쓴다 (서버가 받은 사람과 거리를 확인)
 
 ## 21. 부정행위 방지
 
@@ -693,6 +732,7 @@ local participantRoundData = {
 * 3분 라운드
 * 보물 후보 지점 약 100개, 라운드당 기본 보물 30개
 * 일반·황금·특별 쪽지, 반짝 쪽지 이벤트, 꽝 쪽지 3개
+* 꾸밈 NPC와 힌트 NPC (라운드마다 3명, 장소 힌트)
 * 반경 기반 보물 노출, 눈으로 발견, 근접 반응
 * 줍기 버튼(E 키 포함), 서버 검증 획득
 * 점수 및 순위, 결과 화면

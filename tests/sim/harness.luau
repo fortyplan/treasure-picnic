@@ -112,7 +112,7 @@ instanceSignal("Part", "Touched")
 roblox.implementMethod("RemoteEvent", "FireServer", function(self, ...)
 	table.insert(H.log, { kind = self.Name, target = "server", payload = { ... } })
 end)
-for _, c in { "PlayerGui", "Folder", "Workspace" } do
+for _, c in { "PlayerGui", "Folder", "Workspace", "Model" } do
 	pcall(function()
 		roblox.implementMethod(c, "GetAttributeChangedSignal", function()
 			return Signal.new()
@@ -124,6 +124,7 @@ roblox.implementMethod("Lighting", "GetAttributeChangedSignal", function()
 end)
 instanceSignal("RemoteEvent", "OnServerEvent")
 instanceSignal("Humanoid", "Died")
+instanceSignal("ProximityPrompt", "Triggered")
 roblox.implementMethod("BasePart", "SetNetworkOwner", function() end)
 roblox.implementMethod("Part", "SetNetworkOwner", function() end)
 

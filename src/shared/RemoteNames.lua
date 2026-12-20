@@ -13,6 +13,7 @@ local RemoteNames = {
 	FinalEventStarted = "FinalEventStarted",
 	ResultUpdated = "ResultUpdated",
 	RecordUpdated = "RecordUpdated", -- 내 누적 기록·도감 (12절)
+	NpcSpoke = "NpcSpoke", -- NPC가 나에게 한 말 (4.7절, 번역 키만)
 
 	-- 클라이언트 → 서버
 	RequestPickup = "RequestPickup",

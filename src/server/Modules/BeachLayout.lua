@@ -105,6 +105,25 @@ function BeachLayout.nearestZone(position: Vector3): string
 	return best
 end
 
+-- 꾸밈 NPC (기획서 v1.6, 4.7절). 로컬 좌표. 북쪽(-Z)이 바다.
+BeachLayout.NPCS = {
+	{
+		id = "SB_Lifeguard",
+		role = "Lifeguard",
+		position = Vector3.new(70, 0, -100),
+		lookAt = Vector3.new(70, 0, -150),
+	},
+	{ id = "SB_Kid", role = "Kid", position = Vector3.new(-80, 0, 52), lookAt = Vector3.new(-78, 0, 57) },
+	{ id = "SB_Mom", role = "Mom", position = Vector3.new(-70, 0, 52), lookAt = Vector3.new(-80, 0, 52) },
+	{ id = "SB_Beachgoer1", role = "Beachgoer", position = Vector3.new(85, 0, 66), lookAt = Vector3.new(85, 0, 90) },
+	{
+		id = "SB_Beachgoer2",
+		role = "Beachgoer",
+		position = Vector3.new(-110, 0, -9),
+		lookAt = Vector3.new(-125, 0, -15),
+	},
+}
+
 function BeachLayout.isBlockedForProp(x: number, z: number): boolean
 	local edge = BeachLayout.HALF_SIZE - 10
 	if math.abs(x) > edge or math.abs(z) > edge then
@@ -219,7 +238,7 @@ function BeachLayout.fixedPoints(add, onGround, polar)
 	-- 횃불 아래
 	for _, lamp in BeachLayout.lampSpots() do
 		local p = onGround(lamp.X + 1.5, lamp.Z + 1.5)
-		add(BeachLayout.nearestZone(p), p)
+		add(BeachLayout.nearestZone(p), p, "Torch")
 	end
 end
 

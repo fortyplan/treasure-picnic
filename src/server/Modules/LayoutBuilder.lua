@@ -56,6 +56,9 @@ local function spawnMarker(parent: Instance, point)
 	})
 	marker:SetAttribute("SpawnId", point.id)
 	marker:SetAttribute("Zone", point.zone)
+	if point.spot then
+		marker:SetAttribute("Spot", point.spot) -- 힌트 NPC용 장소 이름 (4.7절)
+	end
 end
 
 local PROP_BUILDERS = {}
@@ -271,7 +274,9 @@ function LayoutBuilder.buildAll()
 end
 
 -- 후보 지점 파트들을 읽어서 데이터로 (TreasureService가 사용)
-function LayoutBuilder.readSpawnPoints(container: Instance): { { id: string, zone: string, position: Vector3 } }
+function LayoutBuilder.readSpawnPoints(
+	container: Instance
+): { { id: string, zone: string, position: Vector3, spot: string? } }
 	local list = {}
 	for _, marker in container:GetChildren() do
 		if marker:IsA("BasePart") then
@@ -279,6 +284,7 @@ function LayoutBuilder.readSpawnPoints(container: Instance): { { id: string, zon
 				id = marker:GetAttribute("SpawnId") or marker.Name,
 				zone = marker:GetAttribute("Zone") or "Unknown",
 				position = marker.Position,
+				spot = marker:GetAttribute("Spot"),
 			})
 		end
 	end

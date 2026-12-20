@@ -41,10 +41,13 @@ src/server/
     DataService.lua      누적 기록 저장 (UpdateAsync + 변화량)
     RoundService.lua     상태 진행 (Waiting → … → Intermission)
     DevService.lua       Studio 전용 명령
+    NpcService.lua       꾸밈 NPC 세우기, 라운드마다 힌트 NPC 3명 선정, 말 걸기 처리
   Modules/
     MapRegistry.lua      맵 목록 (라운드마다 여기서 무작위로 고름)
-    MapLayout.lua        소풍 공원 좌표·구역·후보 지점 (순수 데이터)
-    BeachLayout.lua      햇살 해변 좌표·구역·후보 지점 (순수 데이터)
+    MapLayout.lua        소풍 공원 좌표·구역·후보 지점·NPC 자리 (순수 데이터)
+    BeachLayout.lua      햇살 해변 좌표·구역·후보 지점·NPC 자리 (순수 데이터)
+    NpcHints.lua         힌트 NPC 선정·힌트 쪽지 고르기·장소 말 만들기 (순수 로직)
+    CharacterRig.lua     봇과 NPC가 함께 쓰는 사람 모델
     MapBuilder.lua       공원·대기실 파트 생성, 맵 공용 도우미
     BeachBuilder.lua     해변 파트 생성
     SpawnPlan.lua        보물 후보 지점·소품 배치 계산 (순수 로직)
@@ -73,6 +76,7 @@ src/client/
     ResultController.lua        결과 화면
     CollectionController.lua    기록·도감
     DevPanelController.lua      Studio 전용 패널
+    NpcController.lua           NPC 말 걸기 문구 번역, "?" 표시, 말풍선
 
 tests/
   run.luau               순수 로직 단위 테스트 (lune run tests/run.luau)
