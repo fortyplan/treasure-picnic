@@ -1,4 +1,4 @@
--- PicnicGear: 봇과 플레이어에게 씌우는 유치원 소풍 차림 (노란 유치원 모자 + 작은 백팩)
+-- PicnicGear: 봇과 플레이어에게 입히는 유치원 소풍 차림 (원복 + 노란 유치원 모자 + 작은 백팩)
 --
 --   * 카탈로그 아이템이 아니라 파트로 직접 만든다 (항상 불러와지고, 모양·색을 마음대로 바꿀 수 있음)
 --   * 머리(Head)와 몸통(UpperTorso 또는 R6 Torso)에 붙여서 걷기 동작을 따라 움직인다
@@ -7,14 +7,9 @@
 local PicnicGear = {}
 
 PicnicGear.HAT_COLOR = Color3.fromRGB(255, 214, 10) -- 유치원 노란 모자
-PicnicGear.HAT_BAND_COLOR = Color3.fromRGB(255, 255, 255)
-PicnicGear.BAG_COLORS = {
-	Color3.fromRGB(235, 90, 90),
-	Color3.fromRGB(90, 150, 235),
-	Color3.fromRGB(250, 150, 190),
-	Color3.fromRGB(110, 200, 120),
-	Color3.fromRGB(170, 120, 220),
-	Color3.fromRGB(255, 160, 60),
+PicnicGear.BAG_COLORS = { -- 노랑·분홍 가방 (홍보 그림처럼)
+	Color3.fromRGB(255, 200, 40),
+	Color3.fromRGB(250, 150, 185),
 }
 PicnicGear.STRAP_COLOR = Color3.fromRGB(60, 60, 70)
 
@@ -68,7 +63,7 @@ end
 -- 원기둥 파트는 X축이 길이 방향이라 세우려면 Z축으로 90도 돌린다
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
--- 노란 유치원 모자: 둥근 몸통 + 챙 + 흰 띠 + 꼭지
+-- 노란 유치원 모자 (둥근 벙거지): 둥근 몸통 + 넓은 챙
 -- 파트 꼭대기의 월드 높이 (기울어진 파트도 계산)
 function PicnicGear.partTopY(part: BasePart): number
 	local cf, size = part.CFrame, part.Size
@@ -141,7 +136,7 @@ function PicnicGear.addHat(model: Model, lift: number?): Model?
 	gearPart(
 		hat,
 		"Dome",
-		Vector3.new(crownWidth, crownWidth * 0.6, crownWidth),
+		Vector3.new(crownWidth, crownWidth * 0.75, crownWidth),
 		color,
 		top * CFrame.new(0, brimY + crownHeight, 0),
 		"Ellipsoid"
@@ -149,26 +144,10 @@ function PicnicGear.addHat(model: Model, lift: number?): Model?
 	gearPart(
 		hat,
 		"Brim",
-		Vector3.new(0.1, w * 1.6, w * 1.6),
+		Vector3.new(0.1, w * 1.7, w * 1.7),
 		color,
 		top * CFrame.new(0, brimY, 0) * UPRIGHT,
 		"Cylinder"
-	)
-	gearPart(
-		hat,
-		"Band",
-		Vector3.new(h * 0.12, crownWidth + 0.04, crownWidth + 0.04),
-		PicnicGear.HAT_BAND_COLOR,
-		top * CFrame.new(0, brimY + h * 0.1, 0) * UPRIGHT,
-		"Cylinder"
-	)
-	gearPart(
-		hat,
-		"Button",
-		Vector3.new(0.22, 0.22, 0.22),
-		color,
-		top * CFrame.new(0, brimY + crownHeight + crownWidth * 0.29, 0),
-		"Ball"
 	)
 	weldAll(hat, head)
 	hat.Parent = model
@@ -224,16 +203,209 @@ function PicnicGear.addBackpack(model: Model, color: Color3): Model?
 	return bag
 end
 
+---------------------------------------------------------------------------
+-- 유치원 원복: 흰 반팔 카라티(회색 카라, 곰돌이 패치) + 남색 반바지(또는 남색 치마) + 흰 운동화
+--   * 옷 이미지 대신 몸 부위 색을 바꾸고 카라·패치·치마를 파트로 붙인다 (이미지 업로드 필요 없음)
+--   * 원래 입고 있던 옷(클래식 셔츠·바지·티셔츠 그림, 겹쳐 입는 옷)은 벗긴다
+---------------------------------------------------------------------------
+PicnicGear.UNIFORM = {
+	shirt = Color3.fromRGB(248, 248, 244), -- 흰 카라티
+	collar = Color3.fromRGB(150, 150, 158), -- 회색 카라
+	shorts = Color3.fromRGB(32, 52, 128), -- 남색 반바지·치마
+	shoe = Color3.fromRGB(250, 250, 250), -- 흰 운동화
+	bear = Color3.fromRGB(150, 95, 55), -- 곰돌이 패치
+	bearMuzzle = Color3.fromRGB(235, 200, 160),
+}
+
+-- 몸 부위 → 원복 색 역할. skin이면 원래 피부색 (머리 색을 따라감)
+-- skirt = true이면 허벅지도 피부 (치마 파트가 덮음)
+function PicnicGear.uniformRole(partName: string, skirt: boolean?): string?
+	if partName == "UpperTorso" or partName == "Torso" then
+		return "shirt"
+	elseif partName == "LeftUpperArm" or partName == "RightUpperArm" then
+		return "shirt" -- 반팔 소매
+	elseif partName == "LowerTorso" then
+		return "shorts"
+	elseif partName == "LeftUpperLeg" or partName == "RightUpperLeg" then
+		return if skirt then "skin" else "shorts"
+	elseif partName == "Left Leg" or partName == "Right Leg" then
+		return if skirt then "skin" else "shorts" -- R6 대체 모델
+	elseif partName == "LeftFoot" or partName == "RightFoot" then
+		return "shoe"
+	elseif
+		partName == "LeftLowerArm"
+		or partName == "RightLowerArm"
+		or partName == "LeftHand"
+		or partName == "RightHand"
+		or partName == "LeftLowerLeg"
+		or partName == "RightLowerLeg"
+		or partName == "Left Arm"
+		or partName == "Right Arm"
+	then
+		return "skin"
+	end
+	return nil
+end
+
+-- 벗길 겹쳐 입는 옷 종류 (AccessoryType 이름)
+PicnicGear.CLOTHING_ACCESSORIES =
+	{ "TShirt", "Shirt", "Pants", "Jacket", "Sweater", "Shorts", "LeftShoe", "RightShoe", "DressSkirt" }
+
+local function accessoryTypeIn(accessory: Instance, names: { string }): boolean
+	if not accessory:IsA("Accessory") then
+		return false
+	end
+	local ok, accessoryType = pcall(function()
+		return (accessory :: Accessory).AccessoryType
+	end)
+	if not ok or accessoryType == nil then
+		return false
+	end
+	for _, name in names do
+		local okEnum, item = pcall(function()
+			return (Enum.AccessoryType :: any)[name]
+		end)
+		if okEnum and accessoryType == item then
+			return true
+		end
+	end
+	return false
+end
+
+function PicnicGear.isClothing(child: Instance): boolean
+	return child:IsA("Shirt")
+		or child:IsA("Pants")
+		or child:IsA("ShirtGraphic")
+		or accessoryTypeIn(child, PicnicGear.CLOTHING_ACCESSORIES)
+end
+
+local SIDEWAYS = CFrame.Angles(0, math.rad(90), 0) -- 원기둥 축을 앞뒤(Z)로
+
+-- 회색 카라 + 곰돌이 패치 (몸통 앞)
+local function addShirtDetails(model: Model, torso: BasePart)
+	local s = torso.Size
+	local u = PicnicGear.UNIFORM
+	local details = Instance.new("Model")
+	details.Name = "UniformDetails"
+	local front = -s.Z / 2 - 0.03
+	-- 카라: 목 둘레 띠 + 앞쪽으로 늘어진 두 날개
+	gearPart(
+		details,
+		"CollarBand",
+		Vector3.new(s.X * 0.5, 0.12, s.Z + 0.06),
+		u.collar,
+		torso.CFrame * CFrame.new(0, s.Y / 2 - 0.02, 0)
+	)
+	for _, side in { -1, 1 } do
+		gearPart(
+			details,
+			"CollarFlap",
+			Vector3.new(s.X * 0.2, s.Y * 0.2, 0.06),
+			u.collar,
+			torso.CFrame
+				* CFrame.new(side * s.X * 0.12, s.Y / 2 - s.Y * 0.11, front)
+				* CFrame.Angles(0, 0, math.rad(side * 28))
+		)
+	end
+	-- 곰돌이 패치 (입은 사람 기준 왼쪽 가슴)
+	local bear = torso.CFrame * CFrame.new(-s.X * 0.22, s.Y * 0.08, front)
+	local d = math.min(s.X, s.Y) * 0.17
+	gearPart(details, "BearFace", Vector3.new(0.05, d, d), u.bear, bear * SIDEWAYS, "Cylinder")
+	for _, side in { -1, 1 } do
+		gearPart(
+			details,
+			"BearEar",
+			Vector3.new(d * 0.4, d * 0.4, d * 0.4),
+			u.bear,
+			bear * CFrame.new(side * d * 0.38, d * 0.42, 0),
+			"Ball"
+		)
+	end
+	gearPart(
+		details,
+		"BearMuzzle",
+		Vector3.new(0.04, d * 0.4, d * 0.4),
+		u.bearMuzzle,
+		bear * CFrame.new(0, -d * 0.12, -0.04) * SIDEWAYS,
+		"Cylinder"
+	)
+	weldAll(details, torso)
+	details.Parent = model
+end
+
+-- 남색 치마 (허리에서 허벅지 중간까지, 아래로 살짝 퍼짐)
+local function addSkirt(model: Model, hips: BasePart)
+	local s = hips.Size
+	local u = PicnicGear.UNIFORM
+	local skirt = Instance.new("Model")
+	skirt.Name = "UniformSkirt"
+	-- 허리 기준점: R15는 LowerTorso 가운데, R6 대체 모델은 Torso 아래쪽
+	local waist = if hips.Name == "Torso" then hips.CFrame * CFrame.new(0, -s.Y / 2 + 0.2, 0) else hips.CFrame
+	local width = s.X
+	local length = width * 0.55 -- 허벅지 중간까지
+	gearPart(
+		skirt,
+		"Skirt",
+		Vector3.new(width * 1.06, length, s.Z * 1.3),
+		u.shorts,
+		waist * CFrame.new(0, -length * 0.35, 0)
+	)
+	gearPart(
+		skirt,
+		"Hem",
+		Vector3.new(width * 1.2, length * 0.3, s.Z * 1.5),
+		u.shorts,
+		waist * CFrame.new(0, -length * 0.7, 0)
+	)
+	weldAll(skirt, hips)
+	skirt.Parent = model
+end
+
+-- options.skirt: 치마 (기본은 반바지), options.skin: 피부색 (기본은 머리 색)
+function PicnicGear.applyUniform(model: Model, options: { skirt: boolean?, skin: Color3? }?)
+	local opts = options or {}
+	for _, child in model:GetChildren() do
+		if PicnicGear.isClothing(child) or child:IsA("BodyColors") then
+			child:Destroy() -- 원래 옷과 몸 색 설정(다시 칠해 버림)은 뺀다
+		end
+	end
+	local head = model:FindFirstChild("Head")
+	local skin = opts.skin or (if head and head:IsA("BasePart") then head.Color else Color3.fromRGB(255, 220, 185))
+	local u = PicnicGear.UNIFORM
+	for _, child in model:GetChildren() do
+		if child:IsA("BasePart") then
+			local role = PicnicGear.uniformRole(child.Name, opts.skirt)
+			if role then
+				child.Color = if role == "skin" then skin else (u :: any)[role]
+				if child:IsA("MeshPart") then
+					pcall(function()
+						(child :: MeshPart).TextureID = "" -- 몸 메시에 그려진 무늬 지우기
+					end)
+				end
+			end
+		end
+	end
+	local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
+	if torso and torso:IsA("BasePart") and not model:FindFirstChild("UniformDetails") then
+		addShirtDetails(model, torso)
+	end
+	local hips = model:FindFirstChild("LowerTorso") or model:FindFirstChild("Torso")
+	if opts.skirt and hips and hips:IsA("BasePart") and not model:FindFirstChild("UniformSkirt") then
+		addSkirt(model, hips)
+	end
+end
+
 local function bagColor(index: number): Color3
 	return PicnicGear.BAG_COLORS[(index - 1) % #PicnicGear.BAG_COLORS + 1]
 end
 
--- 봇 하나에 모자와 가방을 모두 입힌다. 가방 색은 index로 돌아가며
+-- 봇 하나에 원복·모자·가방을 모두 입힌다 (Woman 몸이면 치마). 가방 색은 index로 돌아가며
 function PicnicGear.equip(model: Model, index: number)
 	-- 봇 머리카락이 너무 높이 솟아 모자를 덮으면 그 머리카락은 뺀다 (모자가 안 보이던 문제)
 	for _, accessory in (PicnicGear.coveringAccessories(model)) do
 		accessory:Destroy()
 	end
+	PicnicGear.applyUniform(model, { skirt = model:GetAttribute("Body") == "Woman" })
 	PicnicGear.addHat(model)
 	PicnicGear.addBackpack(model, bagColor(index))
 end
@@ -267,7 +439,7 @@ local function removeClashing(character: Model)
 	end
 end
 
--- 사람 플레이어: 아바타가 다 불러와진 뒤 겹치는 모자·등 장신구를 빼고 모자와 가방을 입힌다
+-- 사람 플레이어: 아바타가 다 불러와진 뒤 겹치는 모자·등 장신구와 옷을 벗기고 원복·모자·가방을 입힌다
 function PicnicGear.equipPlayer(player: Player, character: Model)
 	task.spawn(function()
 		local head = character:WaitForChild("Head", 10)
@@ -299,8 +471,9 @@ function PicnicGear.equipPlayer(player: Player, character: Model)
 			return
 		end
 		removeClashing(character)
+		PicnicGear.applyUniform(character) -- 원래 옷을 벗고 원복 (피부·머리카락·얼굴은 그대로)
 		character.ChildAdded:Connect(function(child)
-			if PicnicGear.isClashing(child) then
+			if PicnicGear.isClashing(child) or PicnicGear.isClothing(child) then
 				task.defer(function()
 					child:Destroy()
 				end)
