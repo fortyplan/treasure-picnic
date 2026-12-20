@@ -109,8 +109,9 @@ Studio에서 실행하면 화면 왼쪽에 **개발 패널**이 뜬다. 게시�
    ```lua
    require(game.ServerScriptService.Server.Modules.MapRegistry).buildAll()
    ```
-3. `Workspace`에 `Lobby`, `Maps > PicnicPark`, `Maps > SunnyBeach`가 생긴다. 해변은 공원 동쪽 1000스터드 떨어진 곳에 있다. 도구상자 에셋을 올려 꾸미고 `Ctrl+S`로 저장한다.
-   이미 있으면 코드는 새로 만들지 않고 그대로 쓴다.
+3. `Workspace`에 `Lobby`, `Maps > PicnicPark`, `Maps > SunnyBeach`가 생기고, 언덕·물·모래·길은 `Workspace > Terrain`(지형)에 그려진다. 해변은 공원 동쪽 1200스터드 떨어진 곳에 있다. 도구상자 에셋을 올려 꾸미고 `Ctrl+S`로 저장한다.
+   이미 있으면 코드는 새로 만들지 않고 그대로 쓴다. 단, 코드가 만든 예전 버전 맵(평평한 300×300 맵)은 실행할 때 자동으로 지우고 새 지형으로 다시 만든다.
+   지형은 Studio의 **Terrain Editor**(Home 탭 → Editor)로 직접 다듬을 수 있다. 쪽지는 실제 지형 표면에 맞춰 놓이지만, 숨는 자리 위치 자체는 코드(`MapLayout.lua`, `BeachLayout.lua`)가 정하므로 언덕이나 연못을 크게 옮기면 쪽지가 물속이나 비탈에 놓일 수 있다.
 
 맵 안의 나무·바위·파라솔 같은 **소품**은 맵마다 "소품 배치(Layout) 1~4"로 따로 관리하고 라운드마다 바뀐다.
 소품 배치와 보물 후보 지점도 같은 방법으로 파트로 만들 수 있다.

@@ -14,6 +14,7 @@ export type SpawnPoint = {
 	zone: string,
 	position: Vector3,
 	spot: string?, -- 힌트 NPC가 말하는 장소 이름 키 (Hint.Spot.<spot>), 없으면 구역만 말한다
+	onPart: boolean?, -- 지형이 아니라 파트(부두 데크 등) 위의 지점. 땅 높이에 맞추지 않는다
 }
 
 export type PropPlan = {
@@ -32,10 +33,11 @@ export type LayoutPlan = {
 local SpawnPlan = {}
 
 SpawnPlan.LAYOUT_COUNT = 4 -- 맵마다 def.LAYOUT_COUNT가 우선
-SpawnPlan.PROPS_PER_LAYOUT = 32
+SpawnPlan.PROPS_PER_LAYOUT = 32 -- 맵마다 def.PROPS_PER_LAYOUT가 우선
 SpawnPlan.POINT_LIFT = 0.35 -- 쪽지가 땅에서 떠 있는 높이
 SpawnPlan.NPC_POINT_CLEARANCE = 4 -- 보물 후보 지점은 NPC와 이만큼 떨어진다 (4.7절)
 SpawnPlan.NPC_PROP_CLEARANCE = 6 -- 소품도 NPC와 겹치지 않게
+SpawnPlan.DRY_MARGIN = 0.3 -- 보물 지점은 수면보다 이만큼 높은 땅에만
 
 -- 간단한 결정적 난수 (Roblox와 테스트 환경에서 같은 결과)
 local function makeRng(seed: number)
@@ -74,12 +76,13 @@ end
 function SpawnPlan.fixedPoints(def): { SpawnPoint }
 	def = def or MapLayout
 	local points: { SpawnPoint } = {}
-	local function add(zone: string, localPosition: Vector3, spot: string?)
+	local function add(zone: string, localPosition: Vector3, spot: string?, onPart: boolean?)
 		table.insert(points, {
 			id = ("%s_F%03d"):format(def.ID_PREFIX, #points + 1),
 			zone = zone,
 			position = def.ORIGIN + localPosition,
 			spot = spot,
+			onPart = onPart,
 		})
 	end
 	local onGround, polar = helpers(def)
@@ -150,7 +153,7 @@ function SpawnPlan.layout(def, index: number): LayoutPlan
 	local sites = propSites(def, rng)
 	local props: { PropPlan } = {}
 	local points: { SpawnPoint } = {}
-	local count = math.min(SpawnPlan.PROPS_PER_LAYOUT, #sites)
+	local count = math.min(def.PROPS_PER_LAYOUT or SpawnPlan.PROPS_PER_LAYOUT, #sites)
 	for i = 1, count do
 		local site = sites[i]
 		local kind = def.PROP_KINDS[rng.int(1, #def.PROP_KINDS)]
@@ -169,6 +172,9 @@ function SpawnPlan.layout(def, index: number): LayoutPlan
 			local position = onGround(px, pz)
 			if nearNpc(def, px, pz, SpawnPlan.NPC_POINT_CLEARANCE) then
 				continue
+			end
+			if def.WATER_LEVEL and position.Y - SpawnPlan.POINT_LIFT < def.WATER_LEVEL + SpawnPlan.DRY_MARGIN then
+				continue -- 물가에 너무 붙은 지점
 			end
 			table.insert(points, {
 				id = ("%s_L%d_%03d"):format(def.ID_PREFIX, index, #points + 1),

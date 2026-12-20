@@ -14,6 +14,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local MapRegistry = require(script.Parent.MapRegistry)
 local SpawnPlan = require(script.Parent.SpawnPlan)
+local TerrainBuilder = require(script.Parent.TerrainBuilder)
 
 local LayoutBuilder = {}
 
@@ -44,10 +45,17 @@ local function part(parent: Instance, name: string, props: { [string]: any }, sh
 	return p
 end
 
+-- 지형 위 지점은 실제 지형 표면에 맞춘다 (계산한 높이와 지형 표면이 조금 다를 수 있어서)
+local function snapped(position: Vector3, lift: number): Vector3
+	local y = TerrainBuilder.surfaceY(position, position.Y - lift)
+	return Vector3.new(position.X, y + lift, position.Z)
+end
+
 local function spawnMarker(parent: Instance, point)
+	local position = if point.onPart then point.position else snapped(point.position, SpawnPlan.POINT_LIFT)
 	local marker = part(parent, point.id, {
 		Size = Vector3.new(0.6, 0.6, 0.6),
-		CFrame = CFrame.new(point.position),
+		CFrame = CFrame.new(position),
 		Transparency = 1,
 		CanCollide = false,
 		CanQuery = false,
@@ -249,7 +257,8 @@ function LayoutBuilder.buildLayout(def, index: number)
 	for i, prop in plan.props do
 		local model = Instance.new("Model")
 		model.Name = ("%s%02d"):format(prop.kind, i)
-		local base = CFrame.new(prop.position) * CFrame.Angles(0, prop.yaw, 0)
+		local ground = snapped(prop.position, 0) - Vector3.new(0, 0.2, 0) -- 살짝 묻어서 뜨지 않게
+		local base = CFrame.new(ground) * CFrame.Angles(0, prop.yaw, 0)
 		PROP_BUILDERS[prop.kind](model, base, prop.scale)
 		model.Parent = props
 	end
@@ -261,6 +270,12 @@ function LayoutBuilder.buildLayout(def, index: number)
 end
 
 function LayoutBuilder.build(def)
+	-- 맵 지형이 바뀌었으면(버전이 다르면) 예전 후보 지점·배치를 지우고 새로 만든다
+	local root = LayoutBuilder.mapFolder(def.ID)
+	if root:GetAttribute("MapVersion") ~= def.VERSION then
+		root:ClearAllChildren()
+		root:SetAttribute("MapVersion", def.VERSION)
+	end
 	LayoutBuilder.buildFixedSpawns(def)
 	for i = 1, def.LAYOUT_COUNT do
 		LayoutBuilder.buildLayout(def, i)

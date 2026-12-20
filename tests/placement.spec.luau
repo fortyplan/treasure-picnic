@@ -4,6 +4,8 @@ local TreasurePlacement = T.load("src/server/Modules/TreasurePlacement")
 local GameConfig = T.load("src/shared/GameConfig")
 
 local BeachLayout = T.load("src/server/Modules/BeachLayout")
+local TerrainShape = T.load("src/server/Modules/TerrainShape")
+local TerrainBuilder = T.load("src/server/Modules/TerrainBuilder")
 local MAPS = { MapLayout, BeachLayout }
 
 local function candidatesFor(layoutIndex, def)
@@ -26,10 +28,10 @@ end
 
 for _, def in MAPS do
 	T.describe("SpawnPlan " .. def.ID, function()
-		T.it("배치마다 후보 지점 약 100개, ID 중복 없음", function()
+		T.it("배치마다 후보 지점 약 150~190개, ID 중복 없음", function()
 			for i = 1, def.LAYOUT_COUNT do
 				local list = candidatesFor(i, def)
-				T.ok(#list >= 90 and #list <= 130, ("배치 %d 후보 %d개"):format(i, #list))
+				T.ok(#list >= 140 and #list <= 200, ("배치 %d 후보 %d개"):format(i, #list))
 				local seen = {}
 				for _, c in list do
 					T.ok(not seen[c.id], "중복 ID " .. c.id)
@@ -48,15 +50,21 @@ for _, def in MAPS do
 				end
 			end
 		end)
-		T.it("후보는 맵 안, 땅 위 (높이 0~11), 출발선에서 떨어짐", function()
+		T.it("후보는 맵 안, 마른 땅 위, 완만한 곳, 출발선에서 떨어짐", function()
 			local o = def.ORIGIN
 			local edge = def.HALF_SIZE - 5
 			for i = 1, def.LAYOUT_COUNT do
 				for _, c in candidatesFor(i, def) do
 					local p = c.position - o
 					T.ok(math.abs(p.X) < edge and math.abs(p.Z) < edge, c.id .. " 맵 밖")
-					T.ok(p.Y > 0 and p.Y < 11, c.id .. " 높이 " .. p.Y)
+					T.ok(p.Y < 30, c.id .. " 높이 " .. p.Y)
 					T.ok(not (p.Z > def.START_LINE_Z - 10 and math.abs(p.X) < 30), c.id .. " 출발선 근처")
+					if not c.onPart then
+						local ground = def.groundHeight(p.X, p.Z)
+						T.ok(math.abs(p.Y - SpawnPlan.POINT_LIFT - ground) < 0.01, c.id .. " 땅에서 뜸")
+						T.ok(ground > def.WATER_LEVEL + 0.2, ("%s 물속 (땅 %.2f)"):format(c.id, ground))
+						T.ok(TerrainShape.slope(def.groundHeight, p.X, p.Z) < 0.7, c.id .. " 급경사")
+					end
 				end
 			end
 		end)
@@ -83,30 +91,107 @@ for _, def in MAPS do
 end
 
 T.describe("SpawnPlan 맵 구조", function()
-	T.it("배치 지점은 공원 연못 물 위에 없다", function()
-		for i = 1, SpawnPlan.LAYOUT_COUNT do
-			for _, c in SpawnPlan.layout(i).points do
-				local d = (Vector3.new(c.position.X, 0, c.position.Z) - MapLayout.ZONES.Pond).Magnitude
-				T.ok(d > MapLayout.POND_DIAMETER / 2, c.id .. " 연못 안")
-			end
-		end
-	end)
-	T.it("해변 후보는 갯바위 물웅덩이·오두막·부두 데크 안에 없다", function()
+	T.it("해변 후보는 오두막 안·부두 데크 밑에 없다", function()
 		local Z = BeachLayout.ZONES
 		for i = 1, BeachLayout.LAYOUT_COUNT do
 			for _, c in candidatesFor(i, BeachLayout) do
 				local p = c.position - BeachLayout.ORIGIN
-				local flat = Vector3.new(p.X, 0, p.Z)
-				T.ok((flat - Z.RockPool).Magnitude > BeachLayout.POOL_DIAMETER / 2, c.id .. " 물웅덩이 안")
 				for _, hut in BeachLayout.HUTS do
 					local h = Z.Huts + hut
 					local inside = math.abs(p.X - h.X) < 2.6 and math.abs(p.Z - h.Z) < 3.1
 					T.ok(not inside, c.id .. " 오두막 안")
 				end
-				local deck = BeachLayout.PIER_DECK_SIZE
-				local underDeck = math.abs(p.X - Z.Pier.X) < deck.X / 2 and math.abs(p.Z - Z.Pier.Z) < deck.Z / 2
-				T.ok(not underDeck, c.id .. " 부두 데크 밑")
+				local underDeck = math.abs(p.X - BeachLayout.PIER_X) < BeachLayout.PIER_WIDTH / 2
+					and p.Z < BeachLayout.PIER_SOUTH_Z
+					and p.Z > BeachLayout.PIER_NORTH_Z
+				if underDeck then
+					T.ok(c.onPart and p.Y > BeachLayout.PIER_DECK_TOP, c.id .. " 부두 데크 밑")
+				end
 			end
+		end
+	end)
+	T.it("길이 물을 지나는 곳에는 반드시 다리가 있다 (걸어서 어디든 갈 수 있음)", function()
+		for _, def in MAPS do
+			for _, path in def.PATHS do
+				for k = 1, #path.points - 1 do
+					local a, b = path.points[k], path.points[k + 1]
+					local steps = math.ceil((b - a).Magnitude)
+					for s = 0, steps do
+						local q = a:Lerp(b, s / steps)
+						local inside = math.abs(q.X) < def.HALF_SIZE and math.abs(q.Z) < def.HALF_SIZE
+						if inside and def.isWater(q.X, q.Z) then
+							local covered = false
+							for _, bridge in def.BRIDGES do
+								local yaw = bridge.yaw or 0
+								local dx, dz = q.X - bridge.center.X, q.Z - bridge.center.Z
+								-- 다리 좌표계로 돌려서 (길이 방향 = 로컬 Z)
+								local along = dx * math.sin(yaw) + dz * math.cos(yaw)
+								local across = dx * math.cos(yaw) - dz * math.sin(yaw)
+								if math.abs(along) < bridge.length / 2 and math.abs(across) < bridge.width / 2 + 2 then
+									covered = true
+								end
+							end
+							T.ok(
+								covered,
+								("%s %s 길이 (%.0f, %.0f)에서 다리 없이 물을 지남"):format(
+									def.ID,
+									path.name,
+									q.X,
+									q.Z
+								)
+							)
+						end
+					end
+				end
+			end
+		end
+	end)
+	T.it("다리 양 끝은 물 밖 땅", function()
+		for _, def in MAPS do
+			for _, bridge in def.BRIDGES do
+				local yaw = bridge.yaw or 0
+				for _, dir in { -1, 1 } do
+					local x = bridge.center.X + math.sin(yaw) * dir * bridge.length / 2
+					local z = bridge.center.Z + math.cos(yaw) * dir * bridge.length / 2
+					T.ok(def.groundHeight(x, z) > -0.3, bridge.id .. " 끝이 물속")
+				end
+			end
+		end
+	end)
+	T.it("출발선과 안전 지점 주변은 평평한 땅 (높이 0)", function()
+		for _, def in MAPS do
+			for x = -25, 25, 5 do
+				for _, z in { def.START_LINE_Z, def.START_LINE_Z + 4, def.START_LINE_Z + 15 } do
+					T.ok(math.abs(def.groundHeight(x, z)) < 0.01, ("%s 출발선 (%d, %d)"):format(def.ID, x, z))
+				end
+			end
+		end
+	end)
+	T.it("맵이 충분히 넓고 언덕과 물이 있다", function()
+		for _, def in MAPS do
+			T.ok(def.HALF_SIZE * 2 >= 400, def.ID .. " 크기")
+			local high, wet = -math.huge, 0
+			for x = -def.HALF_SIZE, def.HALF_SIZE, 8 do
+				for z = -def.HALF_SIZE, def.HALF_SIZE, 8 do
+					high = math.max(high, def.groundHeight(x, z))
+					if def.isWater(x, z) then
+						wet += 1
+					end
+				end
+			end
+			T.ok(high >= 8, def.ID .. " 언덕 높이 " .. high)
+			T.ok(wet > 50, def.ID .. " 물 칸 " .. wet)
+		end
+	end)
+	T.it("지형 칸 채움 값: 0~4 높이를 0~1로 고르게", function()
+		T.eq(TerrainBuilder.occupancyFor(0), 0)
+		T.eq(TerrainBuilder.occupancyFor(2), 0.5)
+		T.eq(TerrainBuilder.occupancyFor(4), 1)
+		local prev = -1
+		for s = 0, 4, 0.25 do
+			local o = TerrainBuilder.occupancyFor(s)
+			T.ok(o >= prev and o >= 0 and o <= 1, "단조 증가 " .. s)
+			prev = o
 		end
 	end)
 	T.it("맵 ID 접두어가 서로 달라 후보 ID가 겹치지 않는다", function()

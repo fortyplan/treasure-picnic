@@ -30,7 +30,7 @@ GameConfig.COLLECT_SERVER_TOLERANCE = 3
 GameConfig.COLLECT_MAX_HEIGHT_DIFF = 6
 
 -- 보물 배치 (4.4절)
-GameConfig.TREASURE_ZONE_CAP = 7 -- 구역 하나에 최대 7개 (꽝 포함 33개 / 6구역 = 5.5 + 여유)
+GameConfig.TREASURE_ZONE_CAP = 7 -- 구역 하나에 최대 7개 (꽝 포함 33개 / 7구역 = 4.7 + 여유)
 GameConfig.TREASURE_MIN_DISTANCES = { 24, 18, 14, 10, 8, 4, 0 } -- 보물 사이 최소 거리, 못 채우면 다음 값으로
 GameConfig.EVENT_MIN_DISTANCE_FROM_PARTICIPANTS = 40 -- 반짝 쪽지는 참가자들과 이만큼 떨어진 곳 우선
 GameConfig.EVENT_MIN_DISTANCE_BETWEEN = 20
@@ -80,7 +80,7 @@ GameConfig.NPC = {
 	TALK_DISTANCE = 10, -- 말 걸기 버튼이 보이는 거리
 	TALK_TOLERANCE = 4, -- 서버 거리 확인 여유
 	TALK_COOLDOWN = 1, -- 같은 사람의 말 걸기 간격 (초)
-	BUBBLE_SECONDS = 6, -- 말풍선이 떠 있는 시간
+	BUBBLE_SECONDS = 6, -- NPC 대화 상자가 떠 있는 시간
 	HINT_LINES = { "Npc.Hint1", "Npc.Hint2", "Npc.Hint3" },
 	CHAT_LINES = { "Npc.Chat1", "Npc.Chat2", "Npc.Chat3", "Npc.Chat4" },
 }
