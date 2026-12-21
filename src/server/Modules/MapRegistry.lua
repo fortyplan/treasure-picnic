@@ -12,7 +12,7 @@ local MapLayout = require(script.Parent.MapLayout)
 
 local MapRegistry = {}
 
--- 크리스마스 에디션 (4.8절): 지형을 만들 때 잔디·모래 군데군데를 눈으로
+-- 크리스마스 에디션 (4.9절): 지형을 만들 때 잔디·모래 군데군데를 눈으로
 local TerrainBuilder = require(script.Parent.TerrainBuilder)
 TerrainBuilder.theme = {
 	surface = function(def, x: number, z: number, _h: number, name: string): string?

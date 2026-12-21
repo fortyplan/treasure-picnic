@@ -53,7 +53,7 @@ local ROLE_LOOKS = {
 	Staff = { shirt = Color3.fromRGB(235, 70, 90), pants = Color3.fromRGB(45, 50, 70) }, -- 놀이공원 직원
 }
 
--- 크리스마스 에디션 (기획서 v1.11, 4.8절): 선생님은 산타클로스 옷을 입고 "산타 할아버지"로 불린다
+-- 크리스마스 에디션 (기획서 v1.12, 4.9절): 선생님은 산타클로스 옷을 입고 "산타 할아버지"로 불린다
 local SANTA = { shirt = Color3.fromRGB(200, 30, 40), pants = Color3.fromRGB(200, 30, 40), body = "Man" }
 
 local function isSanta(role: string): boolean

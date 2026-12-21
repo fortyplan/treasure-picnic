@@ -1,4 +1,4 @@
--- ChristmasDecor: 크리스마스 에디션 꾸밈 (기획서 v1.11, 4.8절)
+-- ChristmasDecor: 크리스마스 에디션 꾸밈 (기획서 v1.12, 4.9절)
 --
 -- GameConfig.CHRISTMAS_EDITION(스위치)과 CHRISTMAS_UNTIL(끝나는 시각)로 켜고 끈다 (EventTheme).
 -- 꺼지면 다음 서버부터 눈·장식 없이 평소 맵으로 다시 만든다.

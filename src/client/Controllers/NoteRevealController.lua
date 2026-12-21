@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Localization = require(Shared.Localization)
 local Remotes = require(Shared.Remotes)
+local RewardConfig = require(Shared.RewardConfig)
 local TreasureConfig = require(Shared.TreasureConfig)
 
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -33,6 +34,7 @@ local titleLabel: TextLabel
 local scoreLabel: TextLabel
 local messageLabel: TextLabel
 local token = 0
+local setGiftLayout: (boolean) -> ()
 local paperW, paperH, foldSide = 300, 200, 84
 
 local function tween(
@@ -173,6 +175,26 @@ local function fill(treasureType: string, score: number)
 		messageLabel.Text = ""
 		messageLabel.Visible = false
 	end
+	setGiftLayout(false)
+end
+
+-- 쪽지 선물 줄 (4.8절): 점수를 조금 위로 올리고 아래에 "선물: 다음 판에 왕관!"
+function setGiftLayout(on: boolean)
+	scoreLabel.Position = UDim2.fromScale(0.5, if on then 0.36 else 0.42)
+	scoreLabel.Size = UDim2.fromScale(0.6, if on then 0.28 else 0.34)
+	messageLabel.Position = UDim2.fromScale(0.5, if on then 0.68 else 0.42)
+	messageLabel.Size = UDim2.fromScale(0.86, if on then 0.24 else 0.42)
+	messageLabel.TextColor3 = if on then Color3.fromRGB(150, 70, 200) else UIKit.COLORS.ink
+end
+
+-- 방금 펼친 쪽지에 받은 선물을 적는다 (TreasureCollected 바로 뒤에 RewardEarned가 온다)
+function NoteRevealController.showGift(itemId: string)
+	if not RewardConfig.get(itemId) or not holder.Visible then
+		return
+	end
+	setGiftLayout(true)
+	messageLabel.Text = Localization.format("Reward.NextRound", { item = Localization.get("Reward." .. itemId) })
+	messageLabel.Visible = true
 end
 
 function NoteRevealController.show(treasureType: string, score: number)
@@ -220,7 +242,8 @@ function NoteRevealController.show(treasureType: string, score: number)
 		end
 	end)
 	-- 5) 잠시 보여 주고 작아지며 사라지기
-	local hold = HOLD_SECONDS + (if TreasureConfig.isDud(treasureType) then 0.6 else 0)
+	local hold = HOLD_SECONDS
+		+ (if TreasureConfig.isDud(treasureType) or RewardConfig.poolFor(treasureType) then 0.6 else 0)
 	task.delay(0.55 + 0.45 + hold, function()
 		if my ~= token then
 			return
@@ -243,6 +266,11 @@ function NoteRevealController.init()
 	Remotes.get("TreasureCollected").OnClientEvent:Connect(function(info)
 		if info.collectorId == ClientState.myId then
 			NoteRevealController.show(info.treasureType, info.score or 0)
+		end
+	end)
+	Remotes.get("RewardEarned").OnClientEvent:Connect(function(info)
+		if typeof(info) == "table" and typeof(info.itemId) == "string" then
+			NoteRevealController.showGift(info.itemId)
 		end
 	end)
 	ClientState.onRound(function(payload)

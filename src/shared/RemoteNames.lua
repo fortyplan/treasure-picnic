@@ -14,6 +14,8 @@ local RemoteNames = {
 	ResultUpdated = "ResultUpdated",
 	RecordUpdated = "RecordUpdated", -- 내 누적 기록·도감 (12절)
 	NpcSpoke = "NpcSpoke", -- NPC가 나에게 한 말 (4.7절, 번역 키만)
+	RewardEarned = "RewardEarned", -- 내가 받은 다음 판 쪽지 선물 (4.8절)
+	RewardEquipped = "RewardEquipped", -- 이번 판에 입은 쪽지 선물 (4.8절)
 	PodiumShown = "PodiumShown", -- 시상식: 1·2·3등 자리와 카메라 (10.5절, 옮겨진 참가자에게만)
 
 	-- 클라이언트 → 서버

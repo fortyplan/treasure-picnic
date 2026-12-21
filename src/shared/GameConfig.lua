@@ -87,7 +87,7 @@ GameConfig.NPC = {
 	SANTA_LINES = { "Npc.Santa1", "Npc.Santa2" }, -- 크리스마스 에디션 산타 잡담
 }
 
--- 크리스마스 에디션 (기획서 v1.11, 4.8절)
+-- 크리스마스 에디션 (기획서 v1.12, 4.9절)
 -- true: 맵 군데군데 눈, 트리·눈사람 장식, 눈 내림, 선생님 NPC가 산타클로스.
 -- 끝나는 시각(CHRISTMAS_UNTIL)이 지나면 새로 여는 서버부터 저절로 꺼진다. 일찍 끄려면 false.
 -- 지금 켜져 있는지는 EventTheme.christmas()로 확인한다 (이 값을 직접 읽지 않는다).

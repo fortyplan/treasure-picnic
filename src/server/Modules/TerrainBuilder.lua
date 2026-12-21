@@ -10,7 +10,7 @@
 
 local TerrainBuilder = {}
 
--- 기간 한정 테마(크리스마스 에디션 등)가 땅 재질을 바꿀 때 쓰는 고리 (MapRegistry가 채운다, 4.8절)
+-- 기간 한정 테마(크리스마스 에디션 등)가 땅 재질을 바꿀 때 쓰는 고리 (MapRegistry가 채운다, 4.9절)
 --   surface(def, x, z, height, 재질 이름) → 바꿀 재질 이름 또는 nil
 --   colors: 재질 이름 → 색
 -- 이 모듈은 단위 테스트에서 game 없이 불러오므로 테마 모듈을 직접 require하지 않는다.
