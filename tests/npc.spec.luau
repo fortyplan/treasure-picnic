@@ -101,6 +101,10 @@ T.describe("NPC 배치", function()
 		for _, key in GameConfig.NPC.CHAT_LINES do
 			T.ok(Strings[key], key)
 		end
+		for _, key in GameConfig.NPC.SANTA_LINES do
+			T.ok(Strings[key], key)
+		end
+		T.ok(Strings["Npc.Role.Santa"], "Npc.Role.Santa")
 	end)
 end)
 

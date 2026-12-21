@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
+local EventTheme = require(Shared.EventTheme)
 local Remotes = require(Shared.Remotes)
 
 local Modules = script.Parent.Parent.Modules
@@ -22,6 +23,7 @@ local MapRegistry = require(Modules.MapRegistry)
 local NpcAnimator = require(Modules.NpcAnimator)
 local NpcHints = require(Modules.NpcHints)
 local RoundState = require(Modules.RoundState)
+local SantaLook = require(Modules.SantaLook)
 local SpawnPlan = require(Modules.SpawnPlan)
 local TerrainBuilder = require(Modules.TerrainBuilder)
 
@@ -50,6 +52,18 @@ local ROLE_LOOKS = {
 	Beachgoer = { shirt = Color3.fromRGB(90, 210, 210), pants = Color3.fromRGB(250, 140, 90) },
 	Staff = { shirt = Color3.fromRGB(235, 70, 90), pants = Color3.fromRGB(45, 50, 70) }, -- 놀이공원 직원
 }
+
+-- 크리스마스 에디션 (기획서 v1.11, 4.8절): 선생님은 산타클로스 옷을 입고 "산타 할아버지"로 불린다
+local SANTA = { shirt = Color3.fromRGB(200, 30, 40), pants = Color3.fromRGB(200, 30, 40), body = "Man" }
+
+local function isSanta(role: string): boolean
+	return role == "Teacher" and EventTheme.christmas()
+end
+
+-- 화면에 보이는 역할 이름 (번역 키 Npc.Role.<이름>)
+function NpcService.displayRole(role: string): string
+	return if isSanta(role) then "Santa" else role
+end
 
 type NpcInfo = { id: string, role: string, mapId: string, position: Vector3, model: Model }
 
@@ -97,9 +111,10 @@ local function addPrompt(model: Model, role: string): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "TalkPrompt"
 	prompt.ActionText = "Talk"
-	prompt.ObjectText = role
+	local shown = NpcService.displayRole(role)
+	prompt.ObjectText = shown
 	prompt:SetAttribute("ActionTextKey", "Npc.Talk") -- 클라이언트 NpcController가 번역
-	prompt:SetAttribute("ObjectTextKey", "Npc.Role." .. role)
+	prompt:SetAttribute("ObjectTextKey", "Npc.Role." .. shown)
 	prompt.KeyboardKeyCode = Enum.KeyCode.F -- E는 줍기
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 	prompt.HoldDuration = 0
@@ -110,7 +125,7 @@ local function addPrompt(model: Model, role: string): ProximityPrompt
 end
 
 local function buildNpc(entry, index: number): Model
-	local look = ROLE_LOOKS[entry.role] or ROLE_LOOKS.Teacher
+	local look = if isSanta(entry.role) then SANTA else ROLE_LOOKS[entry.role] or ROLE_LOOKS.Teacher
 	local model = CharacterRig.build({
 		skin = CharacterRig.SKIN_COLORS[(index - 1) % #CharacterRig.SKIN_COLORS + 1],
 		shirt = look.shirt,
@@ -123,6 +138,9 @@ local function buildNpc(entry, index: number): Model
 		pcall(function()
 			model:ScaleTo(look.scale)
 		end)
+	end
+	if isSanta(entry.role) then
+		SantaLook.dress(model)
 	end
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -172,7 +190,7 @@ end
 local function send(player: Player, info: NpcInfo, lineKey: string, extra: { [string]: any }?)
 	local payload = {
 		npcId = info.id,
-		roleKey = "Npc.Role." .. info.role,
+		roleKey = "Npc.Role." .. NpcService.displayRole(info.role),
 		lineKey = lineKey,
 	}
 	for k, v in extra or {} do
@@ -181,7 +199,11 @@ local function send(player: Player, info: NpcInfo, lineKey: string, extra: { [st
 	Remotes.get("NpcSpoke"):FireClient(player, payload)
 end
 
-local function chatLine(): string
+local function chatLine(info: NpcInfo): string
+	-- 산타는 가끔 "호호호! 메리 크리스마스!"
+	if isSanta(info.role) and math.random() < 0.5 then
+		return NPC.SANTA_LINES[math.random(1, #NPC.SANTA_LINES)]
+	end
 	return NPC.CHAT_LINES[math.random(1, #NPC.CHAT_LINES)]
 end
 
@@ -211,7 +233,7 @@ function NpcService.talk(player: Player, npcId: string)
 		and ScoreService.getByPlayer(player) ~= nil
 		and info.mapId == MapService.getMapId()
 	if not (inRound and givers[npcId]) then
-		send(player, info, chatLine())
+		send(player, info, chatLine(info))
 		return
 	end
 	asked[player] = asked[player] or {}

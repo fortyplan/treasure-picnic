@@ -209,6 +209,13 @@ local Strings: { [string]: { [string]: string } } = {
 	-- 꿈나라 놀이공원 (기획서 v1.9)
 	["Map.DreamLand"] = { ko = "꿈나라 놀이공원", en = "Dream Land" },
 	["Npc.Role.Staff"] = { ko = "놀이공원 직원", en = "Park staff" },
+	-- 크리스마스 에디션 (기획서 v1.11, 4.8절)
+	["Npc.Role.Santa"] = { ko = "산타 할아버지", en = "Santa" },
+	["Npc.Santa1"] = { ko = "호호호! 메리 크리스마스!", en = "Ho ho ho! Merry Christmas!" },
+	["Npc.Santa2"] = {
+		ko = "착한 어린이는 쪽지를 더 잘 찾는단다~",
+		en = "Good kids are better at finding notes~",
+	},
 	["Hint.Zone.FerrisWheel"] = { ko = "대관람차", en = "by the Ferris wheel" },
 	["Hint.Zone.Castle"] = { ko = "동화 성", en = "by the fairy-tale castle" },
 	["Hint.Zone.Coaster"] = { ko = "롤러코스터", en = "by the roller coaster" },
