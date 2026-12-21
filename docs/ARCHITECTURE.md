@@ -76,6 +76,7 @@ src/client/
   Controllers/
     LocalizationController.lua  TextKey 월드 텍스트 번역
     CoreGuiController.lua       리셋 버튼 끄기
+    TeleportController.lua      서버가 옮긴 자리로 내 캐릭터를 확실히 옮김 (기기가 옛 위치로 덮어쓰는 것 방지)
     LobbyController.lua         대기실 놀이기구 (트램펄린 튕김, 미끄럼틀, 앉으면 움직이는 놀이기구)
     UIController.lua            대기실 안내, HUD, 순위표, 중앙 알림, 카운트다운
     TreasureRenderController.lua 받은 보물만 로컬로 그림, 획득 연출
