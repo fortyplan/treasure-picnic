@@ -414,6 +414,13 @@ check(byHuman > 0, "사람이 줍기 성공")
 check(byBot > 0, "봇도 시야로 찾아서 줍기")
 check(dup == 0, "같은 보물 중복 획득 없음, 꽝은 0점")
 
+-- 쪽지 선물 (4.8절): 이번 판에 받은 선물은 이번 판에는 입지 않는다
+local RewardService = H.require(Services.RewardService)
+local giftLook = RewardService.grant(alice, "Special")
+local giftHeld = RewardService.grant(alice, "Golden")
+check(giftLook ~= nil and giftHeld ~= nil, "특별·황금 쪽지 선물 받음", giftLook)
+check(alice.Character and alice.Character:FindFirstChild("RewardLook") == nil, "받은 판에는 아직 안 입음")
+
 check(waitForState("Results", 5), "Ending → Results")
 task.wait(0.1)
 local results = H.events("ResultUpdated")
@@ -496,6 +503,18 @@ check(waitForState("Waiting", 5), "Intermission → Waiting")
 task.wait(0.2)
 check(#H.workspace.Bots:GetChildren() == 0, "라운드 끝나면 봇 제거")
 check(rootOf(alice) and rootOf(alice).CFrame.Position.Z > 380, "대기실로 복귀")
+do
+	local c = alice.Character
+	local look = c and c:FindFirstChild("RewardLook")
+	local held = c and c:FindFirstChild("RewardHeld")
+	-- 시뮬레이터 캐릭터에는 손이 없어서 손 선물은 손이 있을 때만 확인한다
+	local handOk = c and (c:FindFirstChild("RightHand") == nil or (held and held:GetAttribute("Item") == giftHeld))
+	check(
+		look and look:GetAttribute("Item") == giftLook and handOk,
+		"받은 선물은 대기실로 돌아오자마자 입음",
+		look and look:GetAttribute("Item")
+	)
+end
 check(#TreasureService.getAvailable() == 0, "남은 보물 정리")
 check(#NpcService.getGivers() == 0, "라운드 끝나면 힌트 NPC(?) 해제")
 
