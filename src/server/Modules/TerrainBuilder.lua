@@ -48,7 +48,7 @@ local function styleTerrain(terrain: Terrain)
 		terrain.WaterReflectance = 0.35
 		terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(106, 168, 79))
 		terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(88, 145, 64))
-		terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(238, 214, 160))
+		terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(210, 182, 128)) -- 크림색 쪽지가 묻히지 않게 조금 진한 모래색
 		terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(150, 118, 82))
 		terrain:SetMaterialColor(Enum.Material.Pavement, Color3.fromRGB(196, 190, 178))
 		terrain:SetMaterialColor(Enum.Material.WoodPlanks, Color3.fromRGB(170, 125, 80))

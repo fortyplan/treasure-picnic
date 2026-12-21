@@ -249,6 +249,42 @@ if process.env.MAP_DUMP then
 	fs.writeFile(process.env.MAP_DUMP .. "/Podium.json", serde.encode("json", out))
 end
 
+-- 맵별 조명 보정: 해변 낮은 시간대 기본값보다 어둡고, 다른 맵으로 바꾸면 기본값으로 돌아온다
+do
+	print("맵별 조명")
+	local MapService = H.require(SSS.Server.Services.MapService)
+	local LightingPresets = H.require(Modules.LightingPresets)
+	local BeachLayout = H.require(Modules.BeachLayout)
+	local Lighting = place:GetService("Lighting")
+	MapService.setMap("PicnicPark")
+	MapService.setTimeOfDay("Day")
+	check(
+		Lighting.Brightness == LightingPresets.Day.lighting.Brightness,
+		"공원 낮은 기본 밝기",
+		Lighting.Brightness
+	)
+	MapService.setMap(BeachLayout.ID)
+	check(
+		math.abs(Lighting.Brightness - BeachLayout.LIGHTING.Day.lighting.Brightness) < 0.01,
+		"해변 낮은 덜 눈부시게",
+		Lighting.Brightness
+	)
+	check(Lighting.ExposureCompensation < 0, "해변 낮 노출 낮춤", Lighting.ExposureCompensation)
+	MapService.setTimeOfDay("Night")
+	check(
+		Lighting.Brightness == LightingPresets.Night.lighting.Brightness,
+		"해변 밤은 기본값",
+		Lighting.Brightness
+	)
+	MapService.setTimeOfDay("Day")
+	MapService.setMap("PicnicPark")
+	check(
+		Lighting.Brightness == LightingPresets.Day.lighting.Brightness,
+		"공원으로 바꾸면 기본 밝기로",
+		Lighting.Brightness
+	)
+end
+
 if #failures > 0 then
 	print(("실패 %d개"):format(#failures))
 	process.exit(1)

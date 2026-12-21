@@ -57,18 +57,19 @@ local function ensureEffect(className: string, name: string): Instance
 	return effect
 end
 
-local function applyPreset(preset)
-	for key, value in preset.lighting do
-		(Lighting :: any)[key] = value
+-- 맵별 조명 보정: 맵 정의(def.LIGHTING[시간대])에 있는 값만 시간대 기본값 위에 덮어쓴다
+-- (예: 해변 낮은 모래가 하얗게 떠서 쪽지가 안 보이므로 조금 어둡게)
+local function applyPreset(preset, name: string)
+	local def = MapRegistry.get(currentMapId)
+	local tweak = def and def.LIGHTING and def.LIGHTING[name] or {}
+	local function apply(target: Instance, base, override)
+		for key, value in base do
+			(target :: any)[key] = if override and override[key] ~= nil then override[key] else value
+		end
 	end
-	local atmosphere = ensureEffect("Atmosphere", "TP_Atmosphere")
-	for key, value in preset.atmosphere do
-		(atmosphere :: any)[key] = value
-	end
-	local colorCorrection = ensureEffect("ColorCorrectionEffect", "TP_ColorCorrection")
-	for key, value in preset.colorCorrection do
-		(colorCorrection :: any)[key] = value
-	end
+	apply(Lighting, preset.lighting, tweak.lighting)
+	apply(ensureEffect("Atmosphere", "TP_Atmosphere"), preset.atmosphere, tweak.atmosphere)
+	apply(ensureEffect("ColorCorrectionEffect", "TP_ColorCorrection"), preset.colorCorrection, tweak.colorCorrection)
 	for _, light in CollectionService:GetTagged("NightLight") do
 		if light:IsA("Light") then
 			light.Enabled = preset.nightLights
@@ -87,7 +88,7 @@ function MapService.setTimeOfDay(name: string): boolean
 		warn("[MapService] 알 수 없는 시간대: " .. tostring(name))
 		return false
 	end
-	applyPreset(preset)
+	applyPreset(preset, name)
 	currentTimeOfDay = name
 	-- 클라이언트 UI가 읽을 수 있게 속성으로 남긴다
 	Lighting:SetAttribute("TimeOfDay", name)
@@ -189,6 +190,9 @@ function MapService.setMap(mapId: string): boolean
 		end
 		currentMapId = mapId
 		currentLayout = nil
+		if currentTimeOfDay then
+			applyPreset(LightingPresets[currentTimeOfDay], currentTimeOfDay) -- 맵별 조명 보정 다시 적용
+		end
 	end
 	workspace:SetAttribute("CurrentMap", mapId)
 	print("[MapService] 이번 맵: " .. mapId)

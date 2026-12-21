@@ -791,7 +791,8 @@ local function scatter(parent: Instance, avoid)
 		local h = BeachLayout.groundHeight(x, z)
 		return BeachLayout.terrainMaterial(x, z, h, TerrainShape.slope(BeachLayout.groundHeight, x, z))
 	end
-	local shellColors = { rgb(255, 240, 225), rgb(250, 200, 190), rgb(245, 180, 120), rgb(230, 225, 240) }
+	-- 크림색 쪽지와 헷갈리지 않게 진한 색만
+	local shellColors = { rgb(240, 150, 140), rgb(225, 140, 95), rgb(185, 150, 205), rgb(200, 120, 120) }
 	DetailKit.scatter(def, 7411, 110, function(x, z)
 		local shore = BeachLayout.shoreZ(x)
 		return z > shore + 1 and z < shore + 45 and material(x, z) == "Sand" and open(x, z, 0.8)
