@@ -12,7 +12,7 @@
 local Strings: { [string]: { [string]: string } } = {
 	-- 월드 표지판
 	["Sign.StartLine"] = { ko = "출발선", en = "START" },
-	["Sign.Lobby"] = { ko = "Treasure Picnic 대기실", en = "Treasure Picnic Lobby" },
+	["Sign.Lobby"] = { ko = "소풍 보물찾기 대기실", en = "Treasure Picnic Lobby" },
 	-- 길 안내 표지판 (공원)
 	["Sign.Pond"] = { ko = "연못", en = "Pond" },
 	["Sign.Playground"] = { ko = "놀이터", en = "Playground" },
