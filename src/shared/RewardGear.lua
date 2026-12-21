@@ -278,27 +278,34 @@ end
 -- 손 선물
 ---------------------------------------------------------------------------
 
--- 오른손 쥔 자리. 팔이 늘어진 자세에서 손 앞쪽, 위로 세운 막대가 앞으로 살짝 기운다
-local function gripFrame(model: Model): (CFrame?, BasePart?)
-	local hand = model:FindFirstChild("RightHand")
-	if hand and hand:IsA("BasePart") then
-		return hand.CFrame * CFrame.new(0, -hand.Size.Y * 0.1, -hand.Size.Z / 2 - 0.08) * CFrame.Angles(
-			math.rad(-25),
-			0,
-			0
-		),
-			hand
+-- 손 선물을 쥔 자리.
+--   * 캐릭터(HumanoidRootPart 있음): 몸통(HumanoidRootPart)에 붙인다. 막대는 오른손 바로 앞에 똑바로 서고
+--     앞으로 살짝 기운다. 뛸 때 팔이 흔들려도 사탕은 손 높이에 가만히 있다.
+--     (2026-12-21: 손에 붙였더니 뛸 때 팔을 앞으로 흔들면 사탕이 어깨·머리 옆까지 올라갔다)
+--   * 몸통이 없으면(쪽지 그림용) 손 위에 똑바로 세운다.
+-- 돌려주는 값: 쥔 자리, 손 파트, 붙일 파트
+RewardGear.HOLD_FORWARD = 0.55 -- 손에서 앞으로 이만큼
+RewardGear.HOLD_TILT = 12 -- 앞으로 기울인 각도
+local function gripFrame(model: Model): (CFrame?, BasePart?, BasePart?)
+	local hand = model:FindFirstChild("RightHand") or model:FindFirstChild("Right Arm")
+	if not (hand and hand:IsA("BasePart")) then
+		return nil, nil, nil
 	end
-	local arm = model:FindFirstChild("Right Arm") -- R6 대체 모델: 팔 아래끝이 손
-	if arm and arm:IsA("BasePart") then
-		return arm.CFrame * CFrame.new(0, -arm.Size.Y * 0.42, -arm.Size.Z / 2 - 0.08) * CFrame.Angles(
-			math.rad(-25),
-			0,
-			0
-		),
-			arm
+	-- 손 아래끝 (R6 대체 모델은 팔 아래끝이 손)
+	local handBottom = hand.CFrame * CFrame.new(0, if hand.Name == "Right Arm" then -hand.Size.Y * 0.42 else 0, 0)
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		local handLocal = root.CFrame:PointToObjectSpace(handBottom.Position)
+		-- 붙이는 순간 팔이 흔들리던 중이어도 손이 늘어진 자리 근처로 맞춘다
+		local x = math.clamp(handLocal.X, 0.8, 2.2) -- 몸 밖 오른쪽
+		local y = math.clamp(handLocal.Y, -2.2, -0.4)
+		local z = math.clamp(handLocal.Z, -0.4, 0.4)
+		local at = root.CFrame
+			* CFrame.new(x - 0.1, y, z - RewardGear.HOLD_FORWARD)
+			* CFrame.Angles(math.rad(-RewardGear.HOLD_TILT), 0, 0)
+		return at, hand, root
 	end
-	return nil, nil
+	return handBottom, hand, hand
 end
 
 local function stick(folder: Model, grip: CFrame, length: number): CFrame
@@ -317,7 +324,7 @@ local HELD = {}
 
 -- 왕사탕: 막대 + 빨강·하양·노랑이 번갈아 겹친 납작한 원 (소용돌이처럼 보이게)
 function HELD.Lollipop(folder: Model, grip: CFrame)
-	local tip = stick(folder, grip, 1.7)
+	local tip = stick(folder, grip, 1.15)
 	local center = tip * CFrame.new(0, 0.6, 0)
 	local rings = {
 		{ 1.3, Color3.fromRGB(235, 50, 70) },
@@ -341,8 +348,8 @@ end
 
 -- 솜사탕: 막대 + 뭉게뭉게 분홍 구름
 function HELD.CottonCandy(folder: Model, grip: CFrame)
-	local tip = stick(folder, grip, 1.5)
-	local pink = Color3.fromRGB(255, 175, 215)
+	local tip = stick(folder, grip, 1.0)
+	local pink = Color3.fromRGB(255, 160, 210)
 	local puffs = {
 		{ Vector3.new(0, 0.55, 0), 1.25 },
 		{ Vector3.new(0.38, 0.85, 0.12), 0.95 },
@@ -360,7 +367,8 @@ function HELD.CottonCandy(folder: Model, grip: CFrame)
 			tip * CFrame.new(puff[1]),
 			"Ball"
 		)
-		p.Material = Enum.Material.Fabric
+		-- Fabric 재질은 게임에서 거의 검게 보였다 (2026-12-21). 매끈한 재질로
+		p.Material = Enum.Material.SmoothPlastic
 	end
 end
 
@@ -508,8 +516,8 @@ end
 
 -- 손 선물 (황금 쪽지). color: 풍선 색 (없으면 무작위)
 function RewardGear.addHeld(model: Model, itemId: string, color: Color3?): Model?
-	local grip, hand = gripFrame(model)
-	if not grip or not hand then
+	local grip, hand, anchor = gripFrame(model)
+	if not grip or not hand or not anchor then
 		return nil
 	end
 	local folder = Instance.new("Model")
@@ -520,7 +528,7 @@ function RewardGear.addHeld(model: Model, itemId: string, color: Color3?): Model
 		HELD.Balloon(folder, grip, model, hand, c)
 	elseif HELD[itemId] then
 		HELD[itemId](folder, grip)
-		PicnicGear.weldAll(folder, hand)
+		PicnicGear.weldAll(folder, anchor)
 	else
 		return nil
 	end
@@ -537,6 +545,65 @@ function RewardGear.apply(model: Model, items: { look: string?, held: string? },
 	if items.held then
 		RewardGear.addHeld(model, items.held)
 	end
+end
+
+-- 쪽지 그림용: 선물 모양만 따로 만든다 (몸 없이). 화면 속 작은 3D 창(ViewportFrame)에 넣는다.
+-- 손 선물은 막대가 똑바로 서게, 망토는 뒤에서 보게(backView) 돌려 준다.
+-- 돌려주는 값: 모델, 뒤에서 볼지
+function RewardGear.preview(itemId: string): (Model?, boolean)
+	local dummy = Instance.new("Model")
+	local function body(name: string, size: Vector3, cframe: CFrame)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = cframe
+		p.Transparency = 1
+		p.Parent = dummy
+		return p
+	end
+	body("Head", Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, 1.6, 0))
+	body("UpperTorso", Vector3.new(2, 1.6, 1), CFrame.new(0, 0, 0))
+	body("RightHand", Vector3.new(0.6, 0.4, 0.6), CFrame.new(0, -1.5, 0)) -- 몸통이 없어서 손 위에 똑바로 선다
+	local folder = if HATS[itemId] or CAPES[itemId]
+		then RewardGear.addLook(dummy, itemId)
+		else RewardGear.addHeld(dummy, itemId, RewardGear.BALLOON_COLORS[1])
+	if not folder then
+		dummy:Destroy()
+		return nil, false
+	end
+	folder.Parent = nil
+	dummy:Destroy()
+	-- 몸에 붙이던 연결과 물리 제약은 필요 없다
+	for _, d in folder:GetDescendants() do
+		if d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("Attachment") then
+			d:Destroy()
+		end
+	end
+	for _, d in folder:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+		end
+	end
+	return folder, CAPES[itemId] ~= nil
+end
+
+-- 파트들을 감싸는 상자 (가운데, 가장 긴 변). GetBoundingBox 없이 계산한다
+function RewardGear.bounds(model: Instance): (Vector3, number)
+	local minV = Vector3.new(math.huge, math.huge, math.huge)
+	local maxV = -minV
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local r = d.Size.Magnitude / 2
+			local c = d.CFrame.Position
+			minV = Vector3.new(math.min(minV.X, c.X - r), math.min(minV.Y, c.Y - r), math.min(minV.Z, c.Z - r))
+			maxV = Vector3.new(math.max(maxV.X, c.X + r), math.max(maxV.Y, c.Y + r), math.max(maxV.Z, c.Z + r))
+		end
+	end
+	if minV.X == math.huge then
+		return Vector3.zero, 1
+	end
+	local size = maxV - minV
+	return (minV + maxV) / 2, math.max(size.X, size.Y, size.Z)
 end
 
 -- 시상식 등에서 쓸 이름 목록 (테스트용)

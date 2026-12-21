@@ -147,7 +147,7 @@ T.describe("HumanoidDescription 속성 이름", function()
 end)
 
 T.describe("유치원 모자와 머리카락", function()
-	local PicnicGear = T.load("src/server/Modules/PicnicGear")
+	local PicnicGear = T.load("src/shared/PicnicGear")
 
 	local function part(parent, name, size, cframe)
 		local p = Instance.new("Part")
@@ -203,7 +203,7 @@ T.describe("유치원 모자와 머리카락", function()
 end)
 
 T.describe("유치원 원복", function()
-	local PicnicGear = T.load("src/server/Modules/PicnicGear")
+	local PicnicGear = T.load("src/shared/PicnicGear")
 	local U = PicnicGear.UNIFORM
 
 	local function r15(skinColor)
@@ -292,7 +292,7 @@ T.describe("유치원 원복", function()
 end)
 
 T.describe("머리카락이 모자를 뚫지 않게", function()
-	local PicnicGear = T.load("src/server/Modules/PicnicGear")
+	local PicnicGear = T.load("src/shared/PicnicGear")
 	local function headModel()
 		local model = Instance.new("Model")
 		local head = Instance.new("Part")
@@ -348,7 +348,7 @@ T.describe("머리카락이 모자를 뚫지 않게", function()
 end)
 
 T.describe("모자·가방 붙이는 방식", function()
-	local PicnicGear = T.load("src/server/Modules/PicnicGear")
+	local PicnicGear = T.load("src/shared/PicnicGear")
 	T.it("모자는 머리 기준 위치(C0)로 붙어서 머리 위에 있다", function()
 		local model = Instance.new("Model")
 		local head = Instance.new("Part")

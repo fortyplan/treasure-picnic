@@ -56,8 +56,8 @@ T.describe("쪽지 선물 목록", function()
 end)
 
 T.describe("쪽지 선물 입히기", function()
-	local PicnicGear = T.load("src/server/Modules/PicnicGear")
-	local RewardGear = T.load("src/server/Modules/RewardGear")
+	local PicnicGear = T.load("src/shared/PicnicGear")
+	local RewardGear = T.load("src/shared/RewardGear")
 	local RewardConfig = T.load("src/shared/RewardConfig")
 
 	local function part(model, name, size, cframe)
@@ -113,20 +113,50 @@ T.describe("쪽지 선물 입히기", function()
 			T.ok(look:FindFirstChild("CapeBottom").CFrame.Position.Z > 0.5, "망토는 등 뒤(+Z)")
 		end
 	end)
-	T.it("왕사탕·솜사탕은 오른손에 붙어 위로 솟는다", function()
-		for _, id in { "Lollipop", "CottonCandy" } do
-			local model = character()
-			local held = RewardGear.addHeld(model, id)
-			T.ok(held ~= nil, id)
-			local hand = model.RightHand
-			local highest = -math.huge
-			for _, p in held:GetChildren() do
-				local weld = p:FindFirstChildOfClass("Weld")
-				T.ok(weld and weld.Part0 == hand, id .. " " .. p.Name .. " 손에 붙음")
-				highest = math.max(highest, p.CFrame.Position.Y)
+	T.it(
+		"왕사탕·솜사탕은 오른손 앞에 똑바로 서고(몸통에 붙여 팔 흔들림과 무관), 어깨보다 낮다",
+		function()
+			for _, id in { "Lollipop", "CottonCandy" } do
+				local model = character()
+				local held = RewardGear.addHeld(model, id)
+				T.ok(held ~= nil, id)
+				local hand = model.RightHand
+				local highest, front = -math.huge, math.huge
+				for _, p in held:GetChildren() do
+					local weld = p:FindFirstChildOfClass("Weld")
+					T.ok(weld and weld.Part0 == model.HumanoidRootPart, id .. " " .. p.Name .. " 몸통에 붙음")
+					highest = math.max(highest, p.CFrame.Position.Y)
+					front = math.min(front, p.CFrame.Position.Z)
+				end
+				T.ok(front < hand.CFrame.Position.Z - 0.3, id .. " 손 앞쪽(-Z) " .. front)
+				local stick = held:FindFirstChild("Stick")
+				T.ok(stick.CFrame.RightVector.Y > 0.95, id .. " 막대가 거의 똑바로")
+				T.ok(highest > hand.CFrame.Position.Y + 0.3, id .. " 손보다 위")
+				local shoulder = model.UpperTorso.CFrame.Position.Y + model.UpperTorso.Size.Y / 2
+				T.ok(highest < shoulder, id .. " 어깨보다 아래 " .. highest)
 			end
-			T.ok(highest > hand.CFrame.Position.Y + 1.5, id .. " 사탕이 손 위에")
 		end
+	)
+	T.it("쪽지 그림용 선물 모양: 몸 없이 선물만, 손 선물은 똑바로", function()
+		for _, list in { RewardConfig.LOOKS, RewardConfig.HELD } do
+			for _, item in list do
+				local model, back = RewardGear.preview(item.id)
+				T.ok(model ~= nil, item.id)
+				T.eq(back, item.slot == "Back", item.id .. " 뒤에서 보기")
+				T.eq(model:FindFirstChild("Head"), nil, item.id .. " 몸 없음")
+				for _, d in model:GetDescendants() do
+					T.ok(not d:IsA("JointInstance") and not d:IsA("Constraint"), item.id .. " 연결 없음")
+					if d:IsA("BasePart") then
+						T.ok(d.Anchored, item.id .. " 고정")
+					end
+				end
+				local _, extent = RewardGear.bounds(model)
+				T.ok(extent > 0.5 and extent < 12, item.id .. " 크기 " .. extent)
+			end
+		end
+		local lolly = RewardGear.preview("Lollipop")
+		local stick = lolly:FindFirstChild("Stick")
+		T.ok(math.abs(stick.CFrame.RightVector.Y) > 0.99, "막대가 똑바로 섬")
 	end)
 	T.it("풍선은 손에 쥔 매듭 + 머리 위쪽에 뜬 풍선", function()
 		local model = character()

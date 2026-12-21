@@ -79,7 +79,7 @@ local RoundService = H.require(Services.RoundService)
 local TreasureService = H.require(Services.TreasureService)
 local ScoreService = H.require(Services.ScoreService)
 local AntiExploit = H.require(SSS.Server.Modules.AntiExploit)
-local PicnicGearUniformShirt = H.require(SSS.Server.Modules.PicnicGear).UNIFORM.shirt
+local PicnicGearUniformShirt = H.require(RS.Shared.PicnicGear).UNIFORM.shirt
 local MapService = H.require(Services.MapService)
 
 -- 맵이 무작위라서 시뮬레이션은 판마다 맵을 지정한다 (1판 공원, 2·3판 해변)

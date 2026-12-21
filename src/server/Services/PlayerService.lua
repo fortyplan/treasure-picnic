@@ -10,7 +10,7 @@ local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared").GameConfig)
-local PicnicGear = require(script.Parent.Parent.Modules.PicnicGear)
+local PicnicGear = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").PicnicGear)
 
 local PlayerService = {}
 
