@@ -55,7 +55,8 @@ end
 -- 봇처럼 Workspace 밖에서 만든 모델은 관절이 맞춰지며 모자가 목까지 내려가 붙었다 (2026-12-20)
 local function weldAll(folder: Instance, to: BasePart)
 	for _, p in folder:GetChildren() do
-		if p:IsA("BasePart") then
+		-- 이미 다른 조각에 붙여 둔 파트(망토 끝 장식 등)는 건너뛴다
+		if p:IsA("BasePart") and not p:FindFirstChildOfClass("Weld") then
 			local weld = Instance.new("Weld")
 			weld.Name = "GearWeld"
 			weld.Part0 = to
@@ -484,9 +485,20 @@ end
 -- 플레이어 아바타의 모자·등 장신구는 유치원 모자·가방과 겹쳐서 뺀다 (머리카락·얼굴 장신구·옷은 그대로)
 PicnicGear.CLASHING_ACCESSORIES = { "Hat", "Back" }
 
+-- 종류가 "기타"로 등록된 모자도 머리 위(HatAttachment)나 등(BackAttachment)에 붙으면 뺀다
+PicnicGear.CLASHING_ATTACHMENTS = { HatAttachment = true, BackAttachment = true }
+
 function PicnicGear.isClashing(accessory: Instance): boolean
 	if not accessory:IsA("Accessory") then
 		return false
+	end
+	local handle = accessory:FindFirstChild("Handle")
+	if handle then
+		for _, child in handle:GetChildren() do
+			if child:IsA("Attachment") and PicnicGear.CLASHING_ATTACHMENTS[child.Name] then
+				return true
+			end
+		end
 	end
 	local ok, accessoryType = pcall(function()
 		return (accessory :: Accessory).AccessoryType
@@ -502,13 +514,19 @@ function PicnicGear.isClashing(accessory: Instance): boolean
 	return false
 end
 
-local function removeClashing(character: Model)
+-- 아바타 모자와, 모자를 덮을 만큼 높이 솟은 머리 장식(모자처럼 쓰는 "머리카락" 아이템 포함)을 벗긴다.
+-- 그래서 유치원 모자·선물 모자를 띄우지 않고 머리에 바로 씌운다 (2026-12-21: 아바타 모자 위에 얹혀 보였다)
+function PicnicGear.removeClashing(character: Model)
 	for _, child in character:GetChildren() do
 		if PicnicGear.isClashing(child) then
 			child:Destroy()
 		end
 	end
+	for _, accessory in (PicnicGear.coveringAccessories(character)) do
+		accessory:Destroy()
+	end
 end
+local removeClashing = PicnicGear.removeClashing
 
 -- 플레이어 머리카락이 높이 솟았으면 모자를 이만큼 올려 얹는다
 function PicnicGear.hatLift(character: Model): number
@@ -569,6 +587,15 @@ function PicnicGear.equipPlayer(player: Player, character: Model)
 			if PicnicGear.isClashing(child) or PicnicGear.isClothing(child) then
 				task.defer(function()
 					child:Destroy()
+				end)
+			elseif child:IsA("Accessory") then
+				-- 나중에 불러와진 높은 머리 장식도 모자를 가리면 뺀다
+				task.defer(function()
+					for _, accessory in (PicnicGear.coveringAccessories(character)) do
+						if accessory == child then
+							child:Destroy()
+						end
+					end
 				end)
 			end
 		end)
