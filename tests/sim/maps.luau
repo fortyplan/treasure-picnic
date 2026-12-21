@@ -232,6 +232,13 @@ for _, id in MapRegistry.ids() do
 end
 check(farOk, "시상대가 맵과 겹치지 않음")
 check(PodiumBuilder.build() == stage, "다시 불러도 무대 하나")
+local lightsOk = true
+for _, d in stage:GetDescendants() do
+	if d:IsA("Light") and (d.Enabled or d.Brightness > 1) then
+		lightsOk = false -- 낮에 캐릭터가 하얗게 날아가지 않게: 기본은 꺼짐, 밤에만 약하게
+	end
+end
+check(lightsOk, "시상대 조명은 기본 꺼짐·약하게")
 if process.env.MAP_DUMP then
 	local out = { parts = {} }
 	for _, d in stage:GetDescendants() do

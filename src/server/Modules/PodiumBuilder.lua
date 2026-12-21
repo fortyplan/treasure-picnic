@@ -9,6 +9,8 @@
 --
 -- 무대 앞쪽(+Z)에 카메라가 있다. 맵·대기실과 멀리 떨어진 곳에 떠 있는 무대라 어떤 맵에서도 같은 모습이다.
 
+local CollectionService = game:GetService("CollectionService")
+
 local MapBuilder = require(script.Parent.MapBuilder)
 
 local H = MapBuilder.helpers
@@ -17,7 +19,7 @@ local folder, block, ball, disc = H.folder, H.block, H.ball, H.disc
 local PodiumBuilder = {}
 
 -- 모양을 바꾸면 올린다. 예전 버전 무대는 지우고 새로 만든다.
-PodiumBuilder.VERSION = 1
+PodiumBuilder.VERSION = 2
 PodiumBuilder.CENTER = Vector3.new(0, 0, -700) -- 공원(±220), 해변(+1200), 놀이공원(-1200), 대기실(z 450)과 멀리
 PodiumBuilder.FLOOR_TOP = 1 -- 바닥 윗면 높이 (CENTER 기준)
 
@@ -213,31 +215,22 @@ local function buildLights(stage: Model)
 			Size = Vector3.new(1.6, 1.2, 1.6),
 			CFrame = CFrame.lookAt(base + Vector3.new(0, 12.4, 0), P(0, 6, 0)),
 			Color = Color3.fromRGB(255, 245, 200),
-			Material = Enum.Material.Neon,
+			Material = Enum.Material.SmoothPlastic, -- Neon은 낮에 번져 보임
 			CanCollide = false,
 		})
+		-- 밤에만 켜지는 약한 조명 (태그 "NightLight", MapService가 시간대에 맞춰 켜고 끔)
+		-- v1(밝기 3 + 점광원)은 낮에도 켜져서 캐릭터가 하얗게 날아갔다
 		local spot = Instance.new("SpotLight")
 		spot.Face = Enum.NormalId.Front
-		spot.Range = 40
-		spot.Angle = 70
-		spot.Brightness = 3
-		spot.Color = Color3.fromRGB(255, 240, 210)
+		spot.Range = 32
+		spot.Angle = 60
+		spot.Brightness = 0.9
+		spot.Shadows = true
+		spot.Color = Color3.fromRGB(255, 240, 215)
+		spot.Enabled = false
 		spot.Parent = head
+		CollectionService:AddTag(spot, "NightLight")
 	end
-	-- 시상대 위를 은은하게
-	local glow = block(lights, "Glow", {
-		Size = Vector3.one,
-		CFrame = CFrame.new(P(0, 16, 6)),
-		Transparency = 1,
-		CanCollide = false,
-		CanQuery = false,
-		CanTouch = false,
-	})
-	local point = Instance.new("PointLight")
-	point.Range = 28
-	point.Brightness = 1.5
-	point.Color = Color3.fromRGB(255, 235, 200)
-	point.Parent = glow
 end
 
 local function buildDecor(stage: Model)
