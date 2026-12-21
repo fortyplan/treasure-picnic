@@ -187,6 +187,9 @@ function TreasureService.tryClaim(participant, treasureId: string, position: Vec
 		collectorId = participant.participantId,
 		collectorName = participant.displayName,
 		isBot = participant.isBot,
+		-- 특별 쪽지만 주운 자리를 보낸다: 모두의 화면에서 그 자리에 폭죽이 터진다 (6.6절).
+		-- 이미 주워서 없어진 쪽지 자리라 남은 쪽지 위치는 드러나지 않는다.
+		position = if t.type == "Special" then t.position else nil,
 	})
 	ScoreService.broadcastStandings()
 	for _, fn in claimedListeners do

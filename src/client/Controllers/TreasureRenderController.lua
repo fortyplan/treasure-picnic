@@ -30,6 +30,13 @@ function TreasureRenderController.getFolder(): Folder
 	return folder
 end
 
+-- 내가 주운 쪽지를 다른 연출이 넘겨받을 때 (특별 쪽지 장면, 6.6절).
+-- fn(info, model)이 true를 돌려주면 쪽지 모양은 그쪽이 맡고, 여기서는 사라지는 연출을 하지 않는다.
+local collectHook: ((any, Model?) -> boolean)? = nil
+function TreasureRenderController.setCollectHook(fn: (any, Model?) -> boolean)
+	collectHook = fn
+end
+
 -- 진짜 보물찾기 쪽지처럼 접은 모양 (네모 봉투 접기 + 띠를 끼워 넣은 모양)
 --   Body: 네모 몸통, Crease1/2: 대각선 접은 자국, Strip: 비스듬히 끼운 띠
 -- 크기는 config.size(가로·세로)를 기준으로 한다.
@@ -214,6 +221,17 @@ function TreasureRenderController.init()
 		local local_ = visible[info.treasureId]
 		if info.collectorId == ClientState.myId then
 			AudioController.play("Collect" .. info.treasureType)
+			if collectHook then
+				local model = local_ and local_.part
+				local ok, taken = pcall(collectHook, info, model)
+				if ok and taken then
+					visible[info.treasureId] = nil
+					if local_ then
+						local_.part = nil
+					end
+					return
+				end
+			end
 			if local_ then
 				visible[info.treasureId] = nil
 				playCollectEffect(local_, info.treasureType)
