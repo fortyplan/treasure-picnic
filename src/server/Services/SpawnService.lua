@@ -73,13 +73,15 @@ function SpawnService.refresh(participant)
 	applyFreeze(participant)
 end
 
-function SpawnService.sendToLobby(player: Player)
-	PlayerService.teleportCharacter(player, MapService.getLobbySpawn().CFrame)
+-- taken: 여러 명을 한꺼번에 보낼 때 이미 나눠 준 대기실 자리 (겹치지 않게)
+function SpawnService.sendToLobby(player: Player, taken: { [number]: boolean }?)
+	PlayerService.teleportCharacter(player, MapService.lobbyCFrameFor(player, taken))
 end
 
 function SpawnService.sendAllHumansToLobby()
+	local taken = {}
 	for _, player in Players:GetPlayers() do
-		SpawnService.sendToLobby(player)
+		SpawnService.sendToLobby(player, taken)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if humanoid then

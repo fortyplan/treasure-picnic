@@ -23,9 +23,23 @@ local folder, make, block, ball, disc, sign = H.folder, H.make, H.block, H.ball,
 local LobbyBuilder = {}
 
 -- 대기실 모양을 바꾸면 올린다. 예전 버전으로 코드가 만든 대기실은 지우고 새로 만든다.
-LobbyBuilder.VERSION = 3
+LobbyBuilder.VERSION = 4
 
 type Props = { [string]: any }
+
+-- 대기실 시작 자리 10개 (대기실 중심 기준 x, z). 5스터드 간격 2줄, 가운데부터.
+LobbyBuilder.SPOTS = {
+	{ 0, 18 },
+	{ -5, 18 },
+	{ 5, 18 },
+	{ 0, 24 },
+	{ -5, 24 },
+	{ 5, 24 },
+	{ -10, 18 },
+	{ 10, 18 },
+	{ -10, 24 },
+	{ 10, 24 },
+}
 
 local WHITE = Color3.fromRGB(250, 250, 250)
 local WOOD = Color3.fromRGB(165, 115, 70)
@@ -641,19 +655,43 @@ function LobbyBuilder.build(): Folder
 
 	buildGround(lobby, half)
 
-	local spawnAt = P(0, 0.5, 20)
+	-- 시작 발판: 최대 10명이 겹치지 않게 서는 넓은 발판 (자리는 LobbySpots)
+	local spawnAt = P(0, 0.5, 21)
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "LobbySpawn"
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Duration = 0 -- 포스필드 없음
-	spawn.Size = Vector3.new(8, 1, 8)
+	spawn.Size = Vector3.new(24, 1, 10)
 	spawn.CFrame = CFrame.lookAt(spawnAt, spawnAt + Vector3.new(0, 0, -1))
 	spawn.Color = Color3.fromRGB(255, 230, 150)
 	spawn.Material = Enum.Material.SmoothPlastic
 	spawn.TopSurface = Enum.SurfaceType.Smooth
 	spawn:SetAttribute(H.BUILT_ATTRIBUTE, true)
 	spawn.Parent = lobby
+
+	-- 사람마다 다른 시작 자리 (MapService.lobbyCFrameFor가 비어 있는 자리부터 쓴다). 가운데부터 바깥으로.
+	local spots = folder(lobby, "LobbySpots")
+	for i, xz in LobbyBuilder.SPOTS do
+		local at = P(xz[1], 0.5, xz[2])
+		block(spots, string.format("Spot%02d", i), {
+			Size = Vector3.new(2, 1, 2),
+			CFrame = CFrame.lookAt(at, at + Vector3.new(0, 0, -1)),
+			Transparency = 1,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CastShadow = false,
+		})
+		-- 발판 위 작은 동그라미 표시
+		disc(lobby, "SpotMark" .. i, P(xz[1], 1.03, xz[2]), 2.6, 0.06, {
+			Color = BRIGHT[(i - 1) % #BRIGHT + 1],
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+		})
+	end
 
 	buildKindergarten(lobby)
 	buildTrampolines(lobby)

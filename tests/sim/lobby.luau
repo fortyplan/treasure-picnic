@@ -50,6 +50,24 @@ end
 
 check(lobby.Parent == H.workspace, "대기실이 Workspace에 생김")
 check(lobby:FindFirstChild("LobbySpawn") ~= nil, "대기실 스폰 있음")
+do
+	-- 시작 자리 10개: 서로 4스터드 넘게 떨어지고, 모두 시작 발판 위
+	local spots = lobby.LobbySpots:GetChildren()
+	local pad = lobby.LobbySpawn
+	local minGap, onPad = math.huge, true
+	for i, a in spots do
+		local lp = pad.CFrame:PointToObjectSpace(a.CFrame.Position)
+		if math.abs(lp.X) > pad.Size.X / 2 - 1 or math.abs(lp.Z) > pad.Size.Z / 2 - 1 then
+			onPad = false
+		end
+		for j = i + 1, #spots do
+			minGap = math.min(minGap, (a.CFrame.Position - spots[j].CFrame.Position).Magnitude)
+		end
+	end
+	check(#spots == 10, "대기실 시작 자리 10개", #spots)
+	check(minGap >= 4, "시작 자리끼리 안 겹침", minGap)
+	check(onPad, "시작 자리가 모두 발판 위")
+end
 check(MapBuilder.buildLobby() == lobby, "두 번 불러도 다시 만들지 않음")
 
 local center = MapBuilder.LOBBY_CENTER

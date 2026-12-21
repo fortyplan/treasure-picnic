@@ -502,6 +502,17 @@ check(#NpcService.getGivers() == 0, "라운드 끝나면 힌트 NPC(?) 해제")
 print("▶ 라운드 2: 해변 맵, 사람 2명, 동시 줍기, 부정 요청")
 MapService.forceNextMap("SunnyBeach")
 local bob = H.addPlayer("Bob")
+task.wait(0.3)
+do
+	-- 대기실에서 두 사람이 같은 자리에 겹쳐 서지 않는다
+	local a, b = rootOf(alice), rootOf(bob)
+	local gap = a and b and (a.CFrame.Position - b.CFrame.Position) * Vector3.new(1, 0, 1)
+	check(
+		gap and gap.Magnitude >= 4 and b.CFrame.Position.Z > 380,
+		"대기실에서 사람마다 다른 시작 자리",
+		gap and gap.Magnitude
+	)
+end
 check(waitForState("Playing", 10), "2명 라운드 시작")
 check(MapService.getMapId() == "SunnyBeach", "2판 맵: 햇살 해변", MapService.getMapId())
 local beachRoot = rootOf(bob)

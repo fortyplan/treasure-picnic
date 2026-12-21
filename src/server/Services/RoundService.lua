@@ -242,7 +242,7 @@ end
 local function resolveSpawn(player: Player): CFrame?
 	local participant = ScoreService.getByPlayer(player)
 	if not participant then
-		return nil -- 대기실 기본 스폰
+		return MapService.lobbyCFrameFor(player) -- 대기실의 비어 있는 시작 자리
 	end
 	local state = current.state
 	if state == "Preparing" or state == "Countdown" then
@@ -250,7 +250,7 @@ local function resolveSpawn(player: Player): CFrame?
 	elseif state == "Playing" or state == "Ending" then
 		return MapService.getSafeSpawn().CFrame -- 점수는 유지 (3.6절)
 	end
-	return nil
+	return MapService.lobbyCFrameFor(player)
 end
 
 function RoundService.getState(): string
