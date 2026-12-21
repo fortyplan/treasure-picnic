@@ -10,6 +10,13 @@
 
 local TerrainBuilder = {}
 
+-- 기간 한정 테마(크리스마스 에디션 등)가 땅 재질을 바꿀 때 쓰는 고리 (MapRegistry가 채운다, 4.9절)
+--   surface(def, x, z, height, 재질 이름) → 바꿀 재질 이름 또는 nil
+--   colors: 재질 이름 → 색
+-- 이 모듈은 단위 테스트에서 game 없이 불러오므로 테마 모듈을 직접 require하지 않는다.
+TerrainBuilder.theme =
+	nil :: { surface: (any, number, number, number, string) -> string?, colors: { [string]: Color3 } }?
+
 local RES = 4
 local CHUNK = 32 -- 한 번에 쓰는 칸 수 (가로·세로)
 
@@ -52,6 +59,9 @@ local function styleTerrain(terrain: Terrain)
 		terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(150, 118, 82))
 		terrain:SetMaterialColor(Enum.Material.Pavement, Color3.fromRGB(196, 190, 178))
 		terrain:SetMaterialColor(Enum.Material.WoodPlanks, Color3.fromRGB(170, 125, 80))
+		for name, color in TerrainBuilder.theme and TerrainBuilder.theme.colors or {} do
+			terrain:SetMaterialColor((Enum.Material :: any)[name], color)
+		end
 	end)
 	pcall(function()
 		terrain.Decoration = true -- 풀잎이 바람에 흔들린다
@@ -79,6 +89,7 @@ local function writeChunk(terrain: Terrain, def, x0: number, z0: number, nx: num
 	local heights = heightGrid(def, x0, z0, nx, nz)
 	local materials, occupancies = {}, {}
 	local air, waterMat, ground = Enum.Material.Air, Enum.Material.Water, Enum.Material.Ground
+	local theme = TerrainBuilder.theme
 	for i = 1, nx do
 		local mx, ox = {}, {}
 		local x = x0 + (i - 0.5) * RES
@@ -91,7 +102,11 @@ local function writeChunk(terrain: Terrain, def, x0: number, z0: number, nx: num
 			local gx = (heights[i + 1][k] - heights[i - 1][k]) / (2 * RES)
 			local gz = (heights[i][k + 1] - heights[i][k - 1]) / (2 * RES)
 			local slope = math.sqrt(gx * gx + gz * gz)
-			local surface = material(def.terrainMaterial(x, z, h, slope))
+			local surfaceName = def.terrainMaterial(x, z, h, slope)
+			if theme and h >= water + 0.5 then
+				surfaceName = theme.surface(def, x, z, h, surfaceName) or surfaceName
+			end
+			local surface = material(surfaceName)
 			for j = 1, ny do
 				local y0 = t.minY + (j - 1) * RES
 				local solid = occupancyFor(h - y0)

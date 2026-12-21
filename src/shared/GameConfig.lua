@@ -84,7 +84,15 @@ GameConfig.NPC = {
 	BUBBLE_SECONDS = 6, -- NPC 대화 상자가 떠 있는 시간
 	HINT_LINES = { "Npc.Hint1", "Npc.Hint2", "Npc.Hint3" },
 	CHAT_LINES = { "Npc.Chat1", "Npc.Chat2", "Npc.Chat3", "Npc.Chat4" },
+	SANTA_LINES = { "Npc.Santa1", "Npc.Santa2" }, -- 크리스마스 에디션 산타 잡담
 }
+
+-- 크리스마스 에디션 (기획서 v1.12, 4.9절)
+-- true: 맵 군데군데 눈, 트리·눈사람 장식, 눈 내림, 선생님 NPC가 산타클로스.
+-- 끝나는 시각(CHRISTMAS_UNTIL)이 지나면 새로 여는 서버부터 저절로 꺼진다. 일찍 끄려면 false.
+-- 지금 켜져 있는지는 EventTheme.christmas()로 확인한다 (이 값을 직접 읽지 않는다).
+GameConfig.CHRISTMAS_EDITION = true
+GameConfig.CHRISTMAS_UNTIL = 1799247600 -- 2027-01-07 00:00 한국 시간 (Unix 초)
 
 -- 맵 (4.3절)
 GameConfig.TIME_OF_DAY = { "Day", "Sunset", "Night" }
