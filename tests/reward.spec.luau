@@ -17,7 +17,7 @@ T.describe("쪽지 선물 목록", function()
 		end
 	end)
 	T.it("사용자가 말한 선물이 들어 있다", function()
-		for _, id in { "Balloon", "Lollipop", "CottonCandy" } do
+		for _, id in { "Balloon", "Lollipop", "CottonCandy", "Pinwheel" } do
 			T.ok(RewardConfig.get(id) ~= nil, id)
 		end
 		local hats, capes = 0, 0
@@ -132,27 +132,64 @@ T.describe("쪽지 선물 입히기", function()
 		T.ok(windy[5].Position.Y > calm[5].Position.Y, "끝이 위로 들림")
 		T.ok(calm[5].Position.Y < -2, "가만히 있으면 아래로 늘어짐")
 	end)
-	T.it("손 선물은 오른손에 붙고, 팔을 굽혀 든 자세에서 막대가 똑바로 선다", function()
-		for _, id in { "Lollipop", "CottonCandy", "Balloon" } do
-			local model = character()
-			-- RewardPoseController가 만드는 자세: 아래팔이 앞으로 수평, 손바닥 쪽이 위
-			local hand = model.RightHand
-			hand.CFrame = CFrame.new(1.4, 3, -0.8) * CFrame.Angles(math.rad(90), 0, 0)
-			local held = RewardGear.addHeld(model, id)
-			T.ok(held ~= nil, id)
-			T.eq(model:GetAttribute(RewardGear.HOLD_ATTRIBUTE), true, id .. " 드는 자세 표시")
-			if id ~= "Balloon" then
-				for _, p in held:GetChildren() do
-					local weld = p:FindFirstChildOfClass("Weld")
-					T.ok(weld and weld.Part0 == hand, id .. " " .. p.Name .. " 손에 붙음")
+	T.it("손 선물은 오른손에 붙어 팔과 함께 흔들리고, 어깨 쪽으로 가지 않는다", function()
+		for _, id in { "Lollipop", "CottonCandy", "Pinwheel", "Balloon" } do
+			-- 팔이 늘어진 자세(0), 앞으로 흔듦(45), 뒤로 흔듦(-45)
+			for _, swing in { 0, 45, -45 } do
+				local model = character()
+				local hand = model.RightHand
+				local shoulderPos = Vector3.new(1.4, 4.2, 0)
+				hand.CFrame = CFrame.new(shoulderPos)
+					* CFrame.Angles(math.rad(swing), 0, 0)
+					* CFrame.new(-shoulderPos)
+					* hand.CFrame
+				local held = RewardGear.addHeld(model, id)
+				T.ok(held ~= nil, id)
+				T.eq(model:GetAttribute(RewardGear.HOLD_ATTRIBUTE), true, id .. " 표시")
+				if id ~= "Balloon" then
+					for _, p in held:GetChildren() do
+						local weld = p:FindFirstChild("GearWeld")
+						if weld then
+							T.ok(weld.Part0 == hand, id .. " " .. p.Name .. " 손에 붙음")
+						else
+							T.ok(p:FindFirstChild("BladeWeld") ~= nil, id .. " " .. p.Name .. " 날개는 축에")
+						end
+					end
+					local stick = held:FindFirstChild("Stick")
+					local dir = stick.CFrame.RightVector -- 원기둥 길이 방향 (손 → 막대 끝)
+					-- 막대 방향: 앞(-Z)이나 위. 뒤(어깨·등 쪽)로 눕지 않는다
+					T.ok(dir.Z < 0.15, id .. " 흔듦 " .. swing .. ": 막대가 뒤로 안 감 " .. dir.Z)
+					local highest, frontMost = -math.huge, math.huge
+					for _, p in held:GetChildren() do
+						highest = math.max(highest, p.CFrame.Position.Y)
+						frontMost = math.min(frontMost, p.CFrame.Position.Z)
+					end
+					-- 머리보다 낮고, 어깨 높이까지 오면 몸 앞(어깨 위가 아님)에 있다
+					T.ok(highest < 5.6, id .. " 흔듦 " .. swing .. ": 머리보다 아래 " .. highest)
+					T.ok(
+						highest < 4.2 or frontMost < -1,
+						id .. " 흔듦 " .. swing .. ": 높이 들면 몸 앞 " .. frontMost
+					)
 				end
-				local stick = held:FindFirstChild("Stick")
-				T.ok(math.abs(stick.CFrame.RightVector.Y) > 0.99, id .. " 막대가 똑바로")
-				T.ok(stick.CFrame.Position.Y > hand.CFrame.Position.Y, id .. " 주먹 위로")
+				RewardGear.clear(model)
+				T.eq(model:GetAttribute(RewardGear.HOLD_ATTRIBUTE), nil, id .. " 벗기면 표시 지움")
 			end
-			RewardGear.clear(model)
-			T.eq(model:GetAttribute(RewardGear.HOLD_ATTRIBUTE), nil, id .. " 벗기면 자세 표시도 지움")
 		end
+	end)
+	T.it("바람개비는 돌릴 축이 있다", function()
+		local model = character()
+		local held = RewardGear.addHeld(model, "Pinwheel")
+		T.ok(held:GetAttribute("Spinner") == true, "돌림 표시")
+		local hub = held:FindFirstChild("Hub")
+		T.ok(hub and hub:FindFirstChild("GearWeld").Part0 == model.RightHand, "축은 손에")
+		local blades = 0
+		for _, p in held:GetChildren() do
+			if p.Name == "Blade" then
+				blades += 1
+				T.ok(p:FindFirstChild("BladeWeld").Part0 == hub, "날개는 축에")
+			end
+		end
+		T.eq(blades, 8, "날개 4장(겹친 두 장씩)")
 	end)
 	T.it("쪽지 그림용 선물 모양: 몸 없이 선물만, 손 선물은 똑바로", function()
 		for _, list in { RewardConfig.LOOKS, RewardConfig.HELD } do

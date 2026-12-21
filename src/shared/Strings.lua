@@ -96,6 +96,7 @@ local Strings: { [string]: { [string]: string } } = {
 	["Reward.Balloon"] = { ko = "헬륨 풍선", en = "Helium Balloon" },
 	["Reward.Lollipop"] = { ko = "왕사탕", en = "Giant Lollipop" },
 	["Reward.CottonCandy"] = { ko = "솜사탕", en = "Cotton Candy" },
+	["Reward.Pinwheel"] = { ko = "바람개비", en = "Pinwheel" },
 	["Reward.NextRound"] = { ko = "선물: 다음 판에 {item}!", en = "Gift for next round: {item}!" },
 	["Reward.Equipped"] = { ko = "지난 판 선물 착용! {items}", en = "Wearing your gift! {items}" },
 	["Collect.SpecialAnnounce"] = {

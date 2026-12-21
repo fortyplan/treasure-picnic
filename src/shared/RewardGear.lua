@@ -308,21 +308,25 @@ end
 -- 손 선물
 ---------------------------------------------------------------------------
 
--- 손 선물을 쥔 자리.
---   * R15: 오른손 주먹에 꽂아 손바닥 쪽(-Z)으로 뻗게 붙인다. 각 화면의 RewardPoseController가
---     선물을 든 캐릭터의 오른팔을 "팔꿈치를 굽혀 앞으로 든" 자세로 고정하면 막대가 똑바로 선다.
---     (2026-12-21: 팔을 따라 흔들려 어깨까지 올라갔고, 몸통에 붙였더니 손에 쥔 것 같지 않았다)
---   * R6 대체 모델: 팔 아래끝에 똑바로 세운다.
+-- 손 선물을 쥔 자리: 오른손 주먹에 꽂아 손과 함께 움직인다 (뛸 때 팔을 따라 흔들린다).
+-- 막대는 팔 방향(손의 위쪽)에서 앞으로 GRIP_TILT도 기울인다.
+--   * 팔이 늘어져 있으면 앞으로 비스듬히, 팔을 앞으로 흔들면 똑바로 서고, 뒤로 흔들면 앞으로 눕는다.
+--     어깨 쪽으로는 가지 않는다.
+--   (2026-12-21 기록: 팔과 나란히 세웠더니 어깨까지 올라감 → 몸통에 고정했더니 손에 쥔 것 같지 않음
+--    → 팔을 든 자세로 고정했더니 바지 주머니쯤에 붙어 보임. 사용자는 손에 쥐고 흔들리기를 원함)
+--   * R6 대체 모델: 팔 아래끝.
 -- 돌려주는 값: 쥔 자리, 손 파트
-RewardGear.HOLD_ATTRIBUTE = "HoldPose" -- 캐릭터에 이 속성이 있으면 오른팔을 드는 자세로
+RewardGear.HOLD_ATTRIBUTE = "HoldPose" -- 손 선물을 든 캐릭터 표시 (바람개비 돌리기 등)
+RewardGear.GRIP_TILT = 50
 local function gripFrame(model: Model): (CFrame?, BasePart?)
+	local tilt = CFrame.Angles(math.rad(-RewardGear.GRIP_TILT), 0, 0)
 	local hand = model:FindFirstChild("RightHand")
 	if hand and hand:IsA("BasePart") then
-		return hand.CFrame * CFrame.Angles(math.rad(-90), 0, 0), hand
+		return hand.CFrame * CFrame.new(0, -hand.Size.Y * 0.15, 0) * tilt, hand
 	end
 	local arm = model:FindFirstChild("Right Arm")
 	if arm and arm:IsA("BasePart") then
-		return arm.CFrame * CFrame.new(0, -arm.Size.Y * 0.42, -arm.Size.Z * 0.3), arm
+		return arm.CFrame * CFrame.new(0, -arm.Size.Y * 0.42, 0) * tilt, arm
 	end
 	return nil, nil
 end
@@ -363,6 +367,43 @@ function HELD.Lollipop(folder: Model, grip: CFrame)
 		)
 		shine(p, 0.1)
 	end
+end
+
+-- 바람개비: 막대 끝 축에 알록달록 날개 4장. 축(Hub)은 손에, 날개는 축에 붙는다.
+-- 각 화면의 RewardPoseController가 축의 Weld.C0을 돌려서 바람개비가 돈다 (뛰면 빨리)
+RewardGear.PINWHEEL_COLORS = {
+	Color3.fromRGB(240, 70, 80),
+	Color3.fromRGB(255, 200, 50),
+	Color3.fromRGB(80, 170, 255),
+	Color3.fromRGB(110, 210, 110),
+}
+function HELD.Pinwheel(folder: Model, grip: CFrame)
+	local tip = stick(folder, grip, 1.5)
+	-- 축은 막대 끝 앞쪽(-Z)에, 날개 면은 앞을 본다 (축의 Z가 회전축)
+	local hubFrame = tip * CFrame.new(0, 0.1, -0.1)
+	local hub = part(folder, "Hub", Vector3.new(0.18, 0.18, 0.18), Color3.fromRGB(250, 250, 250), hubFrame, "Ball")
+	local blade = 0.95
+	for i = 1, 4 do
+		-- 날개: 축에서 바깥으로 뻗은 삼각형 느낌 (작은 사각 두 장을 엇갈려 겹침)
+		local around = hubFrame * CFrame.Angles(0, 0, math.rad(90 * (i - 1)))
+		local color = RewardGear.PINWHEEL_COLORS[i]
+		for k, info in { { blade, 0.6, 0 }, { blade * 0.7, 0.4, 0.02 } } do
+			local p = part(
+				folder,
+				"Blade",
+				Vector3.new(info[2], info[1], 0.04),
+				if k == 1 then color else color:Lerp(WHITE, 0.3),
+				around * CFrame.new(info[2] * 0.5, info[1] * 0.5, -0.03 - info[3]) * CFrame.Angles(0, 0, math.rad(-12))
+			)
+			local weld = Instance.new("Weld")
+			weld.Name = "BladeWeld"
+			weld.Part0 = hub
+			weld.Part1 = p
+			weld.C0 = hubFrame:ToObjectSpace(p.CFrame)
+			weld.Parent = p
+		end
+	end
+	folder:SetAttribute("Spinner", true)
 end
 
 -- 솜사탕: 막대 + 뭉게뭉게 분홍 구름
@@ -585,7 +626,11 @@ function RewardGear.preview(itemId: string): (Model?, boolean)
 	body("Head", Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, 1.6, 0))
 	body("UpperTorso", Vector3.new(2, 1.6, 1), CFrame.new(0, 0, 0))
 	-- 팔꿈치를 굽혀 든 자세의 손 (손바닥 쪽이 위) → 손 선물 막대가 똑바로 선다
-	body("RightHand", Vector3.new(0.6, 0.4, 0.6), CFrame.new(0, -1.5, 0) * CFrame.Angles(math.rad(90), 0, 0))
+	body(
+		"RightHand",
+		Vector3.new(0.6, 0.4, 0.6),
+		CFrame.new(0, -1.5, 0) * CFrame.Angles(math.rad(RewardGear.GRIP_TILT), 0, 0)
+	)
 	local folder = if HATS[itemId] or CAPES[itemId]
 		then RewardGear.addLook(dummy, itemId)
 		else RewardGear.addHeld(dummy, itemId, RewardGear.BALLOON_COLORS[1])
