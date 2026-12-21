@@ -85,6 +85,19 @@ local Strings: { [string]: { [string]: string } } = {
 	["Reveal.Dud3"] = { ko = "앗, 낙서만 잔뜩 있네!", en = "Oh no, it's just doodles!" },
 	["Reveal.Dud4"] = { ko = "선생님이 장난친 쪽지야~", en = "Teacher left a joke note~" },
 	["Collect.Dud"] = { ko = "꽝! 다음 기회에~", en = "Oops, a dud! Better luck next time~" },
+
+	-- 쪽지 선물 (4.8절): 특별 쪽지 → 모자·망토, 황금 쪽지 → 손에 드는 것. 다음 판 한 번만 입는다
+	["Reward.Crown"] = { ko = "황금 왕관", en = "Golden Crown" },
+	["Reward.TopHat"] = { ko = "마술사 모자", en = "Magician Hat" },
+	["Reward.PirateHat"] = { ko = "해적 모자", en = "Pirate Hat" },
+	["Reward.FlowerCrown"] = { ko = "꽃 화관", en = "Flower Crown" },
+	["Reward.HeroCape"] = { ko = "영웅 망토", en = "Hero Cape" },
+	["Reward.RoyalCape"] = { ko = "임금님 망토", en = "Royal Cape" },
+	["Reward.Balloon"] = { ko = "헬륨 풍선", en = "Helium Balloon" },
+	["Reward.Lollipop"] = { ko = "왕사탕", en = "Giant Lollipop" },
+	["Reward.CottonCandy"] = { ko = "솜사탕", en = "Cotton Candy" },
+	["Reward.NextRound"] = { ko = "선물: 다음 판에 {item}!", en = "Gift for next round: {item}!" },
+	["Reward.Equipped"] = { ko = "지난 판 선물 착용! {items}", en = "Wearing your gift! {items}" },
 	["Collect.SpecialAnnounce"] = {
 		ko = "{name}님이 특별 쪽지를 찾았어요!",
 		en = "{name} found the Special Note!",

@@ -1,0 +1,547 @@
+-- RewardGear: 쪽지 선물 모양 만들기 (기획서 4.8절)
+--
+--   * 특별 쪽지 선물(머리·등): 왕관, 마술사 모자, 해적 모자, 꽃 화관 / 영웅 망토, 임금님 망토
+--     모자는 노란 유치원 모자 대신 쓰고, 망토는 가방 대신 맨다. 원복은 그대로.
+--   * 황금 쪽지 선물(손): 헬륨 풍선, 왕사탕, 솜사탕. 오른손에 든다.
+--     풍선은 줄에 매달려 머리 옆 위에서 둥둥 떠다닌다 (몸통 위 지점을 부드럽게 따라감)
+--   * PicnicGear처럼 파트로 직접 만든다. 무게·부딪힘·터치·레이캐스트 없음 (꾸미기만, 능력치 효과 없음)
+
+local PicnicGear = require(script.Parent.PicnicGear)
+
+local RewardGear = {}
+
+RewardGear.LOOK_NAME = "RewardLook"
+RewardGear.HELD_NAME = "RewardHeld"
+
+local part = PicnicGear.part
+local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- 원기둥을 세운다
+local FACING = CFrame.Angles(0, math.rad(90), 0) -- 원기둥 축을 앞뒤(Z)로 (동그란 면이 앞뒤를 봄)
+
+local GOLD = Color3.fromRGB(255, 196, 40)
+local BLACK = Color3.fromRGB(30, 30, 36)
+local WHITE = Color3.fromRGB(250, 250, 250)
+
+RewardGear.BALLOON_COLORS = {
+	Color3.fromRGB(240, 60, 70), -- 빨강
+	Color3.fromRGB(80, 170, 255), -- 하늘
+	Color3.fromRGB(255, 120, 190), -- 분홍
+	Color3.fromRGB(255, 210, 50), -- 노랑
+	Color3.fromRGB(110, 210, 110), -- 초록
+}
+
+local function shine(p: BasePart, amount: number)
+	p.Reflectance = amount
+	return p
+end
+
+---------------------------------------------------------------------------
+-- 머리 선물 (모자)
+---------------------------------------------------------------------------
+
+-- 머리 꼭대기 기준 CFrame과 머리 크기, 모자 폭 (유치원 모자와 같은 계산)
+local function headFrame(model: Model, lift: number): (CFrame?, number, number, BasePart?)
+	local head = model:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) then
+		return nil, 0, 0, nil
+	end
+	local w, h = PicnicGear.headSize(head)
+	local width = math.clamp(PicnicGear.hairRadius(model) * 2 * 1.02, w * 1.06, w * PicnicGear.MAX_CROWN_RATIO)
+	return head.CFrame * CFrame.new(0, h / 2 + lift, 0), h, width, head
+end
+
+local HATS = {}
+
+-- 황금 왕관: 금빛 띠 + 뾰족한 다이아 모양 6개 + 앞쪽 빨간 보석
+function HATS.Crown(folder: Model, top: CFrame, h: number, cw: number)
+	local bandH = h * 0.36
+	local base = top * CFrame.new(0, -h * 0.1, 0)
+	shine(
+		part(folder, "Band", Vector3.new(bandH, cw, cw), GOLD, base * CFrame.new(0, bandH / 2, 0) * UPRIGHT, "Cylinder"),
+		0.25
+	)
+	local spike = cw * 0.36
+	for i = 0, 5 do
+		local angle = math.rad(i * 60)
+		local r = cw * 0.42
+		shine(
+			part(
+				folder,
+				"Point",
+				Vector3.new(spike * 0.5, spike, spike * 0.5),
+				GOLD,
+				base
+					* CFrame.new(math.sin(angle) * r, bandH + spike * 0.2, -math.cos(angle) * r)
+					* CFrame.Angles(0, -angle, 0)
+					* CFrame.Angles(0, 0, math.rad(45))
+			),
+			0.25
+		)
+		part(
+			folder,
+			"PointGem",
+			Vector3.new(spike * 0.28, spike * 0.28, spike * 0.28),
+			WHITE,
+			base * CFrame.new(math.sin(angle) * r, bandH + spike * 0.72, -math.cos(angle) * r),
+			"Ball"
+		)
+	end
+	local gem = part(
+		folder,
+		"Gem",
+		Vector3.new(cw * 0.2, cw * 0.2, cw * 0.2),
+		Color3.fromRGB(230, 30, 60),
+		base * CFrame.new(0, bandH / 2, -cw / 2 - 0.02),
+		"Ball"
+	)
+	gem.Material = Enum.Material.Neon
+end
+
+-- 마술사 모자: 넓은 챙 + 높은 검은 원통 + 빨간 띠
+function HATS.TopHat(folder: Model, top: CFrame, h: number, cw: number)
+	local base = top * CFrame.new(0, -h * 0.14, 0)
+	local brim = h * 0.07
+	part(
+		folder,
+		"Brim",
+		Vector3.new(brim, cw * 1.55, cw * 1.55),
+		BLACK,
+		base * CFrame.new(0, brim / 2, 0) * UPRIGHT,
+		"Cylinder"
+	)
+	local bodyH = h * 1.0
+	part(
+		folder,
+		"Body",
+		Vector3.new(bodyH, cw * 0.98, cw * 0.98),
+		BLACK,
+		base * CFrame.new(0, brim + bodyH / 2, 0) * UPRIGHT,
+		"Cylinder"
+	)
+	part(
+		folder,
+		"Ribbon",
+		Vector3.new(h * 0.2, cw * 1.01, cw * 1.01),
+		Color3.fromRGB(210, 30, 50),
+		base * CFrame.new(0, brim + h * 0.12, 0) * UPRIGHT,
+		"Cylinder"
+	)
+	-- 마술 지팡이 별 장식 (리본 앞)
+	shine(
+		part(
+			folder,
+			"Star",
+			Vector3.new(h * 0.16, h * 0.16, 0.05),
+			GOLD,
+			base * CFrame.new(cw * 0.22, brim + h * 0.12, -cw * 0.5 - 0.03) * CFrame.Angles(0, 0, math.rad(45))
+		),
+		0.3
+	)
+end
+
+-- 해적 모자: 검은 둥근 모자 + 양옆으로 뻗은 날개 + 하얀 해골 + 금색 테두리
+function HATS.PirateHat(folder: Model, top: CFrame, h: number, cw: number)
+	local base = top * CFrame.new(0, -h * 0.1, 0)
+	part(
+		folder,
+		"Cap",
+		Vector3.new(cw * 1.04, h * 0.62, cw * 1.04),
+		BLACK,
+		base * CFrame.new(0, h * 0.12, 0),
+		"Ellipsoid"
+	)
+	part(
+		folder,
+		"WingsTrim",
+		Vector3.new(cw * 1.86, h * 0.5, cw * 0.62),
+		GOLD,
+		base * CFrame.new(0, h * 0.26, 0),
+		"Ellipsoid"
+	)
+	part(
+		folder,
+		"Wings",
+		Vector3.new(cw * 1.8, h * 0.52, cw * 0.66),
+		BLACK,
+		base * CFrame.new(0, h * 0.28, 0),
+		"Ellipsoid"
+	)
+	-- 해골: 하얀 공 + 검은 눈 두 개
+	local skull = base * CFrame.new(0, h * 0.32, -cw * 0.33)
+	local s = h * 0.22
+	part(folder, "Skull", Vector3.new(s, s, s * 0.6), WHITE, skull, "Ellipsoid")
+	for _, side in { -1, 1 } do
+		part(
+			folder,
+			"SkullEye",
+			Vector3.new(s * 0.26, s * 0.26, s * 0.2),
+			BLACK,
+			skull * CFrame.new(side * s * 0.2, s * 0.05, -s * 0.26),
+			"Ball"
+		)
+	end
+end
+
+-- 꽃 화관: 초록 덩굴 고리 + 머리를 빙 둘러싼 알록달록 꽃 8송이
+local FLOWER_COLORS = {
+	Color3.fromRGB(255, 120, 170),
+	Color3.fromRGB(255, 255, 255),
+	Color3.fromRGB(255, 190, 60),
+	Color3.fromRGB(190, 130, 255),
+}
+function HATS.FlowerCrown(folder: Model, top: CFrame, h: number, cw: number)
+	local base = top * CFrame.new(0, -h * 0.12, 0)
+	part(
+		folder,
+		"Vine",
+		Vector3.new(h * 0.1, cw * 1.06, cw * 1.06),
+		Color3.fromRGB(80, 160, 70),
+		base * UPRIGHT,
+		"Cylinder"
+	)
+	local r = cw * 0.54
+	local d = h * 0.4
+	for i = 0, 7 do
+		local angle = math.rad(i * 45)
+		local at = base * CFrame.new(math.sin(angle) * r, h * 0.04, -math.cos(angle) * r)
+		part(folder, "Petals", Vector3.new(d, d * 0.7, d), FLOWER_COLORS[i % #FLOWER_COLORS + 1], at, "Ellipsoid")
+		part(
+			folder,
+			"Center",
+			Vector3.new(d * 0.4, d * 0.4, d * 0.4),
+			Color3.fromRGB(255, 220, 60),
+			at * CFrame.new(0, d * 0.22, 0),
+			"Ball"
+		)
+	end
+end
+
+---------------------------------------------------------------------------
+-- 등 선물 (망토): 어깨에서 무릎까지, 아래로 갈수록 넓어지고 살짝 뒤로 펄럭인 모양
+---------------------------------------------------------------------------
+local CAPES = {
+	HeroCape = { color = Color3.fromRGB(220, 35, 45), trim = GOLD, clasp = GOLD },
+	RoyalCape = { color = Color3.fromRGB(110, 50, 170), trim = WHITE, clasp = GOLD },
+}
+
+local function addCape(folder: Model, torso: BasePart, style)
+	local s = torso.Size
+	local length = s.Y * 2.1
+	-- 몸통 윗등에 붙여 아래쪽이 뒤로 8도 벌어지게 (+Z가 등 쪽)
+	local hinge = torso.CFrame * CFrame.new(0, s.Y * 0.45, s.Z / 2 + 0.06) * CFrame.Angles(math.rad(-8), 0, 0)
+	part(
+		folder,
+		"CapeTop",
+		Vector3.new(s.X * 0.9, length * 0.5, 0.08),
+		style.color,
+		hinge * CFrame.new(0, -length * 0.25, 0)
+	)
+	part(
+		folder,
+		"CapeBottom",
+		Vector3.new(s.X * 1.08, length * 0.52, 0.08),
+		style.color,
+		hinge * CFrame.new(0, -length * 0.74, 0.02)
+	)
+	part(
+		folder,
+		"CapeHem",
+		Vector3.new(s.X * 1.1, length * 0.06, 0.1),
+		style.trim,
+		hinge * CFrame.new(0, -length + length * 0.03, 0.02)
+	)
+	-- 어깨 위 옷깃 (임금님 망토는 하얀 털)
+	part(
+		folder,
+		"CapeCollar",
+		Vector3.new(s.X * 0.95, s.Y * 0.16, s.Z + 0.25),
+		style.trim,
+		torso.CFrame * CFrame.new(0, s.Y * 0.47, 0.05),
+		"Ellipsoid"
+	)
+	-- 가슴 앞 금색 단추 두 개
+	for _, side in { -1, 1 } do
+		shine(
+			part(
+				folder,
+				"Clasp",
+				Vector3.new(s.Y * 0.14, s.Y * 0.14, s.Y * 0.14),
+				style.clasp,
+				torso.CFrame * CFrame.new(side * s.X * 0.26, s.Y * 0.36, -s.Z / 2 - 0.05),
+				"Ball"
+			),
+			0.3
+		)
+	end
+end
+
+---------------------------------------------------------------------------
+-- 손 선물
+---------------------------------------------------------------------------
+
+-- 오른손 쥔 자리. 팔이 늘어진 자세에서 손 앞쪽, 위로 세운 막대가 앞으로 살짝 기운다
+local function gripFrame(model: Model): (CFrame?, BasePart?)
+	local hand = model:FindFirstChild("RightHand")
+	if hand and hand:IsA("BasePart") then
+		return hand.CFrame * CFrame.new(0, -hand.Size.Y * 0.1, -hand.Size.Z / 2 - 0.08) * CFrame.Angles(
+			math.rad(-25),
+			0,
+			0
+		),
+			hand
+	end
+	local arm = model:FindFirstChild("Right Arm") -- R6 대체 모델: 팔 아래끝이 손
+	if arm and arm:IsA("BasePart") then
+		return arm.CFrame * CFrame.new(0, -arm.Size.Y * 0.42, -arm.Size.Z / 2 - 0.08) * CFrame.Angles(
+			math.rad(-25),
+			0,
+			0
+		),
+			arm
+	end
+	return nil, nil
+end
+
+local function stick(folder: Model, grip: CFrame, length: number): CFrame
+	part(
+		folder,
+		"Stick",
+		Vector3.new(length, 0.12, 0.12),
+		Color3.fromRGB(245, 240, 225),
+		grip * CFrame.new(0, length / 2 - 0.2, 0) * UPRIGHT,
+		"Cylinder"
+	)
+	return grip * CFrame.new(0, length - 0.2, 0) -- 막대 끝
+end
+
+local HELD = {}
+
+-- 왕사탕: 막대 + 빨강·하양·노랑이 번갈아 겹친 납작한 원 (소용돌이처럼 보이게)
+function HELD.Lollipop(folder: Model, grip: CFrame)
+	local tip = stick(folder, grip, 1.7)
+	local center = tip * CFrame.new(0, 0.6, 0)
+	local rings = {
+		{ 1.3, Color3.fromRGB(235, 50, 70) },
+		{ 1.02, WHITE },
+		{ 0.78, Color3.fromRGB(255, 190, 40) },
+		{ 0.54, Color3.fromRGB(235, 50, 70) },
+		{ 0.3, WHITE },
+	}
+	for i, ring in rings do
+		local p = part(
+			folder,
+			"Candy",
+			Vector3.new(0.16 + i * 0.02, ring[1], ring[1]),
+			ring[2],
+			center * CFrame.new(ring[1] * 0.04 * i, 0, 0) * FACING,
+			"Cylinder"
+		)
+		shine(p, 0.1)
+	end
+end
+
+-- 솜사탕: 막대 + 뭉게뭉게 분홍 구름
+function HELD.CottonCandy(folder: Model, grip: CFrame)
+	local tip = stick(folder, grip, 1.5)
+	local pink = Color3.fromRGB(255, 175, 215)
+	local puffs = {
+		{ Vector3.new(0, 0.55, 0), 1.25 },
+		{ Vector3.new(0.38, 0.85, 0.12), 0.95 },
+		{ Vector3.new(-0.36, 0.9, -0.1), 0.95 },
+		{ Vector3.new(0.05, 1.2, 0.05), 0.9 },
+		{ Vector3.new(0.1, 0.5, -0.4), 0.8 },
+		{ Vector3.new(-0.15, 0.45, 0.4), 0.8 },
+	}
+	for i, puff in puffs do
+		local p = part(
+			folder,
+			"Fluff",
+			Vector3.new(puff[2], puff[2], puff[2]),
+			if i % 2 == 0 then pink else pink:Lerp(WHITE, 0.25),
+			tip * CFrame.new(puff[1]),
+			"Ball"
+		)
+		p.Material = Enum.Material.Fabric
+	end
+end
+
+-- 헬륨 풍선: 손에 쥔 줄 + 떠 있는 풍선.
+-- 풍선은 몸에 붙이지 않고, 몸통(HumanoidRootPart) 오른쪽 위 지점을 AlignPosition으로 부드럽게 따라간다.
+-- 줄(RopeConstraint)이 손과 풍선을 잇는다. 풍선은 거의 무게가 없어 몸을 끌지 않는다.
+RewardGear.BALLOON_OFFSET = Vector3.new(1.6, 4.2, 0.6) -- 몸통 기준 풍선이 떠 있을 자리
+RewardGear.BALLOON_ROPE = 5.4
+function HELD.Balloon(folder: Model, grip: CFrame, model: Model, hand: BasePart, color: Color3)
+	local root = model:FindFirstChild("HumanoidRootPart")
+	-- 손에 쥔 작은 매듭 (손에 붙임, 줄의 시작점)
+	local knot = part(folder, "Grip", Vector3.new(0.18, 0.18, 0.18), WHITE, grip, "Ball")
+	PicnicGear.weldAll(folder, hand)
+	local gripAttachment = Instance.new("Attachment")
+	gripAttachment.Name = "RopeStart"
+	gripAttachment.Parent = knot
+
+	local start = if root and root:IsA("BasePart")
+		then root.CFrame * CFrame.new(RewardGear.BALLOON_OFFSET)
+		else grip * CFrame.new(0, RewardGear.BALLOON_ROPE - 1, 0)
+	local balloon = part(folder, "Balloon", Vector3.new(1.5, 1.8, 1.5), color, CFrame.new(start.Position), "Ellipsoid")
+	shine(balloon, 0.15)
+	-- 아주 가벼운 재질: 따라가는 힘을 조금만 써도 되고 몸을 거의 끌지 않는다
+	balloon.Massless = false
+	balloon.CustomPhysicalProperties = PhysicalProperties.new(0.01, 0, 0, 1, 1)
+	local tie =
+		part(folder, "Tie", Vector3.new(0.3, 0.25, 0.3), color, balloon.CFrame * CFrame.new(0, -0.95, 0), "Ball")
+	local tieWeld = Instance.new("Weld")
+	tieWeld.Part0 = balloon
+	tieWeld.Part1 = tie
+	tieWeld.C0 = CFrame.new(0, -0.95, 0)
+	tieWeld.Parent = tie
+	-- 반짝 하이라이트
+	local glint = part(
+		folder,
+		"Glint",
+		Vector3.new(0.3, 0.45, 0.15),
+		WHITE,
+		balloon.CFrame * CFrame.new(-0.4, 0.4, -0.62),
+		"Ellipsoid"
+	)
+	local glintWeld = Instance.new("Weld")
+	glintWeld.Part0 = balloon
+	glintWeld.Part1 = glint
+	glintWeld.C0 = CFrame.new(-0.4, 0.4, -0.62)
+	glintWeld.Parent = glint
+
+	local bottom = Instance.new("Attachment")
+	bottom.Name = "RopeEnd"
+	bottom.Position = Vector3.new(0, -1.05, 0)
+	bottom.Parent = balloon
+
+	-- 물리 제약은 시뮬레이터 등에서 없을 수 있어서 pcall
+	pcall(function()
+		local rope = Instance.new("RopeConstraint")
+		rope.Name = "String"
+		rope.Attachment0 = gripAttachment
+		rope.Attachment1 = bottom
+		rope.Length = RewardGear.BALLOON_ROPE
+		rope.Visible = true
+		rope.Thickness = 0.04
+		rope.Color = BrickColor.new("Institutional white")
+		rope.Parent = balloon
+	end)
+	if root and root:IsA("BasePart") then
+		pcall(function()
+			local target = Instance.new("Attachment")
+			target.Name = "BalloonTarget"
+			target.Position = RewardGear.BALLOON_OFFSET
+			target.Parent = root
+			local center = Instance.new("Attachment")
+			center.Name = "BalloonCenter"
+			center.Parent = balloon
+			local follow = Instance.new("AlignPosition")
+			follow.Name = "Float"
+			follow.Attachment0 = center
+			follow.Attachment1 = target
+			follow.MaxForce = 60
+			follow.Responsiveness = 12
+			follow.ReactionForceEnabled = false
+			follow.Parent = balloon
+			local upright = Instance.new("AlignOrientation")
+			upright.Name = "Upright"
+			upright.Mode = Enum.OrientationAlignmentMode.OneAttachment
+			upright.Attachment0 = center
+			upright.CFrame = CFrame.new()
+			upright.MaxTorque = 50
+			upright.Responsiveness = 8
+			upright.Parent = balloon
+		end)
+	end
+end
+
+---------------------------------------------------------------------------
+-- 입히기·벗기기
+---------------------------------------------------------------------------
+
+function RewardGear.clear(model: Model)
+	for _, name in { RewardGear.LOOK_NAME, RewardGear.HELD_NAME } do
+		local old = model:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local target = root and root:FindFirstChild("BalloonTarget")
+	if target then
+		target:Destroy()
+	end
+end
+
+-- 머리·등 선물 (특별 쪽지). lift: 높이 솟은 머리카락 위로 올릴 높이
+function RewardGear.addLook(model: Model, itemId: string, lift: number?): Model?
+	local folder = Instance.new("Model")
+	folder.Name = RewardGear.LOOK_NAME
+	folder:SetAttribute("Item", itemId)
+	if HATS[itemId] then
+		local top, h, cw, head = headFrame(model, lift or 0)
+		if not top or not head then
+			return nil
+		end
+		local kinder = model:FindFirstChild("KinderHat")
+		if kinder then
+			kinder:Destroy() -- 노란 유치원 모자 대신 쓴다
+		end
+		HATS[itemId](folder, top, h, cw)
+		PicnicGear.weldAll(folder, head)
+	elseif CAPES[itemId] then
+		local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
+		if not (torso and torso:IsA("BasePart")) then
+			return nil
+		end
+		local bag = model:FindFirstChild("Backpack")
+		if bag and bag:IsA("Model") then
+			bag:Destroy() -- 가방 대신 망토
+		end
+		addCape(folder, torso, CAPES[itemId])
+		PicnicGear.weldAll(folder, torso)
+	else
+		return nil
+	end
+	folder.Parent = model
+	return folder
+end
+
+-- 손 선물 (황금 쪽지). color: 풍선 색 (없으면 무작위)
+function RewardGear.addHeld(model: Model, itemId: string, color: Color3?): Model?
+	local grip, hand = gripFrame(model)
+	if not grip or not hand then
+		return nil
+	end
+	local folder = Instance.new("Model")
+	folder.Name = RewardGear.HELD_NAME
+	folder:SetAttribute("Item", itemId)
+	if itemId == "Balloon" then
+		local c = color or RewardGear.BALLOON_COLORS[math.random(1, #RewardGear.BALLOON_COLORS)]
+		HELD.Balloon(folder, grip, model, hand, c)
+	elseif HELD[itemId] then
+		HELD[itemId](folder, grip)
+		PicnicGear.weldAll(folder, hand)
+	else
+		return nil
+	end
+	folder.Parent = model
+	return folder
+end
+
+-- 선물 묶음 { look = id?, held = id? }을 입힌다. 이미 입은 선물은 먼저 벗긴다
+function RewardGear.apply(model: Model, items: { look: string?, held: string? }, lift: number?)
+	RewardGear.clear(model)
+	if items.look then
+		RewardGear.addLook(model, items.look, lift)
+	end
+	if items.held then
+		RewardGear.addHeld(model, items.held)
+	end
+end
+
+-- 시상식 등에서 쓸 이름 목록 (테스트용)
+function RewardGear.knows(itemId: string): boolean
+	return HATS[itemId] ~= nil or CAPES[itemId] ~= nil or HELD[itemId] ~= nil
+end
+
+return RewardGear

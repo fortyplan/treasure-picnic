@@ -6,6 +6,8 @@
 
 local PicnicGear = {}
 
+local equippedCallbacks: { (Player, Model) -> () } = {}
+
 PicnicGear.HAT_COLOR = Color3.fromRGB(255, 214, 10) -- 유치원 노란 모자
 PicnicGear.BAG_COLORS = { -- 노랑·분홍 가방 (홍보 그림처럼)
 	Color3.fromRGB(255, 200, 40),
@@ -66,6 +68,10 @@ local function weldAll(folder: Instance, to: BasePart)
 	end
 end
 
+-- 쪽지 선물(RewardGear)도 같은 방식으로 파트를 만들고 붙인다
+PicnicGear.part = gearPart
+PicnicGear.weldAll = weldAll
+
 -- 원기둥 파트는 X축이 길이 방향이라 세우려면 Z축으로 90도 돌린다
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
@@ -87,6 +93,7 @@ local function headSize(head: BasePart): (number, number)
 	end
 	return math.max(head.Size.X, head.Size.Z), head.Size.Y
 end
+PicnicGear.headSize = headSize
 
 -- 머리 꼭대기보다 이만큼(머리 높이 비율) 넘게 솟은 장신구는 모자를 덮어 가린다
 PicnicGear.COVER_RATIO = 0.4
@@ -489,6 +496,28 @@ local function removeClashing(character: Model)
 	end
 end
 
+-- 플레이어 머리카락이 높이 솟았으면 모자를 이만큼 올려 얹는다
+function PicnicGear.hatLift(character: Model): number
+	local _, overflow = PicnicGear.coveringAccessories(character)
+	return math.min(overflow, PicnicGear.MAX_HAT_LIFT)
+end
+
+-- 노란 모자·가방이 없으면 다시 씌운다 (쪽지 선물을 벗길 때도 쓴다)
+function PicnicGear.restorePlayerGear(player: Player, character: Model)
+	if not character:FindFirstChild("KinderHat") then
+		-- 플레이어 머리카락은 그대로 두고, 높이 솟은 머리면 모자를 그 위로 올려 얹는다
+		PicnicGear.addHat(character, PicnicGear.hatLift(character))
+	end
+	if not character:FindFirstChild("Backpack") then
+		PicnicGear.addBackpack(character, bagColor(math.abs(player.UserId) % #PicnicGear.BAG_COLORS + 1))
+	end
+end
+
+-- 사람 캐릭터에 원복·모자·가방을 다 입힌 뒤 부를 함수 (쪽지 선물을 이어서 입힌다)
+function PicnicGear.onPlayerEquipped(fn: (Player, Model) -> ())
+	table.insert(equippedCallbacks, fn)
+end
+
 -- 사람 플레이어: 아바타가 다 불러와진 뒤 겹치는 모자·등 장신구와 옷을 벗기고 원복·모자·가방을 입힌다
 function PicnicGear.equipPlayer(player: Player, character: Model)
 	task.spawn(function()
@@ -529,13 +558,10 @@ function PicnicGear.equipPlayer(player: Player, character: Model)
 				end)
 			end
 		end)
-		if not character:FindFirstChild("KinderHat") then
-			-- 플레이어 머리카락은 그대로 두고, 높이 솟은 머리면 모자를 그 위로 올려 얹는다
-			local _, overflow = PicnicGear.coveringAccessories(character)
-			PicnicGear.addHat(character, math.min(overflow, PicnicGear.MAX_HAT_LIFT))
-		end
-		if not character:FindFirstChild("Backpack") then
-			PicnicGear.addBackpack(character, bagColor(math.abs(player.UserId) % #PicnicGear.BAG_COLORS + 1))
+		PicnicGear.restorePlayerGear(player, character)
+		character:SetAttribute("GearReady", true)
+		for _, fn in equippedCallbacks do
+			task.spawn(fn, player, character)
 		end
 	end)
 end
