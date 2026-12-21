@@ -23,7 +23,7 @@ local folder, make, block, ball, disc, sign = H.folder, H.make, H.block, H.ball,
 local LobbyBuilder = {}
 
 -- 대기실 모양을 바꾸면 올린다. 예전 버전으로 코드가 만든 대기실은 지우고 새로 만든다.
-LobbyBuilder.VERSION = 2
+LobbyBuilder.VERSION = 3
 
 type Props = { [string]: any }
 
@@ -515,8 +515,11 @@ local function buildSpinner(lobby: Instance)
 		rod(moving, "BarPost" .. k, P(x, 1.25, z) + dir * 4.6, P(x, 3.6, z) + dir * 4.6, 0.3, {
 			Color = BRIGHT[k + 1],
 		})
-		-- 자리: 가운데를 보고 앉는다
-		local seatPos = P(x, 1.45, z) + dir * 3.2
+		-- 자리: 손잡이와 손잡이 사이(45도 돌린 곳)에 두고 가운데를 보고 앉는다.
+		-- 손잡이와 같은 방향에 두면 손잡이가 앉은 사람 가슴을 지나간다.
+		local between = math.rad(k * 90 + 45)
+		local seatDir = Vector3.new(math.cos(between), 0, math.sin(between))
+		local seatPos = P(x, 1.45, z) + seatDir * 3.2
 		seat(moving, "Seat" .. k, CFrame.lookAt(seatPos, P(x, 1.45, z)), Vector3.new(1.6, 0.4, 1.6), WHITE)
 	end
 end

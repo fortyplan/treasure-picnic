@@ -107,6 +107,31 @@ for _, r in rides do
 end
 check(seats == 4 + 3 + 2 + 4, "놀이기구 자리 13개", seats)
 
+-- 뺑뺑이: 손잡이(Bar)가 앉은 사람 몸을 지나가지 않아야 한다 (자리 중심에서 수평으로 1.5스터드 이상)
+do
+	local spinner = lobby:FindFirstChild("Spinner")
+	local closest = math.huge
+	for _, seatPart in spinner.Moving:GetChildren() do
+		if seatPart:IsA("Seat") then
+			local p = seatPart.CFrame.Position
+			for _, bar in spinner.Moving:GetChildren() do
+				if string.match(bar.Name, "^Bar%d") then
+					-- 원기둥은 X축이 길이 방향
+					local half = bar.Size.X / 2
+					local a = bar.CFrame * roblox.CFrame.new(-half, 0, 0)
+					local b = bar.CFrame * roblox.CFrame.new(half, 0, 0)
+					local ax, az = a.Position.X, a.Position.Z
+					local dx, dz = b.Position.X - ax, b.Position.Z - az
+					local t = math.clamp(((p.X - ax) * dx + (p.Z - az) * dz) / (dx * dx + dz * dz), 0, 1)
+					local cx, cz = ax + dx * t - p.X, az + dz * t - p.Z
+					closest = math.min(closest, math.sqrt(cx * cx + cz * cz))
+				end
+			end
+		end
+	end
+	check(closest >= 1.5, "뺑뺑이 손잡이가 앉은 사람과 겹치지 않음", closest)
+end
+
 if process.env.LOBBY_DUMP then
 	fs.writeFile(process.env.LOBBY_DUMP, serde.encode("json", dump))
 	print("    파트 목록 저장: " .. process.env.LOBBY_DUMP)
