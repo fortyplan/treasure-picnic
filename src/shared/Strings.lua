@@ -130,6 +130,7 @@ local Strings: { [string]: { [string]: string } } = {
 	["Podium.Skip"] = { ko = "결과 보기", en = "Results" },
 	["Podium.YouOnPodium"] = { ko = "축하해요! 시상대에 올랐어요!", en = "Congrats! You made the podium!" },
 	["Podium.MyRank"] = { ko = "내 순위: {rank}등 · {score}점", en = "Your rank: #{rank} · {score} pts" },
+	["Record.Version"] = { ko = "게임 버전 {version}", en = "Game version {version}" },
 	-- 특별 쪽지 발견 장면 (6.6절)
 	["Moment.Found"] = { ko = "특별 쪽지 발견!", en = "Special Note found!" },
 	["Moment.Skip"] = { ko = "건너뛰기", en = "Skip" },

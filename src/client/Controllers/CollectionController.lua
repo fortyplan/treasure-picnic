@@ -165,6 +165,22 @@ local function build()
 		BackgroundTransparency = 1,
 	})
 	UIKit.list(bookFrame, 6)
+	-- 지금 들어와 있는 서버의 게임 버전 (새로 게시한 내용이 보이는지 확인할 때)
+	local okVersion, placeVersion = pcall(function()
+		return game.PlaceVersion
+	end)
+	UIKit.label(scroll, {
+		Name = "Version",
+		LayoutOrder = 99,
+		Size = UDim2.new(1, -8, 0, 22),
+		Text = F(
+			"Record.Version",
+			{ version = if okVersion and placeVersion ~= nil then tostring(placeVersion) else "?" }
+		),
+		Font = UIKit.FONT_BODY,
+		TextTransparency = 0.45,
+		MaxTextSize = 14,
+	})
 
 	openButton.Activated:Connect(function()
 		panel.Visible = not panel.Visible

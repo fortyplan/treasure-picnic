@@ -811,9 +811,17 @@ function SpecialMomentController.init()
 			return
 		end
 		if info.collectorId == ClientState.myId then
-			if not scene and typeof(info.position) == "Vector3" then
-				-- 장면을 못 띄운 경우에도 폭죽은 터진다
-				Fireworks.launch(info.position, { count = 5 })
+			if not scene then
+				-- 장면을 못 띄운 경우에도 폭죽은 터진다 (자리가 안 왔으면 내 캐릭터 자리)
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local at = if typeof(info.position) == "Vector3"
+					then info.position
+					elseif root then root.CFrame.Position
+					else nil
+				if at then
+					Fireworks.launch(at, { count = 5 })
+				end
 			end
 			return
 		end

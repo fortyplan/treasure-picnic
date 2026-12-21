@@ -224,6 +224,9 @@ function TreasureRenderController.init()
 			if collectHook then
 				local model = local_ and local_.part
 				local ok, taken = pcall(collectHook, info, model)
+				if not ok then
+					warn("[TreasureRender] 특별 쪽지 장면 오류: " .. tostring(taken))
+				end
 				if ok and taken then
 					visible[info.treasureId] = nil
 					if local_ then
