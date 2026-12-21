@@ -31,9 +31,31 @@ function TreasureFeedbackController.getNearest()
 	return nearest, nearestDistance
 end
 
+-- 빛 두께: 화면의 짧은 변 기준 비율. 기기마다 해상도·비율이 달라도
+-- 네 변의 두께가 같아 보이도록 픽셀로 계산한다.
+local EDGE_THICKNESS = 0.14
+local lastViewport = Vector2.zero
+
+local function resizeEdges()
+	local camera = workspace.CurrentCamera
+	local viewport = if camera then camera.ViewportSize else Vector2.zero
+	if viewport == lastViewport or viewport.X <= 0 or viewport.Y <= 0 then
+		return
+	end
+	lastViewport = viewport
+	local thickness = math.floor(math.min(viewport.X, viewport.Y) * EDGE_THICKNESS)
+	edges[1].Size = UDim2.new(1, 0, 0, thickness)
+	edges[2].Size = UDim2.new(1, 0, 0, thickness)
+	edges[3].Size = UDim2.new(0, thickness, 1, 0)
+	edges[4].Size = UDim2.new(0, thickness, 1, 0)
+end
+
 local function buildEdges()
 	local gui = UIKit.screen("ProximityGlow", 1)
+	-- 화면 끝까지: 위쪽 메뉴 줄(IgnoreGuiInset)뿐 아니라 아이폰 노치·홈 바 같은
+	-- 안전 영역 여백(ScreenInsets 기본값 CoreUISafeInsets)도 무시한다.
 	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None
 	local specs = {
 		{ Vector2.new(0, 0), UDim2.new(1, 0, 0.12, 0), 90 }, -- 위
 		{ Vector2.new(0, 1), UDim2.new(1, 0, 0.12, 0), -90 }, -- 아래
@@ -58,10 +80,12 @@ local function buildEdges()
 		gradient.Parent = f
 		table.insert(edges, f)
 	end
+	resizeEdges()
 	gui.Parent = player:WaitForChild("PlayerGui")
 end
 
 local function setGlow(target: number, dt: number)
+	resizeEdges() -- 화면 회전·창 크기 변경 대응 (바뀌었을 때만 계산)
 	-- 부드럽게 바뀌도록
 	currentGlow += (target - currentGlow) * math.min(1, dt * 6)
 	local transparency = 1 - currentGlow
