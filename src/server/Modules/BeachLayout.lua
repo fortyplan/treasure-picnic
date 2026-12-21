@@ -23,6 +23,19 @@ BeachLayout.LAYOUT_COUNT = 4
 BeachLayout.PROPS_PER_LAYOUT = 40
 BeachLayout.VERSION = 3
 
+-- 시간대별 조명 보정 (MapService가 LightingPresets 위에 덮어쓴다).
+-- 낮에는 넓은 모래사장이 빛을 받아 눈부시고 크림색 쪽지가 묻혀서 조금 어둡고 대비를 높게.
+BeachLayout.LIGHTING = {
+	Day = {
+		lighting = {
+			Brightness = 2.1,
+			OutdoorAmbient = Color3.fromRGB(118, 118, 122),
+			ExposureCompensation = -0.3,
+		},
+		colorCorrection = { Contrast = 0.12, Saturation = 0.12 },
+	},
+}
+
 BeachLayout.HALF_SIZE = 220 -- 440 x 440 (북쪽 일부는 바다)
 BeachLayout.START_LINE_Z = 190
 BeachLayout.WATER_LEVEL = -1
