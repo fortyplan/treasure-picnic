@@ -103,40 +103,57 @@ T.describe("쪽지 선물 입히기", function()
 			end
 		end
 	end)
-	T.it("망토 선물은 가방 대신, 노란 모자는 그대로", function()
+	T.it("망토 선물은 가방 대신, 노란 모자는 그대로, 여러 조각이 몸통에 붙는다", function()
 		for _, id in { "HeroCape", "RoyalCape" } do
 			local model = character()
 			local look = RewardGear.addLook(model, id)
 			T.ok(look ~= nil, id)
-			T.eq(model:FindFirstChild("PicnicBag"), nil, id .. ": 가방 벗음")
+			T.eq(model:FindFirstChild(PicnicGear.BAG_NAME), nil, id .. ": 가방 벗음")
 			T.ok(model:FindFirstChild("KinderHat") ~= nil, id .. ": 모자 그대로")
-			T.ok(look:FindFirstChild("CapeBottom").CFrame.Position.Z > 0.5, "망토는 등 뒤(+Z)")
+			T.ok(look:GetAttribute("Cape") == true, "펄럭임 표시")
+			local n = look:GetAttribute("CapeSegments")
+			T.eq(n, RewardGear.CAPE_SEGMENTS, "조각 수")
+			for i = 1, n do
+				local seg = look:FindFirstChild("CapeSeg" .. i)
+				local weld = seg and seg:FindFirstChild("GearWeld")
+				T.ok(weld and weld.Part0 == model.UpperTorso, "조각 " .. i .. " 몸통에 붙음")
+				T.ok(seg.CFrame.Position.Z > 0.5, "조각 " .. i .. " 등 뒤(+Z)")
+			end
+			local hem = look:FindFirstChild("CapeHem")
+			T.eq(hem:FindFirstChild("GearWeld"), nil, "끝 장식은 몸통이 아니라 마지막 조각에")
+			T.ok(hem:FindFirstChild("HemWeld").Part0 == look:FindFirstChild("CapeSeg" .. n), "끝 장식 연결")
 		end
 	end)
-	T.it(
-		"왕사탕·솜사탕은 오른손 앞에 똑바로 서고(몸통에 붙여 팔 흔들림과 무관), 어깨보다 낮다",
-		function()
-			for _, id in { "Lollipop", "CottonCandy" } do
-				local model = character()
-				local held = RewardGear.addHeld(model, id)
-				T.ok(held ~= nil, id)
-				local hand = model.RightHand
-				local highest, front = -math.huge, math.huge
+	T.it("망토 각도를 키우면 끝이 더 뒤로 날린다", function()
+		local hinge = CFrame.new(0, 0.7, 0.56)
+		local calm = RewardGear.capeFrames(hinge, 0.7, { 8, 2, 2, 2, 2 })
+		local windy = RewardGear.capeFrames(hinge, 0.7, { 45, 12, 12, 12, 12 })
+		T.ok(windy[5].Position.Z > calm[5].Position.Z + 1, "끝이 뒤로")
+		T.ok(windy[5].Position.Y > calm[5].Position.Y, "끝이 위로 들림")
+		T.ok(calm[5].Position.Y < -2, "가만히 있으면 아래로 늘어짐")
+	end)
+	T.it("손 선물은 오른손에 붙고, 팔을 굽혀 든 자세에서 막대가 똑바로 선다", function()
+		for _, id in { "Lollipop", "CottonCandy", "Balloon" } do
+			local model = character()
+			-- RewardPoseController가 만드는 자세: 아래팔이 앞으로 수평, 손바닥 쪽이 위
+			local hand = model.RightHand
+			hand.CFrame = CFrame.new(1.4, 3, -0.8) * CFrame.Angles(math.rad(90), 0, 0)
+			local held = RewardGear.addHeld(model, id)
+			T.ok(held ~= nil, id)
+			T.eq(model:GetAttribute(RewardGear.HOLD_ATTRIBUTE), true, id .. " 드는 자세 표시")
+			if id ~= "Balloon" then
 				for _, p in held:GetChildren() do
 					local weld = p:FindFirstChildOfClass("Weld")
-					T.ok(weld and weld.Part0 == model.HumanoidRootPart, id .. " " .. p.Name .. " 몸통에 붙음")
-					highest = math.max(highest, p.CFrame.Position.Y)
-					front = math.min(front, p.CFrame.Position.Z)
+					T.ok(weld and weld.Part0 == hand, id .. " " .. p.Name .. " 손에 붙음")
 				end
-				T.ok(front < hand.CFrame.Position.Z - 0.3, id .. " 손 앞쪽(-Z) " .. front)
 				local stick = held:FindFirstChild("Stick")
-				T.ok(stick.CFrame.RightVector.Y > 0.95, id .. " 막대가 거의 똑바로")
-				T.ok(highest > hand.CFrame.Position.Y + 0.3, id .. " 손보다 위")
-				local shoulder = model.UpperTorso.CFrame.Position.Y + model.UpperTorso.Size.Y / 2
-				T.ok(highest < shoulder, id .. " 어깨보다 아래 " .. highest)
+				T.ok(math.abs(stick.CFrame.RightVector.Y) > 0.99, id .. " 막대가 똑바로")
+				T.ok(stick.CFrame.Position.Y > hand.CFrame.Position.Y, id .. " 주먹 위로")
 			end
+			RewardGear.clear(model)
+			T.eq(model:GetAttribute(RewardGear.HOLD_ATTRIBUTE), nil, id .. " 벗기면 자세 표시도 지움")
 		end
-	)
+	end)
 	T.it("쪽지 그림용 선물 모양: 몸 없이 선물만, 손 선물은 똑바로", function()
 		for _, list in { RewardConfig.LOOKS, RewardConfig.HELD } do
 			for _, item in list do
@@ -196,4 +213,45 @@ T.describe("쪽지 선물 입히기", function()
 		model.RightHand:Destroy()
 		T.eq(RewardGear.addHeld(model, "Lollipop"), nil, "손 없음")
 	end)
+end)
+
+T.describe("아바타 모자 벗기기", function()
+	local PicnicGear = T.load("src/shared/PicnicGear")
+	local function accessory(model, name, attachmentName, size, y)
+		local a = Instance.new("Accessory")
+		a.Name = name
+		local h = Instance.new("Part")
+		h.Name = "Handle"
+		h.Size = size
+		h.CFrame = CFrame.new(0, y, 0)
+		h.Parent = a
+		local att = Instance.new("Attachment")
+		att.Name = attachmentName
+		att.Parent = h
+		a.Parent = model
+		return a
+	end
+	T.it(
+		"머리 위 모자(종류 상관없이)와 모자를 가리는 높은 머리 장식은 빼고, 짧은 머리·얼굴 장식은 둔다",
+		function()
+			local model = Instance.new("Model")
+			local head = Instance.new("Part")
+			head.Name = "Head"
+			head.Size = Vector3.new(1.2, 1.2, 1.2)
+			head.CFrame = CFrame.new(0, 5, 0)
+			head.Parent = model
+			accessory(model, "UgcHat", "HatAttachment", Vector3.new(1.4, 0.8, 1.4), 6)
+			accessory(model, "TallHairHat", "HairAttachment", Vector3.new(1.5, 2, 1.5), 6.2)
+			accessory(model, "ShortHair", "HairAttachment", Vector3.new(1.3, 0.6, 1.3), 5.6)
+			accessory(model, "Glasses", "FaceFrontAttachment", Vector3.new(1, 0.3, 0.2), 5)
+			accessory(model, "Wings", "BackAttachment", Vector3.new(3, 2, 0.5), 3.5)
+			PicnicGear.removeClashing(model)
+			T.eq(model:FindFirstChild("UgcHat"), nil, "모자")
+			T.eq(model:FindFirstChild("TallHairHat"), nil, "높은 머리 장식")
+			T.eq(model:FindFirstChild("Wings"), nil, "등 장식")
+			T.ok(model:FindFirstChild("ShortHair") ~= nil, "짧은 머리")
+			T.ok(model:FindFirstChild("Glasses") ~= nil, "안경")
+			T.eq(PicnicGear.hatLift(model), 0, "모자를 띄우지 않음")
+		end
+	)
 end)

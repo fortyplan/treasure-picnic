@@ -223,33 +223,63 @@ local CAPES = {
 	RoyalCape = { color = Color3.fromRGB(110, 50, 170), trim = WHITE, clasp = GOLD },
 }
 
+-- 망토는 위에서 아래로 여러 조각(CapeSeg1..N)을 이어 붙인다. 각 조각은 몸통에 Weld로 붙어 있고,
+-- 각 화면의 RewardPoseController가 달리는 빠르기에 맞춰 조각마다 각도를 조금씩 더 젖히고 물결치게
+-- Weld.C0을 바꿔서 펄럭인다. 서버는 가만히 선 모양(살짝 뒤로 벌어진 모양)으로 만든다.
+RewardGear.CAPE_SEGMENTS = 5
+RewardGear.CAPE_REST_ANGLE = 6 -- 가만히 있을 때 조각마다 더 젖히는 각도
+
+-- 몸통 기준 망토 조각 자리 목록. angles[i]: i번째 조각이 위 조각보다 더 젖힌 각도(도)
+function RewardGear.capeFrames(hinge: CFrame, segLength: number, angles: { number }): { CFrame }
+	local frames = {}
+	local cf = hinge
+	for i = 1, #angles do
+		cf = cf * CFrame.Angles(math.rad(-angles[i]), 0, 0) -- 아래쪽이 등 뒤(+Z)로
+		table.insert(frames, cf * CFrame.new(0, -segLength / 2, 0))
+		cf = cf * CFrame.new(0, -segLength, 0)
+	end
+	return frames
+end
+
 local function addCape(folder: Model, torso: BasePart, style)
 	local s = torso.Size
+	local n = RewardGear.CAPE_SEGMENTS
 	local length = s.Y * 2.1
-	-- 몸통 윗등에 붙여 아래쪽이 뒤로 8도 벌어지게 (+Z가 등 쪽)
-	local hinge = torso.CFrame * CFrame.new(0, s.Y * 0.45, s.Z / 2 + 0.06) * CFrame.Angles(math.rad(-8), 0, 0)
-	part(
-		folder,
-		"CapeTop",
-		Vector3.new(s.X * 0.9, length * 0.5, 0.08),
-		style.color,
-		hinge * CFrame.new(0, -length * 0.25, 0)
-	)
-	part(
-		folder,
-		"CapeBottom",
-		Vector3.new(s.X * 1.08, length * 0.52, 0.08),
-		style.color,
-		hinge * CFrame.new(0, -length * 0.74, 0.02)
-	)
-	part(
-		folder,
-		"CapeHem",
-		Vector3.new(s.X * 1.1, length * 0.06, 0.1),
-		style.trim,
-		hinge * CFrame.new(0, -length + length * 0.03, 0.02)
-	)
-	-- 어깨 위 옷깃 (임금님 망토는 하얀 털)
+	local segLength = length / n
+	-- 몸통 기준 경첩: 윗등 (+Z가 등 쪽)
+	local hinge = CFrame.new(0, s.Y * 0.45, s.Z / 2 + 0.06)
+	local angles = {}
+	for i = 1, n do
+		angles[i] = if i == 1 then RewardGear.CAPE_REST_ANGLE + 2 else RewardGear.CAPE_REST_ANGLE * 0.4
+	end
+	local frames = RewardGear.capeFrames(hinge, segLength, angles)
+	for i, frame in frames do
+		-- 아래로 갈수록 넓어진다. 조각끼리 조금 겹쳐서 틈이 안 보이게
+		local width = s.X * (0.88 + 0.24 * (i - 1) / math.max(n - 1, 1))
+		local color = if i == n then style.trim else style.color
+		local seg =
+			part(folder, "CapeSeg" .. i, Vector3.new(width, segLength * 1.12, 0.08), style.color, torso.CFrame * frame)
+		if i == n then
+			-- 맨 아래 조각 끝에 장식 띠
+			local hem = part(
+				folder,
+				"CapeHem",
+				Vector3.new(width * 1.02, segLength * 0.22, 0.1),
+				color,
+				torso.CFrame * frame * CFrame.new(0, -segLength * 0.45, 0)
+			)
+			local weld = Instance.new("Weld")
+			weld.Name = "HemWeld"
+			weld.Part0 = seg
+			weld.Part1 = hem
+			weld.C0 = CFrame.new(0, -segLength * 0.45, 0)
+			weld.Parent = hem
+		end
+	end
+	folder:SetAttribute("Cape", true)
+	folder:SetAttribute("CapeHinge", hinge)
+	folder:SetAttribute("CapeSegLength", segLength)
+	folder:SetAttribute("CapeSegments", n)
 	part(
 		folder,
 		"CapeCollar",
@@ -279,33 +309,22 @@ end
 ---------------------------------------------------------------------------
 
 -- 손 선물을 쥔 자리.
---   * 캐릭터(HumanoidRootPart 있음): 몸통(HumanoidRootPart)에 붙인다. 막대는 오른손 바로 앞에 똑바로 서고
---     앞으로 살짝 기운다. 뛸 때 팔이 흔들려도 사탕은 손 높이에 가만히 있다.
---     (2026-12-21: 손에 붙였더니 뛸 때 팔을 앞으로 흔들면 사탕이 어깨·머리 옆까지 올라갔다)
---   * 몸통이 없으면(쪽지 그림용) 손 위에 똑바로 세운다.
--- 돌려주는 값: 쥔 자리, 손 파트, 붙일 파트
-RewardGear.HOLD_FORWARD = 0.55 -- 손에서 앞으로 이만큼
-RewardGear.HOLD_TILT = 12 -- 앞으로 기울인 각도
-local function gripFrame(model: Model): (CFrame?, BasePart?, BasePart?)
-	local hand = model:FindFirstChild("RightHand") or model:FindFirstChild("Right Arm")
-	if not (hand and hand:IsA("BasePart")) then
-		return nil, nil, nil
+--   * R15: 오른손 주먹에 꽂아 손바닥 쪽(-Z)으로 뻗게 붙인다. 각 화면의 RewardPoseController가
+--     선물을 든 캐릭터의 오른팔을 "팔꿈치를 굽혀 앞으로 든" 자세로 고정하면 막대가 똑바로 선다.
+--     (2026-12-21: 팔을 따라 흔들려 어깨까지 올라갔고, 몸통에 붙였더니 손에 쥔 것 같지 않았다)
+--   * R6 대체 모델: 팔 아래끝에 똑바로 세운다.
+-- 돌려주는 값: 쥔 자리, 손 파트
+RewardGear.HOLD_ATTRIBUTE = "HoldPose" -- 캐릭터에 이 속성이 있으면 오른팔을 드는 자세로
+local function gripFrame(model: Model): (CFrame?, BasePart?)
+	local hand = model:FindFirstChild("RightHand")
+	if hand and hand:IsA("BasePart") then
+		return hand.CFrame * CFrame.Angles(math.rad(-90), 0, 0), hand
 	end
-	-- 손 아래끝 (R6 대체 모델은 팔 아래끝이 손)
-	local handBottom = hand.CFrame * CFrame.new(0, if hand.Name == "Right Arm" then -hand.Size.Y * 0.42 else 0, 0)
-	local root = model:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
-		local handLocal = root.CFrame:PointToObjectSpace(handBottom.Position)
-		-- 붙이는 순간 팔이 흔들리던 중이어도 손이 늘어진 자리 근처로 맞춘다
-		local x = math.clamp(handLocal.X, 0.8, 2.2) -- 몸 밖 오른쪽
-		local y = math.clamp(handLocal.Y, -2.2, -0.4)
-		local z = math.clamp(handLocal.Z, -0.4, 0.4)
-		local at = root.CFrame
-			* CFrame.new(x - 0.1, y, z - RewardGear.HOLD_FORWARD)
-			* CFrame.Angles(math.rad(-RewardGear.HOLD_TILT), 0, 0)
-		return at, hand, root
+	local arm = model:FindFirstChild("Right Arm")
+	if arm and arm:IsA("BasePart") then
+		return arm.CFrame * CFrame.new(0, -arm.Size.Y * 0.42, -arm.Size.Z * 0.3), arm
 	end
-	return handBottom, hand, hand
+	return nil, nil
 end
 
 local function stick(folder: Model, grip: CFrame, length: number): CFrame
@@ -324,7 +343,7 @@ local HELD = {}
 
 -- 왕사탕: 막대 + 빨강·하양·노랑이 번갈아 겹친 납작한 원 (소용돌이처럼 보이게)
 function HELD.Lollipop(folder: Model, grip: CFrame)
-	local tip = stick(folder, grip, 1.15)
+	local tip = stick(folder, grip, 1.3)
 	local center = tip * CFrame.new(0, 0.6, 0)
 	local rings = {
 		{ 1.3, Color3.fromRGB(235, 50, 70) },
@@ -348,7 +367,7 @@ end
 
 -- 솜사탕: 막대 + 뭉게뭉게 분홍 구름
 function HELD.CottonCandy(folder: Model, grip: CFrame)
-	local tip = stick(folder, grip, 1.0)
+	local tip = stick(folder, grip, 1.2)
 	local pink = Color3.fromRGB(255, 160, 210)
 	local puffs = {
 		{ Vector3.new(0, 0.55, 0), 1.25 },
@@ -473,6 +492,7 @@ function RewardGear.clear(model: Model)
 			old:Destroy()
 		end
 	end
+	model:SetAttribute(RewardGear.HOLD_ATTRIBUTE, nil)
 	local root = model:FindFirstChild("HumanoidRootPart")
 	local target = root and root:FindFirstChild("BalloonTarget")
 	if target then
@@ -516,8 +536,8 @@ end
 
 -- 손 선물 (황금 쪽지). color: 풍선 색 (없으면 무작위)
 function RewardGear.addHeld(model: Model, itemId: string, color: Color3?): Model?
-	local grip, hand, anchor = gripFrame(model)
-	if not grip or not hand or not anchor then
+	local grip, hand = gripFrame(model)
+	if not grip or not hand then
 		return nil
 	end
 	local folder = Instance.new("Model")
@@ -528,11 +548,12 @@ function RewardGear.addHeld(model: Model, itemId: string, color: Color3?): Model
 		HELD.Balloon(folder, grip, model, hand, c)
 	elseif HELD[itemId] then
 		HELD[itemId](folder, grip)
-		PicnicGear.weldAll(folder, anchor)
+		PicnicGear.weldAll(folder, hand)
 	else
 		return nil
 	end
 	folder.Parent = model
+	model:SetAttribute(RewardGear.HOLD_ATTRIBUTE, true)
 	return folder
 end
 
@@ -563,7 +584,8 @@ function RewardGear.preview(itemId: string): (Model?, boolean)
 	end
 	body("Head", Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, 1.6, 0))
 	body("UpperTorso", Vector3.new(2, 1.6, 1), CFrame.new(0, 0, 0))
-	body("RightHand", Vector3.new(0.6, 0.4, 0.6), CFrame.new(0, -1.5, 0)) -- 몸통이 없어서 손 위에 똑바로 선다
+	-- 팔꿈치를 굽혀 든 자세의 손 (손바닥 쪽이 위) → 손 선물 막대가 똑바로 선다
+	body("RightHand", Vector3.new(0.6, 0.4, 0.6), CFrame.new(0, -1.5, 0) * CFrame.Angles(math.rad(90), 0, 0))
 	local folder = if HATS[itemId] or CAPES[itemId]
 		then RewardGear.addLook(dummy, itemId)
 		else RewardGear.addHeld(dummy, itemId, RewardGear.BALLOON_COLORS[1])
