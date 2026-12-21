@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local Localization = require(Shared.Localization)
 local Remotes = require(Shared.Remotes)
+local RewardConfig = require(Shared.RewardConfig)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
@@ -24,6 +25,7 @@ local UIController = {}
 local L = Localization.get
 local F = Localization.format
 local C = UIKit.COLORS
+local equippedGift: string? = nil -- 이번 판에 입은 쪽지 선물 이름 (출발 뒤 알림)
 
 local gui: ScreenGui
 local lobbyPanel: Frame
@@ -361,10 +363,30 @@ function UIController.init()
 		elseif payload.state == "Playing" and not payload.isFinalEvent then
 			showBig(L("State.Go"), 1.2)
 			AudioController.play("Go")
+			-- 지난 판 쪽지 선물을 입었으면 출발 뒤에 알려 준다 (4.8절)
+			local gift = equippedGift
+			equippedGift = nil
+			if gift then
+				task.delay(1.4, function()
+					UIController.announce(F("Reward.Equipped", { items = gift }), C.gold, 3)
+				end)
+			end
 		elseif payload.state == "Ending" then
 			showBig(L("State.Ending"), 2.5)
 			AudioController.play("End")
 		end
+	end)
+	Remotes.get("RewardEquipped").OnClientEvent:Connect(function(items)
+		if typeof(items) ~= "table" then
+			return
+		end
+		local names = {}
+		for _, id in { items.look, items.held } do
+			if typeof(id) == "string" and RewardConfig.get(id) then
+				table.insert(names, L("Reward." .. id))
+			end
+		end
+		equippedGift = if #names > 0 then table.concat(names, " + ") else nil
 	end)
 	Remotes.get("FinalEventStarted").OnClientEvent:Connect(function()
 		if ClientState.isInRound() then
