@@ -76,7 +76,7 @@ T.describe("쪽지 선물 입히기", function()
 		part(model, "UpperTorso", Vector3.new(2, 1.6, 1), CFrame.new(0, 3.6, 0))
 		part(model, "RightHand", Vector3.new(0.6, 0.4, 0.6), CFrame.new(1.4, 2, 0))
 		PicnicGear.addHat(model)
-		PicnicGear.addBackpack(model, Color3.new(1, 1, 0))
+		PicnicGear.addBag(model, Color3.new(1, 1, 0))
 		return model
 	end
 
@@ -93,7 +93,7 @@ T.describe("쪽지 선물 입히기", function()
 			local look = RewardGear.addLook(model, id)
 			T.ok(look ~= nil, id)
 			T.eq(model:FindFirstChild("KinderHat"), nil, id .. ": 노란 모자 벗음")
-			T.ok(model:FindFirstChild("Backpack") ~= nil, id .. ": 가방 그대로")
+			T.ok(model:FindFirstChild("PicnicBag") ~= nil, id .. ": 가방 그대로")
 			local head = model.Head
 			for _, p in look:GetChildren() do
 				local weld = p:FindFirstChildOfClass("Weld")
@@ -108,7 +108,7 @@ T.describe("쪽지 선물 입히기", function()
 			local model = character()
 			local look = RewardGear.addLook(model, id)
 			T.ok(look ~= nil, id)
-			T.eq(model:FindFirstChild("Backpack"), nil, id .. ": 가방 벗음")
+			T.eq(model:FindFirstChild("PicnicBag"), nil, id .. ": 가방 벗음")
 			T.ok(model:FindFirstChild("KinderHat") ~= nil, id .. ": 모자 그대로")
 			T.ok(look:FindFirstChild("CapeBottom").CFrame.Position.Z > 0.5, "망토는 등 뒤(+Z)")
 		end

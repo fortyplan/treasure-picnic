@@ -501,7 +501,7 @@ function RewardGear.addLook(model: Model, itemId: string, lift: number?): Model?
 		if not (torso and torso:IsA("BasePart")) then
 			return nil
 		end
-		local bag = model:FindFirstChild("Backpack")
+		local bag = model:FindFirstChild(PicnicGear.BAG_NAME)
 		if bag and bag:IsA("Model") then
 			bag:Destroy() -- 가방 대신 망토
 		end

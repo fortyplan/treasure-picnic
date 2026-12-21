@@ -187,7 +187,7 @@ T.describe("유치원 모자와 머리카락", function()
 		T.eq(model:FindFirstChild("TallHair"), nil, "높은 머리카락")
 		T.ok(model:FindFirstChild("ShortHair") ~= nil, "낮은 머리카락")
 		T.ok(model:FindFirstChild("KinderHat") ~= nil, "모자")
-		T.ok(model:FindFirstChild("Backpack") ~= nil, "가방")
+		T.ok(model:FindFirstChild("PicnicBag") ~= nil, "가방")
 	end)
 	T.it("모자를 올려 얹을 높이 계산", function()
 		local model = botModel()
@@ -366,5 +366,53 @@ T.describe("모자·가방 붙이는 방식", function()
 		end
 		local crownWeld = hat.Crown:FindFirstChildOfClass("Weld")
 		T.ok(crownWeld.C0.Position.Y > 0.3, "모자 몸통이 머리 중심보다 위 " .. crownWeld.C0.Position.Y)
+	end)
+end)
+
+T.describe("크로스백", function()
+	local PicnicGear = T.load("src/shared/PicnicGear")
+	local function body()
+		local model = Instance.new("Model")
+		local torso = Instance.new("Part")
+		torso.Name = "UpperTorso"
+		torso.Size = Vector3.new(2, 1.6, 1)
+		torso.CFrame = CFrame.new(0, 3.6, 0)
+		torso.Parent = model
+		local hand = Instance.new("Part")
+		hand.Name = "RightHand"
+		hand.Size = Vector3.new(0.6, 0.4, 0.6)
+		hand.CFrame = CFrame.new(1.4, 2, 0)
+		hand.Parent = model
+		return model, torso, hand
+	end
+	T.it("오른쪽 어깨에서 왼쪽 허리로 내려오는 끈, 가방은 왼쪽 앞 허리", function()
+		local model, torso, hand = body()
+		local bag = PicnicGear.addBag(model, Color3.new(1, 0.8, 0.2))
+		T.ok(bag ~= nil and bag.Name == PicnicGear.BAG_NAME, "가방 모델")
+		local pouch = bag:FindFirstChild("Bag")
+		local p = torso.CFrame:PointToObjectSpace(pouch.CFrame.Position)
+		T.ok(p.X < 0, "왼쪽 (입은 사람 기준) " .. p.X)
+		T.ok(p.Z < 0, "앞쪽 " .. p.Z)
+		T.ok(p.Y < -0.8, "허리 높이 " .. p.Y)
+		T.ok((pouch.CFrame.Position - hand.CFrame.Position).Magnitude > 2, "오른손 선물과 떨어져 있음")
+		local front = bag:FindFirstChild("StrapFront")
+		-- 끈의 길이 방향(오른쪽 위 → 왼쪽 아래)
+		local dir = front.CFrame.RightVector
+		T.ok(dir.X * dir.Y > 0, "끈이 비스듬함 (" .. dir.X .. ", " .. dir.Y .. ")")
+		T.ok(bag:FindFirstChild("StrapBack") and bag:FindFirstChild("StrapShoulder"), "등 끈·어깨 끈")
+		for _, part in bag:GetChildren() do
+			T.ok(part.CanCollide == false and part.Massless == true, part.Name .. " 꾸미기만")
+			local weld = part:FindFirstChildOfClass("Weld")
+			T.ok(weld and weld.Part0 == torso, part.Name .. " 몸통에 붙음")
+		end
+	end)
+end)
+
+T.describe("기본 가방 색", function()
+	T.it("기본 가방은 모두 노란색 (다른 색은 유료·선물용)", function()
+		local PicnicGear = T.load("src/shared/PicnicGear")
+		T.eq(#PicnicGear.BAG_COLORS, 1, "색 수")
+		local c = PicnicGear.BAG_COLORS[1]
+		T.ok(c.R > 0.9 and c.G > 0.7 and c.B < 0.3, "노란색")
 	end)
 end)

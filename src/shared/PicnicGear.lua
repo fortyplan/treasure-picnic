@@ -1,4 +1,4 @@
--- PicnicGear: 봇과 플레이어에게 입히는 유치원 소풍 차림 (원복 + 노란 유치원 모자 + 작은 백팩)
+-- PicnicGear: 봇과 플레이어에게 입히는 유치원 소풍 차림 (원복 + 노란 유치원 모자 + 작은 크로스백)
 --
 --   * 카탈로그 아이템이 아니라 파트로 직접 만든다 (항상 불러와지고, 모양·색을 마음대로 바꿀 수 있음)
 --   * 머리(Head)와 몸통(UpperTorso 또는 R6 Torso)에 붙여서 걷기 동작을 따라 움직인다
@@ -9,11 +9,10 @@ local PicnicGear = {}
 local equippedCallbacks: { (Player, Model) -> () } = {}
 
 PicnicGear.HAT_COLOR = Color3.fromRGB(255, 214, 10) -- 유치원 노란 모자
-PicnicGear.BAG_COLORS = { -- 노랑·분홍 가방 (홍보 그림처럼)
+-- 기본 가방은 모두 노란색 (2026-12-21 결정). 다른 색 가방은 나중에 유료 아이템이나 쪽지 선물로 얻게 한다
+PicnicGear.BAG_COLORS = {
 	Color3.fromRGB(255, 200, 40),
-	Color3.fromRGB(250, 150, 185),
 }
-PicnicGear.STRAP_COLOR = Color3.fromRGB(60, 60, 70)
 
 -- shape: "Cylinder"(세운 원기둥), "Ellipsoid"(납작한 공), "Ball", 없으면 상자
 local function gearPart(
@@ -211,50 +210,65 @@ function PicnicGear.addHat(model: Model, lift: number?): Model?
 	return hat
 end
 
--- 작은 백팩: 가방 + 앞주머니 + 뚜껑 + 어깨끈 두 개
-function PicnicGear.addBackpack(model: Model, color: Color3): Model?
+-- 작은 크로스백: 오른쪽 어깨에서 왼쪽 허리로 비스듬히 내려오는 끈 + 왼쪽 앞 허리의 작은 가방
+--   * 손 선물(황금 쪽지)은 오른손에 들기 때문에 가방은 왼쪽에 둔다
+--   * 망토 선물(특별 쪽지)을 받으면 가방 대신 망토를 맨다 (RewardGear)
+PicnicGear.BAG_NAME = "PicnicBag"
+
+function PicnicGear.addBag(model: Model, color: Color3): Model?
 	local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
 	if not (torso and torso:IsA("BasePart")) then
 		return nil
 	end
 	local s = torso.Size
-	local bagSize = Vector3.new(s.X * 0.62, s.Y * 0.75, 0.55)
-	-- 몸통 뒤쪽(+Z)에 붙인다
-	local back = torso.CFrame * CFrame.new(0, s.Y * 0.02, s.Z / 2 + bagSize.Z / 2 - 0.02)
+	local cf = torso.CFrame
+	local strapColor = color:Lerp(Color3.new(0, 0, 0), 0.3)
 	local bag = Instance.new("Model")
-	bag.Name = "Backpack"
-	gearPart(bag, "Bag", bagSize, color, back)
+	bag.Name = PicnicGear.BAG_NAME
+
+	-- 끈: 오른쪽 어깨(+X 위) → 왼쪽 허리(-X 아래), 앞뒤 두 줄 + 어깨 위를 넘어가는 짧은 조각
+	local shoulder = Vector2.new(s.X * 0.3, s.Y / 2)
+	local hip = Vector2.new(-s.X * 0.42, -s.Y / 2)
+	local along = hip - shoulder
+	local length = along.Magnitude + 0.15
+	local mid = (shoulder + hip) / 2
+	local angle = math.atan2(along.Y, along.X)
+	for _, z in { -s.Z / 2 - 0.035, s.Z / 2 + 0.035 } do
+		gearPart(
+			bag,
+			if z < 0 then "StrapFront" else "StrapBack",
+			Vector3.new(length, 0.2, 0.06),
+			strapColor,
+			cf * CFrame.new(mid.X, mid.Y, z) * CFrame.Angles(0, 0, angle)
+		)
+	end
 	gearPart(
 		bag,
-		"Pocket",
-		Vector3.new(bagSize.X * 0.7, bagSize.Y * 0.38, 0.22),
-		color:Lerp(Color3.new(1, 1, 1), 0.25),
-		back * CFrame.new(0, -bagSize.Y * 0.22, bagSize.Z / 2 + 0.1)
+		"StrapShoulder",
+		Vector3.new(0.2, 0.07, s.Z + 0.13),
+		strapColor,
+		cf * CFrame.new(shoulder.X, s.Y / 2 + 0.03, 0)
 	)
+
+	-- 가방: 왼쪽 앞 허리 (R15는 몸통 아래, R6 대체 모델은 몸통 아래쪽)
+	local bagSize = Vector3.new(s.X * 0.36, s.X * 0.3, 0.28)
+	local hipY = if torso.Name == "Torso" then -s.Y / 2 + 0.35 else -s.Y / 2 - 0.22
+	local pouch = cf * CFrame.new(-s.X * 0.32, hipY, -s.Z / 2 - bagSize.Z / 2 - 0.02)
+	gearPart(bag, "Bag", bagSize, color, pouch)
 	gearPart(
 		bag,
 		"Flap",
-		Vector3.new(bagSize.X + 0.04, bagSize.Y * 0.25, bagSize.Z + 0.06),
-		color:Lerp(Color3.new(0, 0, 0), 0.15),
-		back * CFrame.new(0, bagSize.Y * 0.4, 0)
+		Vector3.new(bagSize.X + 0.04, bagSize.Y * 0.45, 0.06),
+		color:Lerp(Color3.new(0, 0, 0), 0.12),
+		pouch * CFrame.new(0, bagSize.Y * 0.28, -bagSize.Z / 2 - 0.02)
 	)
-	for _, side in { -1, 1 } do
-		-- 어깨 위로 넘어와 앞가슴까지 내려오는 끈
-		gearPart(
-			bag,
-			"StrapTop",
-			Vector3.new(0.25, 0.12, s.Z + 0.1),
-			PicnicGear.STRAP_COLOR,
-			torso.CFrame * CFrame.new(side * s.X * 0.22, s.Y / 2 + 0.04, 0)
-		)
-		gearPart(
-			bag,
-			"StrapFront",
-			Vector3.new(0.25, s.Y * 0.55, 0.08),
-			PicnicGear.STRAP_COLOR,
-			torso.CFrame * CFrame.new(side * s.X * 0.22, s.Y * 0.2, -s.Z / 2 - 0.04)
-		)
-	end
+	gearPart(
+		bag,
+		"Buckle",
+		Vector3.new(0.12, 0.1, 0.04),
+		Color3.fromRGB(250, 250, 250),
+		pouch * CFrame.new(0, bagSize.Y * 0.08, -bagSize.Z / 2 - 0.06)
+	)
 	weldAll(bag, torso :: BasePart)
 	bag.Parent = model
 	return bag
@@ -464,7 +478,7 @@ function PicnicGear.equip(model: Model, index: number)
 	end
 	PicnicGear.applyUniform(model, { skirt = model:GetAttribute("Girl") == true })
 	PicnicGear.addHat(model)
-	PicnicGear.addBackpack(model, bagColor(index))
+	PicnicGear.addBag(model, bagColor(index))
 end
 
 -- 플레이어 아바타의 모자·등 장신구는 유치원 모자·가방과 겹쳐서 뺀다 (머리카락·얼굴 장신구·옷은 그대로)
@@ -508,8 +522,8 @@ function PicnicGear.restorePlayerGear(player: Player, character: Model)
 		-- 플레이어 머리카락은 그대로 두고, 높이 솟은 머리면 모자를 그 위로 올려 얹는다
 		PicnicGear.addHat(character, PicnicGear.hatLift(character))
 	end
-	if not character:FindFirstChild("Backpack") then
-		PicnicGear.addBackpack(character, bagColor(math.abs(player.UserId) % #PicnicGear.BAG_COLORS + 1))
+	if not character:FindFirstChild(PicnicGear.BAG_NAME) then
+		PicnicGear.addBag(character, bagColor(math.abs(player.UserId) % #PicnicGear.BAG_COLORS + 1))
 	end
 end
 

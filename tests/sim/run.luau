@@ -158,7 +158,10 @@ check(alice.Character ~= nil, "접속하면 대기실에 캐릭터 생성")
 task.wait(0.2)
 do
 	local c = alice.Character
-	check(c and c:FindFirstChild("KinderHat") and c:FindFirstChild("Backpack"), "플레이어도 노란 모자·가방")
+	check(
+		c and c:FindFirstChild("KinderHat") and c:FindFirstChild("PicnicBag"),
+		"플레이어도 노란 모자·가방"
+	)
 	check(c and c:FindFirstChild("OwnHat") == nil, "플레이어 원래 모자는 겹쳐서 뺌")
 	check(c and c:FindFirstChild("OwnHair") ~= nil, "머리카락은 그대로")
 	check(
@@ -221,7 +224,7 @@ do
 	end
 	local gearOk = true
 	for _, bot in bots and bots:GetChildren() or {} do
-		local hat, bag = bot:FindFirstChild("KinderHat"), bot:FindFirstChild("Backpack")
+		local hat, bag = bot:FindFirstChild("KinderHat"), bot:FindFirstChild("PicnicBag")
 		if not (hat and bag and hat:FindFirstChild("Crown") and bag:FindFirstChild("Bag")) then
 			gearOk = false
 		end
