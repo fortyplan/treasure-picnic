@@ -3,6 +3,7 @@
 --   * 봇은 Humanoid NPC 모델 (Roblox는 가짜 Player를 만들 수 없음). 이름 앞에 [BOT]
 --   * 서버가 아는 보물 위치를 직접 쓰지 않는다. 시야 반경(25) 안 + 레이캐스트로 가려지지 않은 보물만 "발견"
 --   * 발견 후 반응 지연(0.5~1.5초)을 거쳐 PathfindingService로 이동
+--   * 바위·덤불·상자는 안에 쪽지가 있는지 모른 채 눈에 띄는 것을 골라 뒤져 본다 (SearchService, 4.10절)
 --   * 획득은 사람과 같은 TreasureService.tryClaim (같은 거리·상태 검증)
 --   * 실력은 GameConfig.BOT 값으로 조절 (시야, 반응 지연, 속도 비율, 돌아다니는 무작위성)
 
@@ -23,6 +24,7 @@ local Services = script.Parent
 local MapService = require(Services.MapService)
 local PlayerService = require(Services.PlayerService)
 local ScoreService = require(Services.ScoreService)
+local SearchService = require(Services.SearchService)
 local SpawnService = require(Services.SpawnService)
 local TreasureService = require(Services.TreasureService)
 
@@ -81,7 +83,7 @@ end
 local function lookAround(brain, root: BasePart, now: number)
 	local eye = root.Position + Vector3.new(0, 1.5, 0)
 	local params = nil
-	for _, t in TreasureService.getAvailable() do
+	for _, t in TreasureService.getExposed() do
 		if brain.discovered[t.id] == nil and (t.position - eye).Magnitude <= BOT.SIGHT_RADIUS then
 			params = params or makeRaycastParams()
 			local target = t.position + Vector3.new(0, 0.3, 0)
@@ -92,6 +94,21 @@ local function lookAround(brain, root: BasePart, now: number)
 			end
 		end
 	end
+end
+
+-- 눈에 들어온 뒤져 볼 소품 중 가장 가까운 것. 쪽지가 들어 있는지는 보지 않는다
+local function pickSearchSpot(brain, position: Vector3)
+	local best, bestDist = nil, BOT.SIGHT_RADIUS
+	for id, spot in TreasureService.getSearchSpots() do
+		local d = flatDistance(spot.position, position)
+		if d <= BOT.SIGHT_RADIUS and brain.wantsSearch[id] == nil then
+			brain.wantsSearch[id] = math.random() < BOT.SEARCH_CHANCE
+		end
+		if brain.wantsSearch[id] and d < bestDist then
+			best, bestDist = spot, d
+		end
+	end
+	return best
 end
 
 local function computePath(brain, from: Vector3, to: Vector3)
@@ -192,6 +209,11 @@ local function think(brain)
 		return
 	end
 
+	-- 뒤지는 중에는 그 자리에 서 있는다
+	if brain.searching then
+		return
+	end
+
 	lookAround(brain, root, now)
 
 	-- 쫓던 보물이 없어졌으면 포기
@@ -223,12 +245,48 @@ local function think(brain)
 		end
 		if best then
 			brain.chasing = best.id
+			brain.spot = nil -- 눈에 보이는 쪽지가 먼저
 			computePath(brain, position, best.approach or best.position) -- 가지 위·바위 틈 쪽지는 옆 땅으로
 		end
 	end
 
-	-- 돌아다니기
+	-- 뒤져 보기: 소품 앞까지 가서 사람처럼 잠깐 뒤진다
 	if not brain.chasing then
+		local spot = brain.spot
+		if spot and now - brain.goalSince > BOT.GIVE_UP_SECONDS then
+			brain.wantsSearch[spot.id] = false
+			brain.spot, brain.goal, spot = nil, nil, nil
+		end
+		if spot and flatDistance(spot.position, position) <= GameConfig.SEARCH.DISTANCE - 1 then
+			brain.wantsSearch[spot.id] = false
+			brain.spot, brain.goal, brain.waypoints = nil, nil, nil
+			brain.searching = SearchService.begin(
+				brain.participant,
+				spot.id,
+				function()
+					return if root.Parent then root.Position else nil
+				end,
+				BOT.SEARCH_EXTRA_SECONDS,
+				function()
+					brain.searching = false
+					brain.lastProgressTime = os.clock()
+				end
+			)
+			if brain.searching then
+				humanoid:MoveTo(position - Vector3.new(0, 3, 0)) -- 지금 자리로 = 멈춤
+				return
+			end
+		elseif not spot then
+			spot = pickSearchSpot(brain, position)
+			if spot then
+				brain.spot = spot
+				computePath(brain, position, spot.approach or spot.position)
+			end
+		end
+	end
+
+	-- 돌아다니기
+	if not brain.chasing and not brain.spot then
 		if not brain.goal or flatDistance(brain.goal, position) < 4 or now - brain.goalSince > BOT.GIVE_UP_SECONDS then
 			computePath(brain, position, pickWanderGoal(brain, position))
 		end
@@ -276,6 +334,9 @@ function BotService.spawnBots(count: number)
 			participant = participant,
 			discovered = {},
 			ignored = {},
+			wantsSearch = {}, -- 소품 자리 ID → 뒤져 볼지 (한 번 정하면 그대로, 뒤졌으면 false)
+			spot = nil, -- 뒤지러 가는 소품
+			searching = false,
 			chasing = nil,
 			goal = nil,
 			goalSince = os.clock(),

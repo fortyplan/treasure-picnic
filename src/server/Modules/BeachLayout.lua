@@ -20,7 +20,7 @@ BeachLayout.ID_PREFIX = "SB"
 BeachLayout.ORIGIN = Vector3.new(1200, 0, 0) -- 공원·대기실과 멀리 떨어진 곳 (4의 배수)
 BeachLayout.SEED = 577
 BeachLayout.LAYOUT_COUNT = 4
-BeachLayout.PROPS_PER_LAYOUT = 40
+BeachLayout.PROPS_PER_LAYOUT = 56
 BeachLayout.VERSION = 3
 
 -- 시간대별 조명 보정 (MapService가 LightingPresets 위에 덮어쓴다).
@@ -457,7 +457,21 @@ BeachLayout.NPCS = {
 }
 
 -- 소품 배치에 쓰는 해변 소품
-BeachLayout.PROP_KINDS = { "Palm", "Palm", "Palm", "Umbrella", "Umbrella", "Chair", "Rock", "Rock", "Bucket" }
+BeachLayout.PROP_KINDS = {
+	"Palm",
+	"Palm",
+	"Umbrella",
+	"Chair",
+	"Rock",
+	"Rock",
+	"Rock",
+	"Bucket",
+	"Bucket",
+	"Crate",
+	"Crate",
+	"Cooler",
+	"Cooler",
+}
 
 -- 소품 종류별 쪽지 숨길 자리 (MapLayout.PROP_SPOTS와 같은 형식)
 BeachLayout.PROP_SPOTS = {
@@ -484,17 +498,44 @@ BeachLayout.PROP_SPOTS = {
 		},
 		{ pose = "Ground", offset = Vector3.new(3, 0, 0), spot = "Chair", unscaled = true },
 	},
+	-- 뒤져 보는 소품 (4.10절): 돋보기가 뜨고, 찾아보기 전에는 쪽지가 있는지 알 수 없다
 	Rock = {
-		{ pose = "Tuck", offset = Vector3.new(2.2, 0, 0), approach = Vector3.new(4.2, 0, 0), spot = "RockUnder" },
 		{
-			pose = "Wedge",
-			offset = Vector3.new(-0.3, 0.8, 1.9),
-			approach = Vector3.new(-3.4, 0, 1.9),
-			spot = "RockCrevice",
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(-0.1, 2.3, 1.2),
+			approach = Vector3.new(4.2, 0, 0.8),
+			spot = "RockUnder",
 		},
 	},
 	Bucket = {
-		{ pose = "Wedge", offset = Vector3.new(0, 1.6, 0), approach = Vector3.new(2.4, 0, 0), spot = "BucketIn" }, -- 양동이에 꽂힘
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 1.6, 0),
+			approach = Vector3.new(2.6, 0, 0),
+			spot = "BucketIn",
+		},
+	},
+	Crate = {
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 2.1, 0),
+			approach = Vector3.new(0, 0, -3),
+			spot = "CrateIn",
+			unscaled = true,
+		},
+	},
+	Cooler = {
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 1.8, 0),
+			approach = Vector3.new(0, 0, -2.8),
+			spot = "CoolerIn",
+			unscaled = true,
+		},
 	},
 }
 

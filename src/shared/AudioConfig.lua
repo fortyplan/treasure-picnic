@@ -17,6 +17,8 @@ local AudioConfig: { [string]: SoundInfo } = {
 	CollectSpecial = { id = PING, volume = 0.8, speed = 0.7 },
 	CollectEvent = { id = PING, volume = 0.6, speed = 1.45 },
 	CollectDud = { id = PING, volume = 0.55, speed = 0.45 }, -- 꽝 쪽지: 낮고 김빠지는 "뿌웅" (재미있는 소리로 바꾸기 좋은 1순위)
+	SearchRustle = { id = SWOOSH, volume = 0.35, speed = 1.7 }, -- 바위·덤불·상자를 뒤지는 소리
+	SearchEmpty = { id = CLICK, volume = 0.5, speed = 0.55 }, -- 뒤졌는데 아무것도 없을 때 "툭"
 	NpcHint = { id = CLICK, volume = 0.45, speed = 1.4 }, -- NPC가 힌트를 말해 줄 때
 	FinalEvent = { id = SWOOSH, volume = 0.7, speed = 0.8 },
 	Tick = { id = CLICK, volume = 0.5, speed = 1 },

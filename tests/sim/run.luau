@@ -47,6 +47,12 @@ GameConfig.SAVE_RETRY_DELAY = 0.05
 local visibilityViolations = 0
 local dudLeaks = 0 -- 꽝 쪽지가 주워지기 전에 "Dud"로 보내지면 안 됨
 local visibleTo = {} -- player → { id → info }
+local hiddenLeaks = 0 -- 뒤지기 전에 숨은 쪽지를 알려 주면 안 됨
+local foundJustNow = {} -- player → true: 방금 뒤져서 찾은 사람
+local searchResults = { found = 0, empty = 0, cancelled = 0 }
+local isHidden = function(_id)
+	return false
+end
 H.onFire = function(kind, target, payload)
 	if kind == "TreasureVisible" then
 		local player = target
@@ -57,10 +63,17 @@ H.onFire = function(kind, target, payload)
 				visibilityViolations += 1
 			end
 			visibleTo[player][t.id] = t
+			if isHidden(t.id) and not foundJustNow[player] then
+				hiddenLeaks += 1
+			end
 			if t.type == "Dud" then
 				dudLeaks += 1
 			end
 		end
+		foundJustNow[player] = nil
+	elseif kind == "SearchResult" then
+		searchResults[payload.result] += 1
+		foundJustNow[target] = payload.result == "found" or nil
 	elseif kind == "TreasureHidden" then
 		visibleTo[target] = visibleTo[target] or {}
 		for _, id in payload do
@@ -78,6 +91,11 @@ local Services = SSS.Server.Services
 local RoundService = H.require(Services.RoundService)
 local TreasureService = H.require(Services.TreasureService)
 local ScoreService = H.require(Services.ScoreService)
+local SearchService = H.require(Services.SearchService)
+isHidden = function(id)
+	local t = TreasureService.get(id)
+	return t ~= nil and t.hidden
+end
 local AntiExploit = H.require(SSS.Server.Modules.AntiExploit)
 local PicnicGearUniformShirt = H.require(RS.Shared.PicnicGear).UNIFORM.shirt
 local MapService = H.require(Services.MapService)
@@ -110,6 +128,7 @@ end
 local function humanBrain(player, stopFlag)
 	task.spawn(function()
 		local wanderTarget = nil
+		local triedSpots = {}
 		while not stopFlag.stop do
 			task.wait(0.1)
 			local root = rootOf(player)
@@ -123,6 +142,20 @@ local function humanBrain(player, stopFlag)
 				if d < bestD then
 					best, bestD = t, d
 				end
+			end
+			-- 7스터드 안에 아직 안 뒤진 소품이 있으면 뒤져 본다
+			local near = nil
+			for id, spot in TreasureService.getSearchSpots() do
+				local d = Vector3.new(spot.position.X - pos.X, 0, spot.position.Z - pos.Z).Magnitude
+				if d <= GameConfig.SEARCH.DISTANCE and not triedSpots[id] then
+					near = id
+				end
+			end
+			if near then
+				triedSpots[near] = true
+				H.clientFire(player, "RequestSearch", near)
+				task.wait(GameConfig.SEARCH.SECONDS + 0.1)
+				continue
 			end
 			local target
 			if best then
@@ -304,6 +337,103 @@ check(
 	"보물 33개 (24/5/1 + 꽝 3)",
 	#available
 )
+local hiddenCount, spotCount = 0, 0
+for _, t in available do
+	hiddenCount += if t.hidden then 1 else 0
+end
+for _ in TreasureService.getSearchSpots() do
+	spotCount += 1
+end
+check(
+	hiddenCount == GameConfig.SEARCH.HIDDEN_COUNT and #TreasureService.getExposed() == 33 - hiddenCount,
+	"쪽지 22개는 뒤져야 나오고 11개는 보임",
+	hiddenCount
+)
+-- 뒤져 볼 소품: 화면의 소품 속성에는 자리만 있고 쪽지가 있는지는 없다
+do
+	local tagged, clean = 0, true
+	local allowed = { SearchId = true, SearchPos = true, Hinge = true }
+	for _, model in H.workspace.Maps.PicnicPark.ActiveLayout:GetChildren() do
+		local id = model:GetAttribute("SearchId")
+		if id then
+			tagged += 1
+			clean = clean and TreasureService.getSearchSpots()[id] ~= nil
+		end
+		for name in model:GetAttributes() do
+			clean = clean and allowed[name] == true
+		end
+	end
+	check(
+		tagged == spotCount and clean,
+		"돋보기 소품에 쪽지 유무가 드러나지 않음",
+		tagged .. "/" .. spotCount
+	)
+end
+-- 뒤지기 규칙 (4.10절)
+do
+	local function spotWhere(hasNote)
+		-- 출발선(남쪽)에서 가장 먼 곳: 봇이 먼저 꺼내 가지 않게
+		local bestId, best = nil, nil
+		for id, spot in TreasureService.getSearchSpots() do
+			if (TreasureService.getHiddenAt(id) ~= nil) == hasNote then
+				if not best or spot.position.Z < best.position.Z then
+					bestId, best = id, spot
+				end
+			end
+		end
+		return bestId, best
+	end
+	local function stand(player, spot, away)
+		rootOf(player).CFrame = CFrame.new(spot.approach + Vector3.new(away or 0, 3, 0))
+	end
+	local wait = GameConfig.SEARCH.SECONDS + 0.2
+	local fullId, fullSpot = spotWhere(true)
+	local note = TreasureService.getHiddenAt(fullId)
+	stand(alice, fullSpot)
+	H.clientFire(alice, "RequestPickup", note.id)
+	task.wait(0.05)
+	check(note.status == "Available", "ID를 짐작해도 뒤지지 않고는 못 주움")
+	local before = searchResults.cancelled
+	H.clientFire(alice, "RequestSearch", fullId)
+	task.wait(0.2)
+	stand(alice, fullSpot, 40)
+	task.wait(wait)
+	check(
+		note.status == "Available" and searchResults.cancelled == before + 1,
+		"뒤지다 멀어지면 취소되고 쪽지는 그대로"
+	)
+	before = searchResults.found
+	stand(alice, fullSpot)
+	-- 봇이 먼저 찾아갔으면 다른 자리로 (봇도 뛰는 중이라 드물게 생긴다)
+	if note.status ~= "Available" then
+		fullId, fullSpot = spotWhere(true)
+		note = TreasureService.getHiddenAt(fullId)
+		stand(alice, fullSpot)
+	end
+	H.clientFire(alice, "RequestSearch", fullId)
+	H.clientFire(alice, "RequestSearch", fullId) -- 연타
+	task.wait(wait)
+	check(searchResults.found == before + 1 and note.status ~= "Available", "뒤지면 쪽지를 찾아 바로 획득")
+	before = searchResults.empty
+	H.clientFire(alice, "RequestSearch", fullId)
+	task.wait(wait)
+	check(searchResults.empty == before + 1, "이미 꺼내 간 곳은 비어 있음")
+	local emptyId, emptySpot = spotWhere(false)
+	before = searchResults.empty
+	stand(alice, emptySpot)
+	H.clientFire(alice, "RequestSearch", emptyId)
+	task.wait(wait)
+	check(searchResults.empty == before + 1, "쪽지가 없는 곳은 없다고 알려 줌")
+	stand(alice, emptySpot, 60)
+	H.clientFire(alice, "RequestSearch", emptyId)
+	H.clientFire(alice, "RequestSearch", "nope")
+	task.wait(0.1)
+	local s = AntiExploit.getStrikes(alice)
+	check(
+		(s.search_too_far or 0) >= 1 and (s.search_unknown_spot or 0) >= 1,
+		"멀리서·없는 자리 뒤지기는 거부·기록"
+	)
+end
 check(H.workspace:FindFirstChild("LocalTreasures") == nil, "보물이 Workspace에 없음")
 
 -- 힌트 NPC (4.7절)
@@ -386,11 +516,18 @@ stop1.stop = true
 check(sawFinal, "마지막 구간 이벤트 시작")
 check(eventCount == 3, "반짝 쪽지 3개", eventCount)
 check(visibilityViolations == 0, "반경 60 밖 보물은 보내지 않음", visibilityViolations)
+check(hiddenLeaks == 0, "뒤지기 전에는 숨은 쪽지를 아무에게도 알리지 않음", hiddenLeaks)
 check(dudLeaks == 0, "꽝 쪽지는 일반 쪽지로 보임", dudLeaks)
 local collected = H.events("TreasureCollected")
 local byBot, byHuman = 0, 0
 local dudsPicked = 0
 local seenIds, dup = {}, 0
+local botSearched = 0
+for _, e in collected do
+	if e.payload.isBot and isHidden(e.payload.treasureId) then
+		botSearched += 1
+	end
+end
 for _, e in collected do
 	if seenIds[e.payload.treasureId] then
 		dup += 1
@@ -412,6 +549,7 @@ end
 print(("    (라운드 1 획득: 사람 %d개, 봇 %d개, 꽝 %d개)"):format(byHuman, byBot, dudsPicked))
 check(byHuman > 0, "사람이 줍기 성공")
 check(byBot > 0, "봇도 시야로 찾아서 줍기")
+print(("    (봇이 뒤져서 찾은 쪽지 %d개)"):format(botSearched))
 check(dup == 0, "같은 보물 중복 획득 없음, 꽝은 0점")
 
 -- 쪽지 선물 (4.8절): 이번 판에 받은 선물은 이번 판에는 입지 않는다
@@ -575,7 +713,7 @@ check(botsInBeach, "봇도 해변 출발선에서 시작")
 local bots2 = #H.workspace.Bots:GetChildren()
 check(bots2 == 8, "봇 8명 (2명 + 8)", bots2)
 -- 같은 보물 위에 두 사람을 세우고 같은 프레임에 요청
-local target = TreasureService.getAvailable()[1]
+local target = TreasureService.getExposed()[1]
 for _, p in { alice, bob } do
 	rootOf(p).CFrame = CFrame.new(target.position + Vector3.new(0, 3, 0))
 end
@@ -590,9 +728,55 @@ for i = before + 1, #H.events("TreasureCollected") do
 	end
 end
 check(claims == 1, "두 명이 동시에 주워도 한 명만 점수", claims)
+-- 같은 소품을 두 사람이 같이 뒤지기
+do
+	local note
+	for _, t in TreasureService.getAvailable() do
+		note = if t.hidden then t else note
+	end
+	for _, p in { alice, bob } do
+		rootOf(p).CFrame = CFrame.new(note.approach + Vector3.new(0, 3, 0))
+	end
+	local found = searchResults.found
+	local collectedNow = #H.events("TreasureCollected")
+	H.clientFire(alice, "RequestSearch", note.spawnPointId)
+	H.clientFire(bob, "RequestSearch", note.spawnPointId)
+	task.wait(GameConfig.SEARCH.SECONDS + 0.2)
+	local n = 0
+	for i = collectedNow + 1, #H.events("TreasureCollected") do
+		if H.events("TreasureCollected")[i].payload.treasureId == note.id then
+			n += 1
+		end
+	end
+	check(n == 1 and searchResults.found <= found + 1, "같은 곳을 같이 뒤져도 한 명만 얻음", n)
+	-- 봇도 같은 규칙으로 뒤진다
+	local bot
+	for _, p in ScoreService.list() do
+		bot = if p.isBot then p else bot
+	end
+	local left
+	for _, t in TreasureService.getAvailable() do
+		left = if t.hidden then t else left
+	end
+	local result
+	local ok = SearchService.begin(
+		bot,
+		left.spawnPointId,
+		function()
+			return left.approach + Vector3.new(0, 3, 0)
+		end,
+		0,
+		function(r)
+			result = r
+		end
+	)
+	task.wait(GameConfig.SEARCH.SECONDS + 0.2)
+	-- 이 봇이 이미 다른 곳을 뒤지는 중이면 겹쳐서 시작하지 못한다
+	check((ok and result ~= nil) or not ok, "봇도 같은 함수로 뒤짐", result)
+end
 -- 먼 보물 요청
 local far
-for _, t in TreasureService.getAvailable() do
+for _, t in TreasureService.getExposed() do
 	if (t.position - rootOf(bob).CFrame.Position).Magnitude > 30 then
 		far = t
 		break

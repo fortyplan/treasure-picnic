@@ -21,7 +21,7 @@ DreamLayout.ID_PREFIX = "DL"
 DreamLayout.ORIGIN = Vector3.new(-1200, 0, 0) -- 공원(0)·해변(+1200)·대기실과 멀리 떨어진 곳 (4의 배수)
 DreamLayout.SEED = 911
 DreamLayout.LAYOUT_COUNT = 4
-DreamLayout.PROPS_PER_LAYOUT = 40
+DreamLayout.PROPS_PER_LAYOUT = 56
 DreamLayout.VERSION = 1
 
 DreamLayout.HALF_SIZE = 220 -- 440 x 440
@@ -636,7 +636,21 @@ DreamLayout.NPCS = {
 }
 
 -- 소품 배치에 쓰는 소품
-DreamLayout.PROP_KINDS = { "Tree", "Tree", "Bush", "Bush", "Bench", "Bench", "Planter", "Planter", "Bin" }
+DreamLayout.PROP_KINDS = {
+	"Tree",
+	"Tree",
+	"Bush",
+	"Bush",
+	"Bush",
+	"Bench",
+	"Planter",
+	"Planter",
+	"Bin",
+	"Bin",
+	"Crate",
+	"GiftBox",
+	"GiftBox",
+}
 
 DreamLayout.PROP_SPOTS = {
 	Tree = {
@@ -648,9 +662,6 @@ DreamLayout.PROP_SPOTS = {
 		},
 		{ pose = "Ground", offset = Vector3.new(-2.2, 0, 0.4), spot = "Tree" },
 	},
-	Bush = {
-		{ pose = "Branch", offset = Vector3.new(0.65, 2.3, 0.3), approach = Vector3.new(3.2, 0, 1.6), spot = "BushIn" },
-	},
 	Bench = {
 		{
 			pose = "Seat",
@@ -661,19 +672,55 @@ DreamLayout.PROP_SPOTS = {
 		},
 		{ pose = "Ground", offset = Vector3.new(-1, 0, 0.1), approach = Vector3.new(-1, 0, -2.6), unscaled = true },
 	},
-	Planter = {
-		-- 꽃 화분 속 (꽃 사이에 꽂힘), 화분 옆 땅
+	-- 뒤져 보는 소품 (4.10절): 돋보기가 뜨고, 찾아보기 전에는 쪽지가 있는지 알 수 없다
+	Bush = {
 		{
-			pose = "Wedge",
-			offset = Vector3.new(0.8, 2.0, 0),
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 2.7, 0),
+			approach = Vector3.new(3.2, 0, 1.6),
+			spot = "BushIn",
+		},
+	},
+	Planter = {
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 2.6, 0),
 			approach = Vector3.new(3.4, 0, 0),
 			spot = "PlanterIn",
 			unscaled = true,
 		},
-		{ pose = "Ground", offset = Vector3.new(0, 0, -2.6), spot = "Planter", unscaled = true },
 	},
 	Bin = {
-		{ pose = "Ground", offset = Vector3.new(0, 0, 1.9), spot = "Bin", unscaled = true }, -- 쓰레기통 뒤
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 3.1, 0),
+			approach = Vector3.new(0, 0, 3),
+			spot = "BinIn",
+			unscaled = true,
+		},
+	},
+	Crate = {
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 2.1, 0),
+			approach = Vector3.new(0, 0, -3),
+			spot = "CrateIn",
+			unscaled = true,
+		},
+	},
+	GiftBox = {
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 2.2, 0),
+			approach = Vector3.new(0, 0, -3),
+			spot = "GiftBoxIn",
+			unscaled = true,
+		},
 	},
 }
 
