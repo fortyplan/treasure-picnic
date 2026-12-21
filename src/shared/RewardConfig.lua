@@ -28,6 +28,7 @@ RewardConfig.HELD = {
 	{ id = "Balloon", slot = "Hand" }, -- 헬륨 풍선 (손 위에 둥둥)
 	{ id = "Lollipop", slot = "Hand" }, -- 왕사탕
 	{ id = "CottonCandy", slot = "Hand" }, -- 솜사탕
+	{ id = "Pinwheel", slot = "Hand" }, -- 바람개비 (뛰면 빙글빙글)
 } :: { RewardItem }
 
 -- 어떤 쪽지가 어떤 선물 목록을 주는지. 여기 없는 쪽지(일반·반짝·꽝)는 선물이 없다
