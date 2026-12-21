@@ -17,7 +17,7 @@ local Modules = script.Parent.Parent.Modules
 local RoundState = require(Modules.RoundState)
 local CharacterRig = require(Modules.CharacterRig)
 local NpcAnimator = require(Modules.NpcAnimator)
-local PicnicGear = require(Modules.PicnicGear)
+local PicnicGear = require(Shared.PicnicGear)
 
 local Services = script.Parent
 local MapService = require(Services.MapService)

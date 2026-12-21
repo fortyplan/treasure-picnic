@@ -7,6 +7,7 @@
 -- 화면 입력은 막지 않는다 (버튼이 아니라 Frame이라 터치가 그대로 지나간다).
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -14,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Localization = require(Shared.Localization)
 local Remotes = require(Shared.Remotes)
 local RewardConfig = require(Shared.RewardConfig)
+local RewardGear = require(Shared.RewardGear)
 local TreasureConfig = require(Shared.TreasureConfig)
 
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -35,6 +37,13 @@ local scoreLabel: TextLabel
 local messageLabel: TextLabel
 local token = 0
 local setGiftLayout: (boolean) -> ()
+local clearGift: () -> ()
+local giftView: ViewportFrame
+local giftCamera: Camera
+local giftModel: Model? = nil
+local giftSpin: RBXScriptConnection? = nil
+local sheetH = 200 -- 이번 쪽지를 펼친 높이 (선물 쪽지는 그림 자리만큼 더 길다)
+local GIFT_HEIGHT_RATIO = 1.45
 local paperW, paperH, foldSide = 300, 200, 84
 
 local function tween(
@@ -144,6 +153,21 @@ local function build()
 		TextWrapped = true,
 		MaxTextSize = if compact then 18 else 24,
 	})
+	-- 선물 그림 (4.8절): 선물 모양을 작은 3D 창에 띄워 천천히 돌린다
+	giftView = Instance.new("ViewportFrame")
+	giftView.Name = "GiftView"
+	giftView.AnchorPoint = Vector2.new(0.5, 0)
+	giftView.BackgroundTransparency = 1
+	giftView.Ambient = Color3.fromRGB(170, 170, 170)
+	giftView.LightColor = Color3.fromRGB(255, 255, 255)
+	giftView.LightDirection = Vector3.new(-1, -1, 1)
+	giftView.ZIndex = 4
+	giftView.Visible = false
+	giftView.Parent = sheet
+	giftCamera = Instance.new("Camera")
+	giftCamera.FieldOfView = 30
+	giftCamera.Parent = giftView
+	giftView.CurrentCamera = giftCamera
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
@@ -175,19 +199,73 @@ local function fill(treasureType: string, score: number)
 		messageLabel.Text = ""
 		messageLabel.Visible = false
 	end
-	setGiftLayout(false)
+	clearGift()
+	-- 선물이 나오는 쪽지(특별·황금)는 처음부터 그림 자리를 둔 배치로 펼친다
+	local hasGift = RewardConfig.poolFor(treasureType) ~= nil
+	sheetH = if hasGift then math.floor(paperH * GIFT_HEIGHT_RATIO) else paperH
+	setGiftLayout(hasGift)
 end
 
--- 쪽지 선물 줄 (4.8절): 점수를 조금 위로 올리고 아래에 "선물: 다음 판에 왕관!"
+-- 선물 쪽지 배치 (4.8절): 위에 쪽지 이름, 가운데 큰 선물 그림, 그 아래 "다음 판에 ○○!", 맨 아래 작은 점수
 function setGiftLayout(on: boolean)
-	scoreLabel.Position = UDim2.fromScale(0.5, if on then 0.36 else 0.42)
-	scoreLabel.Size = UDim2.fromScale(0.6, if on then 0.28 else 0.34)
-	messageLabel.Position = UDim2.fromScale(0.5, if on then 0.68 else 0.42)
-	messageLabel.Size = UDim2.fromScale(0.86, if on then 0.24 else 0.42)
+	giftView.Visible = on
+	if on then
+		titleLabel.Position = UDim2.fromScale(0.5, 0.05)
+		titleLabel.Size = UDim2.fromScale(0.86, 0.16)
+		giftView.Position = UDim2.fromScale(0.5, 0.21)
+		giftView.Size = UDim2.fromScale(0.62, 0.47)
+		messageLabel.Position = UDim2.fromScale(0.5, 0.68)
+		messageLabel.Size = UDim2.fromScale(0.9, 0.15)
+		scoreLabel.Position = UDim2.fromScale(0.5, 0.84)
+		scoreLabel.Size = UDim2.fromScale(0.4, 0.12)
+	else
+		titleLabel.Position = UDim2.fromScale(0.5, 0.1)
+		titleLabel.Size = UDim2.fromScale(0.86, 0.3)
+		messageLabel.Position = UDim2.fromScale(0.5, 0.42)
+		messageLabel.Size = UDim2.fromScale(0.86, 0.42)
+		scoreLabel.Position = UDim2.fromScale(0.5, 0.42)
+		scoreLabel.Size = UDim2.fromScale(0.6, 0.34)
+	end
 	messageLabel.TextColor3 = if on then Color3.fromRGB(150, 70, 200) else UIKit.COLORS.ink
 end
 
--- 방금 펼친 쪽지에 받은 선물을 적는다 (TreasureCollected 바로 뒤에 RewardEarned가 온다)
+function clearGift()
+	if giftSpin then
+		giftSpin:Disconnect()
+		giftSpin = nil
+	end
+	if giftModel then
+		giftModel:Destroy()
+		giftModel = nil
+	end
+end
+
+-- 선물 모양을 3D 창 가운데에 놓고 카메라를 맞춘다. 좌우로 천천히 흔들어 입체로 보이게
+local function showGiftModel(itemId: string)
+	clearGift()
+	local model, backView = RewardGear.preview(itemId)
+	if not model then
+		return
+	end
+	local center, extent = RewardGear.bounds(model)
+	local base = model:GetPivot()
+	model.Parent = giftView
+	giftModel = model
+	local facing = if backView then 1 else -1 -- 캐릭터 앞은 -Z, 망토는 등(+Z)에서 본다
+	local distance = extent / (2 * math.tan(math.rad(giftCamera.FieldOfView / 2))) * 1.05
+	local eye = center + Vector3.new(if backView then 0.8 else 0.3, 0.25, facing).Unit * distance
+	giftCamera.CFrame = CFrame.lookAt(eye, center)
+	local started = os.clock()
+	giftSpin = RunService.RenderStepped:Connect(function()
+		if not holder.Visible or giftModel ~= model then
+			return
+		end
+		local angle = math.sin((os.clock() - started) * 1.6) * math.rad(28)
+		model:PivotTo(CFrame.new(center) * CFrame.Angles(0, angle, 0) * CFrame.new(-center) * base)
+	end)
+end
+
+-- 방금 펼친 쪽지에 받은 선물을 보여 준다 (TreasureCollected 바로 뒤에 RewardEarned가 온다)
 function NoteRevealController.showGift(itemId: string)
 	if not RewardConfig.get(itemId) or not holder.Visible then
 		return
@@ -195,6 +273,7 @@ function NoteRevealController.showGift(itemId: string)
 	setGiftLayout(true)
 	messageLabel.Text = Localization.format("Reward.NextRound", { item = Localization.get("Reward." .. itemId) })
 	messageLabel.Visible = true
+	pcall(showGiftModel, itemId) -- 그림이 안 만들어져도 글자는 보인다
 end
 
 function NoteRevealController.show(treasureType: string, score: number)
@@ -213,7 +292,7 @@ function NoteRevealController.show(treasureType: string, score: number)
 	strip.Rotation = 38
 	strip.BackgroundTransparency = 0
 	sheet.Visible = false
-	sheet.Size = UDim2.fromOffset(paperW, paperH)
+	sheet.Size = UDim2.fromOffset(paperW, sheetH)
 	setTextTransparency(0)
 	scale.Scale = 0.3
 
@@ -236,7 +315,7 @@ function NoteRevealController.show(treasureType: string, score: number)
 		sheet.Size = UDim2.fromOffset(foldSide, foldSide)
 		setTextTransparency(1)
 		tween(sheet, 0.2, { Size = UDim2.fromOffset(paperW, foldSide) })
-		tween(sheet, 0.22, { Size = UDim2.fromOffset(paperW, paperH) }, Enum.EasingStyle.Back, 0.22)
+		tween(sheet, 0.22, { Size = UDim2.fromOffset(paperW, sheetH) }, Enum.EasingStyle.Back, 0.22)
 		for _, label in { titleLabel, scoreLabel, messageLabel } do
 			tween(label, 0.25, { TextTransparency = 0 }, Enum.EasingStyle.Quad, 0.4)
 		end

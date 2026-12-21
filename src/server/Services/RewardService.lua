@@ -14,9 +14,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
 local RewardConfig = require(Shared.RewardConfig)
 
-local Modules = script.Parent.Parent.Modules
-local PicnicGear = require(Modules.PicnicGear)
-local RewardGear = require(Modules.RewardGear)
+local PicnicGear = require(Shared.PicnicGear)
+local RewardGear = require(Shared.RewardGear)
 
 local Services = script.Parent
 local ScoreService = require(Services.ScoreService)
