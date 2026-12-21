@@ -7,6 +7,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -141,6 +142,64 @@ end
 
 function MapService.getLobbySpawn(): BasePart
 	return workspace.Lobby.LobbySpawn
+end
+
+-- 대기실 시작 자리 목록 (이름순 = 가운데부터). 없으면 발판 하나.
+function MapService.getLobbySpots(): { BasePart }
+	local list = {}
+	local folder = workspace.Lobby:FindFirstChild("LobbySpots")
+	if folder then
+		for _, spot in folder:GetChildren() do
+			if spot:IsA("BasePart") then
+				table.insert(list, spot)
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.Name < b.Name
+		end)
+	end
+	if #list == 0 then
+		table.insert(list, MapService.getLobbySpawn())
+	end
+	return list
+end
+
+local SPOT_CLEAR_RADIUS = 2.5 -- 이 안에 다른 사람이 서 있으면 그 자리는 찬 것
+
+-- 대기실에서 player가 설 자리. 다른 사람이 서 있지 않은 자리 중 가장 앞(가운데) 자리.
+-- taken: 같은 순간에 여러 명을 옮길 때 이미 나눠 준 자리 번호 (그 번호를 채워 준다)
+function MapService.lobbyCFrameFor(player: Player?, taken: { [number]: boolean }?): CFrame
+	local spots = MapService.getLobbySpots()
+	local others = {}
+	for _, other in Players:GetPlayers() do
+		local character = other ~= player and other.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			table.insert(others, root.CFrame.Position)
+		end
+	end
+	local best, bestCrowd = 1, math.huge
+	for i, spot in spots do
+		if not (taken and taken[i]) then
+			local pos = spot.CFrame.Position
+			local crowd = 0
+			for _, o in others do
+				if Vector3.new(o.X - pos.X, 0, o.Z - pos.Z).Magnitude < SPOT_CLEAR_RADIUS then
+					crowd += 1
+				end
+			end
+			if crowd == 0 then
+				best, bestCrowd = i, 0
+				break
+			elseif crowd < bestCrowd then
+				best, bestCrowd = i, crowd
+			end
+		end
+	end
+	if taken then
+		taken[best] = true
+	end
+	return spots[best].CFrame
 end
 
 local function activeFolder(mapId: string): Instance?

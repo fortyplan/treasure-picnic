@@ -19,7 +19,7 @@ local DevService = {}
 
 local function teleport(player: Player, where: string)
 	if where == "Lobby" then
-		PlayerService.teleportCharacter(player, MapService.getLobbySpawn().CFrame)
+		PlayerService.teleportCharacter(player, MapService.lobbyCFrameFor(player))
 	elseif where == "StartLine" then
 		local positions = MapService.getStartPositions()
 		local index = (player.UserId % #positions) + 1

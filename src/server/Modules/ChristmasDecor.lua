@@ -708,6 +708,13 @@ function ChristmasDecor.decorateLobby(lobby: Instance, center: Vector3, half: nu
 	if spawn and spawn:IsA("BasePart") then
 		avoid:add(spawn.CFrame.Position, 8)
 	end
+	-- 사람마다 다른 시작 자리도 비워 둔다
+	local spots = lobby:FindFirstChild("LobbySpots")
+	for _, spot in if spots then spots:GetChildren() else {} do
+		if spot:IsA("BasePart") then
+			avoid:add(spot.CFrame.Position, 4)
+		end
+	end
 	local paths = lobby:FindFirstChild("Paths")
 	local site = {
 		origin = center,
