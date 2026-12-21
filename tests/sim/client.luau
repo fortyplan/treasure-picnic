@@ -348,11 +348,63 @@ serverSends("TreasureCollected", {
 	collectorId = "bot:1",
 	collectorName = "[BOT] Pip",
 	isBot = true,
+	position = Vector3.new(10, 0.35, 60),
 })
 frames(2)
 print("    알림: " .. announce.Text)
 check(string.find(announce.Text, "Pip") ~= nil, "특별 쪽지 전체 알림 (이름만)")
 check(localTreasures:FindFirstChild("T1_02") == nil, "남이 주운 보물은 바로 사라짐")
+task.wait(0.4)
+local fireworks = H.workspace:FindFirstChild("FireworksLocal")
+check(fireworks ~= nil and #fireworks:GetChildren() > 0, "남이 특별 쪽지를 주우면 그 자리에 폭죽")
+check(gui("SpecialMomentGui") == nil, "남이 주우면 내 화면 장면은 없음")
+
+-- 내가 특별 쪽지를 주우면: 폭죽 + 내 아바타를 도는 슬로우모션 장면 (6.6절)
+serverSends("TreasureVisible", { { id = "T1_04", type = "Special", position = Vector3.new(1, 0.35, 52) } })
+frames(2)
+camera.CameraType = Enum.CameraType.Custom
+local oldFov = camera.FieldOfView
+serverSends("TreasureCollected", {
+	treasureId = "T1_04",
+	treasureType = "Special",
+	score = 50,
+	collectorId = "user:42",
+	collectorName = "Tester",
+	isBot = false,
+	position = Vector3.new(1, 0.35, 52),
+})
+serverSends("RewardEarned", { itemId = "Crown" })
+frames(30)
+local moment = gui("SpecialMomentGui")
+check(
+	moment ~= nil and moment:FindFirstChild("Skip") ~= nil,
+	"내가 특별 쪽지를 주우면 장면 시작 (건너뛰기 버튼)"
+)
+check(camera.CameraType == Enum.CameraType.Scriptable, "장면 카메라")
+local momentWorld = H.workspace:FindFirstChild("SpecialMomentLocal")
+check(momentWorld and momentWorld:FindFirstChild("T1_04") ~= nil, "화면의 쪽지를 장면이 넘겨받음")
+check(root.Anchored == true, "장면 동안 제자리")
+local camBefore = camera.CFrame
+frames(120) -- 2초쯤
+check((camera.CFrame.Position - camBefore.Position).Magnitude > 1, "카메라가 아바타 둘레를 돈다")
+local momentSheet = momentWorld and momentWorld:FindFirstChild("Sheet")
+check(momentSheet and momentSheet.Transparency == 0 and momentSheet.Size.X > 1, "쪽지를 펼친다")
+check(
+	not (reveal.Visible and string.find(sheet.Title.Text, "특별") ~= nil),
+	"장면 중에는 화면 가운데 쪽지 펼치기를 미룬다"
+)
+H.instanceSignal(moment.Skip, "Activated"):Fire()
+task.wait(0.05)
+frames(2)
+check(
+	gui("SpecialMomentGui") == nil and H.workspace:FindFirstChild("SpecialMomentLocal") == nil,
+	"건너뛰면 장면 정리"
+)
+check(camera.CameraType == Enum.CameraType.Custom and camera.FieldOfView == oldFov, "카메라 원래대로")
+check(root.Anchored == false, "다시 움직일 수 있음")
+print("    장면 뒤 쪽지: " .. sheet.Title.Text .. " / " .. sheet.Message.Text)
+check(reveal.Visible and string.find(sheet.Score.Text, "50") ~= nil, "장면이 끝나면 쪽지 펼치기 (+50)")
+check(sheet.GiftView.Visible and sheet.Message.Text ~= "", "미뤄 둔 선물 그림도 보여 줌")
 serverSends("FinalEventStarted", { endsAt = now + 30, count = 3 })
 frames(2)
 print("    알림: " .. announce.Text)

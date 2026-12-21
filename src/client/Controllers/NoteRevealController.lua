@@ -20,6 +20,7 @@ local TreasureConfig = require(Shared.TreasureConfig)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
+local SpecialMomentController = require(script.Parent.SpecialMomentController)
 
 local NoteRevealController = {}
 
@@ -342,13 +343,37 @@ end
 
 function NoteRevealController.init()
 	build()
+	-- 특별 쪽지 장면(6.6절) 중에는 쪽지 펼치기와 선물 그림을 장면이 끝날 때까지 미룬다
+	local waitingForMoment = false
+	local pendingGift: string? = nil
 	Remotes.get("TreasureCollected").OnClientEvent:Connect(function(info)
-		if info.collectorId == ClientState.myId then
-			NoteRevealController.show(info.treasureType, info.score or 0)
+		if info.collectorId ~= ClientState.myId then
+			return
 		end
+		if SpecialMomentController.isPlaying() then
+			waitingForMoment = true
+			pendingGift = nil
+			SpecialMomentController.whenDone(function()
+				waitingForMoment = false
+				if ClientState.round.state ~= "Playing" then
+					return
+				end
+				NoteRevealController.show(info.treasureType, info.score or 0)
+				if pendingGift then
+					NoteRevealController.showGift(pendingGift)
+					pendingGift = nil
+				end
+			end)
+			return
+		end
+		NoteRevealController.show(info.treasureType, info.score or 0)
 	end)
 	Remotes.get("RewardEarned").OnClientEvent:Connect(function(info)
 		if typeof(info) == "table" and typeof(info.itemId) == "string" then
+			if waitingForMoment then
+				pendingGift = info.itemId
+				return
+			end
 			NoteRevealController.showGift(info.itemId)
 		end
 	end)

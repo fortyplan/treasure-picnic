@@ -23,6 +23,11 @@ local AudioConfig: { [string]: SoundInfo } = {
 	Go = { id = SWOOSH, volume = 0.7, speed = 1.2 },
 	End = { id = SWOOSH, volume = 0.6, speed = 0.7 },
 	Podium = { id = PING, volume = 0.8, speed = 0.8 }, -- 시상식 시작 (팡파르 소리로 바꾸기 좋음)
+	-- 특별 쪽지 발견 장면 (6.6절). 슬로우모션 느낌이 나게 낮고 느리게
+	MomentStart = { id = SWOOSH, volume = 0.6, speed = 0.55 },
+	MomentGrab = { id = CLICK, volume = 0.5, speed = 0.7 },
+	MomentReveal = { id = PING, volume = 0.8, speed = 0.55 },
+	MomentGasp = { id = PING, volume = 0.7, speed = 1.35 }, -- "깜짝!" (놀라는 효과음으로 바꾸기 좋음)
 }
 
 return AudioConfig
