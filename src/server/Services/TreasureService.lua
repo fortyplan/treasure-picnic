@@ -186,6 +186,16 @@ function TreasureService.getCandidatePositions(): { Vector3 }
 	return list
 end
 
+local function skyCenter(): Vector3?
+	local def = MapService.getMapDef()
+	return def and def.ORIGIN or nil
+end
+
+local function skyHalf(): number?
+	local def = MapService.getMapDef()
+	return def and def.HALF_SIZE or nil
+end
+
 -- 획득 시도. 성공하면 true, 실패하면 false와 이유.
 -- position: 서버가 본 참가자 위치 (HumanoidRootPart)
 -- viaSearch: 뒤지기를 끝낸 SearchService만 true로 부른다
@@ -233,6 +243,9 @@ function TreasureService.tryClaim(
 		-- 특별 쪽지만 주운 자리를 보낸다: 모두의 화면에서 그 자리에 폭죽이 터진다 (6.6절).
 		-- 이미 주워서 없어진 쪽지 자리라 남은 쪽지 위치는 드러나지 않는다.
 		position = if t.type == "Special" then t.position else nil,
+		-- 하늘 불꽃놀이는 맵 전체 하늘에 (맵 가운데와 반 너비)
+		skyCenter = if t.type == "Special" then skyCenter() else nil,
+		skyHalf = if t.type == "Special" then skyHalf() else nil,
 	})
 	ScoreService.broadcastStandings()
 	for _, fn in claimedListeners do

@@ -537,7 +537,8 @@ function SpecialMomentController.cameraAt(t: number, base: CFrame, rootDrop: num
 	local angle = back + turn
 	local center = base.Position + Vector3.new(0, 1.1 + rootDrop * 0.6, 0)
 	local eye = center + Vector3.new(math.sin(angle) * radius, height, math.cos(angle) * radius)
-	local target = center + Vector3.new(0, lerp(0, 0.9, a1), 0)
+	-- 놀랄 때는 조금 올려다봐서 뒤쪽 하늘의 불꽃놀이가 화면에 들어오게
+	local target = center + Vector3.new(0, lerp(lerp(0, 2, a1), 1.2, a2), 0)
 	return CFrame.lookAt(eye, target), fov
 end
 
@@ -604,6 +605,7 @@ function SpecialMomentController.finish()
 		return
 	end
 	scene = nil
+	Fireworks.stopSlow()
 	for _, c in s.connections do
 		c:Disconnect()
 	end
@@ -785,7 +787,9 @@ function SpecialMomentController.play(info, noteModel: Model?): boolean
 		)
 	end
 
-	-- 느린 폭죽: 처음 한 무리는 쪽지를 펼칠 때, 두 번째 무리는 깜짝 놀랄 때 터진다
+	-- 느린 폭죽: 처음 한 무리는 쪽지를 펼칠 때, 두 번째 무리는 깜짝 놀랄 때 터진다.
+	-- 장면 동안 새로 쏘는 폭죽(하늘 불꽃놀이 포함)은 모두 느리게
+	Fireworks.slowFor(SpecialMomentController.DURATION, SLOW)
 	local center = baseCF.Position
 	Fireworks.launch(center, {
 		count = 3,
@@ -806,28 +810,28 @@ function SpecialMomentController.play(info, noteModel: Model?): boolean
 end
 
 function SpecialMomentController.init()
-	-- 다른 사람(봇 포함)이 특별 쪽지를 주우면 그 자리에서 폭죽 (보통 속도)
+	-- 누가 특별 쪽지를 주우면 (봇 포함) 모두의 화면에서 맵 하늘 전체 불꽃놀이.
+	-- 주운 사람은 장면 동안 느리게 보인다 (play가 먼저 불려서 slowFor가 걸려 있다)
 	Remotes.get("TreasureCollected").OnClientEvent:Connect(function(info)
 		if typeof(info) ~= "table" or info.treasureType ~= "Special" then
 			return
 		end
-		if info.collectorId == ClientState.myId then
-			if not scene then
-				-- 장면을 못 띄운 경우에도 폭죽은 터진다 (자리가 안 왔으면 내 캐릭터 자리)
-				local character = player.Character
-				local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-				local at = if typeof(info.position) == "Vector3"
-					then info.position
-					elseif root then root.CFrame.Position
-					else nil
-				if at then
-					Fireworks.launch(at, { count = 5 })
-				end
-			end
+		if ClientState.round.state ~= "Playing" then
 			return
 		end
-		if typeof(info.position) == "Vector3" and ClientState.round.state == "Playing" then
-			Fireworks.launch(info.position, { count = 5 })
+		local center: Vector3? = if typeof(info.skyCenter) == "Vector3"
+			then info.skyCenter
+			elseif typeof(info.position) == "Vector3" then info.position
+			else nil
+		if not center and info.collectorId == ClientState.myId then
+			-- 자리가 안 왔으면 내 캐릭터 자리 둘레에서
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			center = if root then root.CFrame.Position else nil
+		end
+		if center then
+			local half = if typeof(info.skyHalf) == "number" then info.skyHalf else 150
+			Fireworks.skyShow(center, half)
 		end
 	end)
 	ClientState.onRound(function(payload)

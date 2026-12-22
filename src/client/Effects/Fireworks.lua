@@ -9,8 +9,42 @@
 --     height    얼마나 높이 올라가서 터지는지 (기본 22~30)
 --     timeScale 1이면 보통 속도, 0.4면 느린 화면 (슬로우모션 장면용)
 --     delay     첫 발 전 기다림 (실제 초)
+--
+--   Fireworks.skyShow(center, half, { duration, shells })
+--     맵 하늘 전체에서 크게 터지는 불꽃놀이 (약 12초, 마지막에 한꺼번에 터지는 피날레)
+--     center/half  맵 가운데와 반 너비 (서버가 보내 준다)
+--
+--   Fireworks.slowFor(seconds, scale)  그동안 새로 쏘는 폭죽은 느리게 (특별 쪽지 장면의 슬로우모션)
+--
+-- 휴대폰(UIKit.isCompact)에서는 폭죽 수와 불꽃 알갱이 수를 줄인다.
+
+local UIKit = require(script.Parent.Parent.UI.UIKit)
 
 local Fireworks = {}
+
+local slowUntil = 0
+local slowScale = 1
+local activeLights = 0
+local MAX_LIGHTS = 4 -- 동시에 번쩍이는 빛은 이만큼만 (휴대폰 부담)
+
+-- 휴대폰은 알갱이를 줄인다
+local function density(): number
+	local ok, compact = pcall(UIKit.isCompact)
+	return if ok and compact then 0.65 else 1
+end
+
+function Fireworks.slowFor(seconds: number, scale: number)
+	slowUntil = os.clock() + seconds
+	slowScale = math.clamp(scale, 0.1, 1)
+end
+
+function Fireworks.stopSlow()
+	slowUntil = 0
+end
+
+local function currentScale(base: number): number
+	return if os.clock() < slowUntil then math.min(base, slowScale) else base
+end
 
 local SPARK_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
 local POP_SOUND = "rbxasset://sounds/collide.wav"
@@ -62,14 +96,15 @@ local function ghostPart(name: string, cf: CFrame, size: Vector3): Part
 	return p
 end
 
-local function playSound(parent: Instance, id: string, volume: number, speed: number)
+local function playSound(parent: Instance, id: string, volume: number, speed: number, far: boolean?)
 	pcall(function()
 		local s = Instance.new("Sound")
 		s.SoundId = id
 		s.Volume = volume
 		s.PlaybackSpeed = speed
-		s.RollOffMaxDistance = 400
-		s.RollOffMinDistance = 25
+		-- 하늘 높이 터지는 큰 폭죽은 맵 어디서나 들리게
+		s.RollOffMaxDistance = if far then 1000 else 400
+		s.RollOffMinDistance = if far then 140 else 25
 		s.Parent = parent
 		s:Play()
 	end)
@@ -79,8 +114,12 @@ local function rand(range: NumberRange): number
 	return range.Min + math.random() * (range.Max - range.Min)
 end
 
-local function burst(at: Vector3, colors: { Color3 }, timeScale: number)
-	local holder = ghostPart("Burst", CFrame.new(at), Vector3.new(0.2, 0.2, 0.2))
+-- size 1 = 가까운 작은 폭죽, 3쯤 = 하늘을 덮는 큰 불꽃
+local function burst(at: Vector3, colors: { Color3 }, timeScale: number, size: number?)
+	local k = size or 1
+	local big = k > 1.5
+	local dense = density()
+	local holder = ghostPart("Burst", CFrame.new(at), Vector3.new(0.2, 0.2, 0.2) * k)
 	holder.Transparency = 1
 	holder.Parent = getFolder()
 
@@ -91,8 +130,8 @@ local function burst(at: Vector3, colors: { Color3 }, timeScale: number)
 	main.LightEmission = 1
 	main.LightInfluence = 0
 	main.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.9),
-		NumberSequenceKeypoint.new(0.7, 0.5),
+		NumberSequenceKeypoint.new(0, 0.9 * k),
+		NumberSequenceKeypoint.new(0.7, 0.5 * k),
 		NumberSequenceKeypoint.new(1, 0),
 	})
 	main.Transparency = NumberSequence.new({
@@ -100,15 +139,23 @@ local function burst(at: Vector3, colors: { Color3 }, timeScale: number)
 		NumberSequenceKeypoint.new(0.75, 0.1),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	main.Lifetime = NumberRange.new(1.3, 1.9)
-	main.Speed = NumberRange.new(20, 26)
-	main.Drag = 2.6
-	main.Acceleration = Vector3.new(0, -5, 0)
+	main.Lifetime = if big then NumberRange.new(2.2, 3) else NumberRange.new(1.3, 1.9)
+	main.Speed = NumberRange.new(20 * k, 26 * k)
+	main.Drag = if big then 1.9 else 2.6
+	main.Acceleration = Vector3.new(0, if big then -9 else -5, 0)
 	main.SpreadAngle = Vector2.new(180, 180)
 	main.Rate = 0
 	main.TimeScale = timeScale
+	if big then
+		-- 공 모양으로 동그랗게 퍼지게 (작은 구 겉면에서 바깥으로)
+		pcall(function()
+			main.Shape = Enum.ParticleEmitterShape.Sphere
+			main.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+			main.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+		end)
+	end
 	main.Parent = holder
-	main:Emit(90)
+	main:Emit(math.floor((if big then 150 else 90) * dense))
 
 	-- 반짝이며 떨어지는 잔불
 	local glitter = Instance.new("ParticleEmitter")
@@ -117,55 +164,71 @@ local function burst(at: Vector3, colors: { Color3 }, timeScale: number)
 	glitter.Color = ColorSequence.new(colors[2])
 	glitter.LightEmission = 1
 	glitter.LightInfluence = 0
-	glitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
-	glitter.Lifetime = NumberRange.new(1.8, 2.6)
-	glitter.Speed = NumberRange.new(6, 11)
+	glitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35 * k), NumberSequenceKeypoint.new(1, 0) })
+	glitter.Lifetime = if big then NumberRange.new(3, 4.2) else NumberRange.new(1.8, 2.6)
+	glitter.Speed = NumberRange.new(6 * k, 11 * k)
 	glitter.Drag = 1.5
-	glitter.Acceleration = Vector3.new(0, -7, 0)
+	glitter.Acceleration = Vector3.new(0, if big then -6 else -7, 0) -- 큰 불꽃은 버드나무처럼 천천히 흘러내린다
 	glitter.SpreadAngle = Vector2.new(180, 180)
 	glitter.Rate = 0
 	glitter.TimeScale = timeScale
 	glitter.Parent = holder
-	glitter:Emit(45)
+	glitter:Emit(math.floor((if big then 70 else 45) * dense))
 
-	-- 터지는 순간 주변이 번쩍
-	local flash = Instance.new("PointLight")
-	flash.Color = colors[1]
-	flash.Range = 45
-	flash.Brightness = 6
-	flash.Shadows = false
-	flash.Parent = holder
+	-- 터지는 순간 주변이 번쩍 (동시에 너무 많이 켜지지 않게)
+	local flash: PointLight? = nil
+	if activeLights < MAX_LIGHTS then
+		activeLights += 1
+		local light = Instance.new("PointLight")
+		light.Color = colors[1]
+		light.Range = math.min(45 * k, 60)
+		light.Brightness = 6
+		light.Shadows = false
+		light.Parent = holder
+		flash = light
+	end
 
-	playSound(holder, POP_SOUND, 0.55, (0.9 + math.random() * 0.3) * (0.55 + 0.45 * timeScale))
+	playSound(
+		holder,
+		POP_SOUND,
+		if big then 0.9 else 0.55,
+		(0.9 + math.random() * 0.3) * (if big then 0.75 else 1) * (0.55 + 0.45 * timeScale),
+		big
+	)
 
-	task.spawn(function()
-		local t0 = os.clock()
-		local fade = 0.7 / timeScale
-		while holder.Parent do
-			local a = (os.clock() - t0) / fade
-			if a >= 1 then
-				flash.Brightness = 0
-				break
+	if flash then
+		task.spawn(function()
+			local t0 = os.clock()
+			local fade = 0.7 / timeScale
+			while holder.Parent do
+				local a = (os.clock() - t0) / fade
+				if a >= 1 then
+					break
+				end
+				flash.Brightness = 6 * (1 - a) * (1 - a)
+				task.wait()
 			end
-			flash.Brightness = 6 * (1 - a) * (1 - a)
-			task.wait()
-		end
-	end)
-	task.delay(3.2 / timeScale, function()
+			flash.Brightness = 0
+			activeLights -= 1
+		end)
+	end
+	task.delay((if big then 4.6 else 3.2) / timeScale, function()
 		holder:Destroy()
 	end)
 end
 
-local function rocket(start: Vector3, apex: Vector3, colors: { Color3 }, timeScale: number)
-	local ball = ghostPart("Rocket", CFrame.new(start), Vector3.new(0.45, 0.45, 0.45))
+local function rocket(start: Vector3, apex: Vector3, colors: { Color3 }, baseScale: number, size: number?)
+	local k = size or 1
+	local timeScale = currentScale(baseScale)
+	local ball = ghostPart("Rocket", CFrame.new(start), Vector3.new(0.45, 0.45, 0.45) * math.sqrt(k))
 	ball.Shape = Enum.PartType.Ball
 	ball.Material = Enum.Material.Neon
 	ball.Color = colors[2]
 	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, 0.2, 0)
+	a0.Position = Vector3.new(0, 0.2 * k, 0)
 	a0.Parent = ball
 	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -0.2, 0)
+	a1.Position = Vector3.new(0, -0.2 * k, 0)
 	a1.Parent = ball
 	local trail = Instance.new("Trail")
 	trail.Attachment0 = a0
@@ -178,15 +241,15 @@ local function rocket(start: Vector3, apex: Vector3, colors: { Color3 }, timeSca
 	trail.FaceCamera = true
 	trail.Parent = ball
 	ball.Parent = getFolder()
-	playSound(ball, LAUNCH_SOUND, 0.3, 1.7 * (0.55 + 0.45 * timeScale))
+	playSound(ball, LAUNCH_SOUND, if k > 1.5 then 0.45 else 0.3, 1.7 * (0.55 + 0.45 * timeScale), k > 1.5)
 
-	local flight = 0.95 / timeScale
+	local flight = (if k > 1.5 then 1.7 else 0.95) / timeScale
 	local t0 = os.clock()
 	while ball.Parent do
 		local a = math.min(1, (os.clock() - t0) / flight)
 		-- 처음엔 빠르게, 꼭대기에서 느려진다. 살짝 흔들리며 올라감
 		local e = 1 - (1 - a) * (1 - a)
-		local wobble = Vector3.new(math.sin(a * 17) * 0.25, 0, math.cos(a * 13) * 0.25)
+		local wobble = Vector3.new(math.sin(a * 17) * 0.25 * k, 0, math.cos(a * 13) * 0.25 * k)
 		ball.CFrame = CFrame.new(start:Lerp(apex, e) + wobble * (1 - a))
 		if a >= 1 then
 			break
@@ -194,7 +257,7 @@ local function rocket(start: Vector3, apex: Vector3, colors: { Color3 }, timeSca
 		task.wait()
 	end
 	ball.Transparency = 1
-	burst(apex, colors, timeScale)
+	burst(apex, colors, timeScale, k)
 	task.delay(trail.Lifetime + 0.1, function()
 		ball:Destroy()
 	end)
@@ -217,6 +280,45 @@ function Fireworks.launch(center: Vector3, options: Options?)
 		-- 한꺼번에 말고 "퐁, 퐁퐁" 하고 조금씩 엇갈려서 쏜다
 		task.delay(delay + ((i - 1) * 0.22 + math.random() * 0.12) / timeScale, function()
 			rocket(start, apex, colors, timeScale)
+		end)
+	end
+end
+
+local function randomColors()
+	return Fireworks.PALETTE[math.random(1, #Fireworks.PALETTE)]
+end
+
+export type ShowOptions = { duration: number?, shells: number?, finale: number? }
+
+-- 맵 하늘 전체 불꽃놀이. 맵 곳곳에서 쏘아 올려 높은 하늘에서 크게 터지고, 마지막에 피날레
+function Fireworks.skyShow(center: Vector3, half: number, options: ShowOptions?)
+	local o: ShowOptions = options or {}
+	local dense = density()
+	local duration = o.duration or 12
+	local shells = math.max(4, math.floor((o.shells or 18) * dense))
+	local finale = math.max(3, math.floor((o.finale or 7) * dense))
+	local spread = half * 0.75
+	local function spot(): (Vector3, Vector3)
+		local x = (math.random() * 2 - 1) * spread
+		local z = (math.random() * 2 - 1) * spread
+		local start = center + Vector3.new(x, 25, z)
+		local apex = center
+			+ Vector3.new(x + (math.random() - 0.5) * 20, 80 + math.random() * 45, z + (math.random() - 0.5) * 20)
+		return start, apex
+	end
+	local main = duration - 3
+	for i = 1, shells do
+		local at = (i - 1) / shells * main + math.random() * 0.4
+		task.delay(at, function()
+			local start, apex = spot()
+			rocket(start, apex, randomColors(), 1, 2.6 + math.random() * 0.8)
+		end)
+	end
+	-- 피날레: 짧은 사이에 여러 발이 한꺼번에
+	for i = 1, finale do
+		task.delay(main + 0.4 + (i - 1) * 0.18 + math.random() * 0.15, function()
+			local start, apex = spot()
+			rocket(start, apex, randomColors(), 1, 3 + math.random() * 0.6)
 		end)
 	end
 end
