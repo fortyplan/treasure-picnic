@@ -42,6 +42,7 @@ GameConfig.SEARCH = {
 	HIDDEN_COUNT = 22, -- 33개 중 뒤져야 나오는 쪽지 수. 나머지 11개는 예전처럼 눈에 보인다
 	ICON_DISTANCE = 20, -- 돋보기가 보이는 거리
 	DISTANCE = 7, -- 찾아보기 버튼이 뜨는 거리 (소품 가운데 기준, 큰 바위도 닿게)
+	SECONDS = 0.5, -- 사람이 한 곳을 뒤지는 시간. 그동안 제자리에 멈춘다
 }
 
 -- 근접 반응 (5.3절)
@@ -67,7 +68,7 @@ GameConfig.BOT = {
 	STUCK_SECONDS = 3, -- 이 시간 동안 거의 안 움직이면 경로 다시 찾기
 	GIVE_UP_SECONDS = 12, -- 한 목표에 이보다 오래 걸리면 포기
 	SEARCH_CHANCE = 0.6, -- 눈에 들어온 바위·덤불·상자를 뒤져 볼 확률 (소품마다 한 번 정한다)
-	SEARCH_SECONDS = 2, -- 봇이 한 곳을 뒤지는 시간. 사람은 누르자마자 결과가 나온다
+	SEARCH_SECONDS = 2, -- 봇이 한 곳을 뒤지는 시간. 사람(SEARCH.SECONDS)보다 느리다
 	HOP_CHANCE = 0.02, -- 생각할 때마다 괜히 한 번 점프할 확률 (사람처럼 보이게)
 	NAMES = {
 		"Mochi",

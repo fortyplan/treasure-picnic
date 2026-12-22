@@ -2,7 +2,7 @@
 --
 --   * 가까이 가면 뒤져 볼 수 있는 소품 위에 돋보기가 뜬다 (소품에 가려도 보임)
 --   * 더 가까우면 줍기 버튼 자리에 "찾아보기"가 나온다 (버튼은 PickupController가 그린다)
---   * 누르면 소품이 살짝 흔들리고 바로 결과가 나온다. 상자는 뚜껑이 열린다
+--   * 누르면 SEARCH.SECONDS 동안 제자리에 멈춰 뒤지고(소품이 흔들림) 결과가 나온다. 상자는 뚜껑이 열린다
 --   * 이미 뒤진 곳은 이번 판 동안 내 화면에서 돋보기가 사라진다
 -- 쪽지가 들어 있는지는 이 클라이언트도 모른다. 돋보기는 빈 곳과 있는 곳이 똑같다.
 
@@ -40,6 +40,7 @@ type Active = { id: string, model: Model, pivot: CFrame, started: number }
 local badges: { [string]: Badge } = {}
 local searched: { [string]: boolean } = {} -- 이번 판에 내가 뒤져 본 곳
 local active: Active? = nil
+local heldRoot: BasePart? = nil -- 뒤지는 동안 멈춰 세운 내 몸
 local nearestId: string? = nil
 local nearestModel: Model? = nil
 
@@ -164,7 +165,26 @@ local function openLid(model: Model)
 	end)
 end
 
+-- 뒤지는 동안 제자리에 멈춘다 (내 화면에서 몸 중심만 고정)
+local function hold()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root and not root.Anchored then
+		root.Anchored = true
+		heldRoot = root
+	end
+end
+
+-- 다시 움직일 수 있게 한다. 다른 장면(특별 쪽지)이 몸을 고정하기 전에도 부른다
+function SearchController.release()
+	if heldRoot then
+		heldRoot.Anchored = false
+		heldRoot = nil
+	end
+end
+
 local function stopActive()
+	SearchController.release()
 	local current = active
 	if not current then
 		return
@@ -231,7 +251,10 @@ local function animate()
 		stopActive()
 		return
 	end
-	-- 서버 답이 오는 짧은 동안 뒤적뒤적: 좌우로 기울며 떨린다
+	if t >= SEARCH.SECONDS then
+		SearchController.release() -- 서버 답이 늦어도 이 시간보다 오래 붙잡지 않는다
+	end
+	-- 결과가 나올 때까지 뒤적뒤적: 좌우로 기울며 떨린다
 	local tilt = math.sin(t * 26) * math.rad(3)
 	current.model:PivotTo(current.pivot * CFrame.Angles(tilt * 0.6, 0, tilt))
 end
@@ -251,6 +274,7 @@ function SearchController.search()
 		return
 	end
 	active = { id = id, model = model, pivot = model:GetPivot(), started = os.clock() }
+	hold()
 	AudioController.play("SearchRustle")
 	Remotes.get("RequestSearch"):FireServer(id)
 end
