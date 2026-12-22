@@ -3,6 +3,7 @@
 -- 화면 배치 (11.1절)
 --   상단: 남은 시간, 현재 순위       하단: 내 점수, 보물 개수
 --   오른쪽: 상위 순위표(접기 가능)   중앙: 짧은 알림
+--   휴대폰: 가로는 맨 위 한 줄, 세로는 Roblox 버튼 줄 바로 아래 한 줄 (11.2절)
 -- 줍기 버튼은 PickupController가 따로 그린다.
 
 local Players = game:GetService("Players")
@@ -42,6 +43,8 @@ local standingsOpen = true
 local announceLabel: TextLabel
 local bigLabel: TextLabel
 local announceToken = 0
+local bigSize = UDim2.fromScale(0.4, 0.18)
+local BAR_WIDTH = 236 -- 휴대폰 HUD 한 줄
 
 function UIController.announce(text: string, color: Color3?, seconds: number?)
 	announceToken += 1
@@ -60,9 +63,8 @@ end
 local function showBig(text: string, seconds: number)
 	bigLabel.Text = text
 	bigLabel.Visible = true
-	bigLabel.Size = UDim2.fromScale(0.5, 0.22)
-	TweenService:Create(bigLabel, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromScale(0.4, 0.18) })
-		:Play()
+	bigLabel.Size = UDim2.fromScale(math.min(1, bigSize.X.Scale * 1.25), bigSize.Y.Scale * 1.22)
+	TweenService:Create(bigLabel, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = bigSize }):Play()
 	task.delay(seconds, function()
 		if bigLabel.Text == text then
 			bigLabel.Visible = false
@@ -102,22 +104,25 @@ local function build()
 	})
 
 	-- 게임 HUD
+	local bar: Frame? = nil
 	hud = UIKit.frame(gui, { Name = "HUD", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	if compact then
 		-- 휴대폰: Roblox 기본 버튼 줄(화면 맨 위)과 같은 높이에 얇은 알약 하나로 모은다
 		--   [0:43 2위/10명 | 점수 100 6개]  → 게임 화면은 거의 가리지 않는다
-		local bar = UIKit.frame(hud, {
+		local pill = UIKit.frame(hud, {
 			Name = "Bar",
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 16),
-			Size = UDim2.fromOffset(236, 34),
+			Size = UDim2.fromOffset(BAR_WIDTH, 34),
 			BackgroundTransparency = 0.3,
 		})
-		UIKit.corner(bar, 17)
-		local top = UIKit.frame(bar, {
+		bar = pill
+		UIKit.corner(pill, 17)
+		-- 칸은 비율로 나눈다 (좁은 세로 화면에서 알약이 줄어들 수 있음)
+		local top = UIKit.frame(pill, {
 			Name = "Top",
-			Position = UDim2.new(0, 10, 0, 0),
-			Size = UDim2.new(0, 104, 1, 0),
+			Position = UDim2.fromScale(10 / BAR_WIDTH, 0),
+			Size = UDim2.fromScale(104 / BAR_WIDTH, 1),
 			BackgroundTransparency = 1,
 		})
 		timerLabel = UIKit.label(
@@ -130,17 +135,17 @@ local function build()
 			Font = UIKit.FONT_BODY,
 			MaxTextSize = 13,
 		})
-		UIKit.frame(bar, {
+		UIKit.frame(pill, {
 			Name = "Divider",
-			Position = UDim2.new(0, 117, 0.2, 0),
+			Position = UDim2.fromScale(117 / BAR_WIDTH, 0.2),
 			Size = UDim2.new(0, 2, 0.6, 0),
 			BackgroundColor3 = C.ink,
 			BackgroundTransparency = 0.6,
 		})
-		local bottom = UIKit.frame(bar, {
+		local bottom = UIKit.frame(pill, {
 			Name = "Bottom",
-			Position = UDim2.new(0, 122, 0, 0),
-			Size = UDim2.new(0, 104, 1, 0),
+			Position = UDim2.fromScale(122 / BAR_WIDTH, 0),
+			Size = UDim2.fromScale(104 / BAR_WIDTH, 1),
 			BackgroundTransparency = 1,
 		})
 		scoreLabel = UIKit.label(
@@ -222,12 +227,31 @@ local function build()
 		BackgroundTransparency = 1,
 	})
 	UIKit.list(standingsList, 2)
+	-- 휴대폰: 순위표 너비와, 세로에서 그 왼쪽에 놓이는 HUD 한 줄의 너비
+	local function layoutTopRow(portrait: boolean)
+		if not compact or not bar then
+			return
+		end
+		local y = if portrait then UIKit.BELOW_TOPBAR else 16
+		local width = if not standingsOpen then 84 elseif portrait then 140 else 160
+		standingsFrame.Position = UDim2.new(1, -12, 0, y)
+		standingsFrame.Size = UDim2.new(0, width, 0, 30)
+		if portrait then
+			local camera = workspace.CurrentCamera
+			local room = (if camera then camera.ViewportSize.X else 375) - width - 12 * 2 - 8
+			bar.AnchorPoint = Vector2.new(0, 0)
+			bar.Position = UDim2.new(0, 12, 0, y)
+			bar.Size = UDim2.fromOffset(math.clamp(room, 120, BAR_WIDTH), 34)
+		else
+			bar.AnchorPoint = Vector2.new(0.5, 0)
+			bar.Position = UDim2.new(0.5, 0, 0, y)
+			bar.Size = UDim2.fromOffset(BAR_WIDTH, 34)
+		end
+	end
 	toggle.Activated:Connect(function()
 		standingsOpen = not standingsOpen
 		standingsList.Visible = standingsOpen
-		if compact then
-			standingsFrame.Size = UDim2.new(0, if standingsOpen then 160 else 84, 0, 30)
-		end
+		layoutTopRow(UIKit.isPortrait())
 		toggle.Text = L("HUD.Standings") .. (if standingsOpen then " -" else " +")
 	end)
 	-- 휴대폰이나 좁은 화면에서는 처음부터 접어 둔다 (11.2절)
@@ -259,6 +283,27 @@ local function build()
 		Visible = false,
 		MaxTextSize = 96,
 	})
+	UIKit.onLayout(function(portrait)
+		layoutTopRow(portrait)
+		if portrait then
+			-- 대기실 안내가 Roblox 버튼과 겹치지 않게 그 아래로, 글자 칸은 좌우로 넓게
+			lobbyPanel.Position = UDim2.new(0.5, 0, 0, UIKit.BELOW_TOPBAR)
+			lobbyPanel.Size = UDim2.new(0.9, 0, 0, 42)
+			-- NPC 대화 상자와 펼친 순위표보다 아래
+			announceLabel.Position = UDim2.new(0.5, 0, 0, 236)
+			bigLabel.Position = UDim2.new(0.5, 0, 0.4, 90)
+			announceLabel.Size = UDim2.fromScale(0.92, 0.08)
+			bigSize = UDim2.fromScale(0.8, 0.14)
+		else
+			lobbyPanel.Position = UDim2.new(0.5, 0, 0, if compact then 12 else 8)
+			lobbyPanel.Size = UDim2.new(0.5, 0, 0, if compact then 42 else 64)
+			announceLabel.Position = UDim2.fromScale(0.5, if compact then 0.25 else 0.3)
+			announceLabel.Size = UDim2.fromScale(0.7, 0.07)
+			bigLabel.Position = UDim2.fromScale(0.5, 0.42)
+			bigSize = UDim2.fromScale(0.4, 0.18)
+		end
+		bigLabel.Size = bigSize
+	end)
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end

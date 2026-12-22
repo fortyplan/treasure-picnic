@@ -90,6 +90,10 @@ local function build()
 	})
 	scale = Instance.new("UIScale")
 	scale.Parent = holder
+	UIKit.onLayout(function(portrait)
+		-- 세로: 가운데 있는 내 캐릭터를 덜 가리게 조금 위로
+		holder.Position = UDim2.fromScale(0.5, if portrait then 0.34 elseif compact then 0.5 else 0.42)
+	end)
 
 	-- 1) 접힌 쪽지: 네모 몸통 + 대각선 접은 자국 + 비스듬히 끼운 띠
 	folded = UIKit.frame(holder, {

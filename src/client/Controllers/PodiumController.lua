@@ -27,6 +27,8 @@ local C = UIKit.COLORS
 PodiumController.MEDALS = { "🥇", "🥈", "🥉" }
 PodiumController.CHEER = { R15 = 507770677, R6 = 129423030 }
 PodiumController.FOV = 45
+-- 세로 화면: 1·2·3등이 좌우로 다 들어오게 카메라를 뒤로 빼고 시야각을 넓힌다 (무대 바닥 안에서)
+PodiumController.PORTRAIT = { FROM = 1.25, TO = 1.5, ASPECT = 0.85 }
 
 local active = false
 local session = 0 -- 늦게 도착한 타이머가 다음 시상식을 끄지 않게
@@ -35,6 +37,7 @@ local saved: { cameraType: any, fov: number }? = nil
 local worldFolder: Folder? = nil
 local gui: ScreenGui? = nil
 local myRankLabel: TextLabel? = nil
+local stopLayouts: { () -> () } = {}
 local cheerTrack: AnimationTrack? = nil
 local stopSounds: { () -> () } = {}
 
@@ -62,6 +65,10 @@ local function finish()
 	end
 	active = false
 	session += 1
+	for _, stop in stopLayouts do
+		stop()
+	end
+	stopLayouts = {}
 	local camera = workspace.CurrentCamera
 	if camera and saved then
 		camera.CameraType = saved.cameraType
@@ -203,7 +210,7 @@ end
 local function buildGui(onMe: boolean)
 	local screen = UIKit.screen("PodiumGui", 19)
 	local compact = UIKit.isCompact()
-	UIKit.label(screen, {
+	local title = UIKit.label(screen, {
 		Name = "Title",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, if compact then 0.02 else 0.05),
@@ -214,7 +221,7 @@ local function buildGui(onMe: boolean)
 		TextStrokeColor3 = C.ink,
 		MaxTextSize = if compact then 30 else 46,
 	})
-	myRankLabel = UIKit.label(screen, {
+	local rank = UIKit.label(screen, {
 		Name = "MyRank",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0.97),
@@ -224,6 +231,7 @@ local function buildGui(onMe: boolean)
 		TextStrokeTransparency = 0.1,
 		MaxTextSize = if compact then 20 else 28,
 	})
+	myRankLabel = rank
 	local skip = UIKit.button(screen, {
 		Name = "Skip",
 		AnchorPoint = Vector2.new(1, 1),
@@ -234,6 +242,23 @@ local function buildGui(onMe: boolean)
 		MaxTextSize = 18,
 	})
 	skip.Activated:Connect(finish)
+	table.insert(
+		stopLayouts,
+		UIKit.onLayout(function(portrait)
+			title.Size = UDim2.fromScale(if portrait then 0.92 else 0.6, if compact then 0.1 else 0.09)
+			-- 휴대폰: 오른쪽 아래 점프 버튼과 겹치지 않게. 가로는 그 왼쪽, 세로는 가운데
+			if portrait then
+				skip.AnchorPoint = Vector2.new(0.5, 1)
+				skip.Position = UDim2.new(0.5, 0, 1, -24)
+				rank.Position = UDim2.new(0.5, 0, 1, -100)
+			else
+				skip.AnchorPoint = Vector2.new(1, 1)
+				skip.Position = UDim2.new(1, if UIKit.isTouch() then -UIKit.jumpButtonWidth() else -12, 1, -12)
+				rank.Position = UDim2.fromScale(0.5, 0.97)
+			end
+			rank.Size = UDim2.fromScale(if portrait then 0.92 else 0.5, if compact then 0.07 else 0.06)
+		end)
+	)
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	gui = screen
 end
@@ -265,14 +290,28 @@ function PodiumController.show(payload)
 	local camera = workspace.CurrentCamera
 	saved = { cameraType = camera.CameraType, fov = camera.FieldOfView }
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.FieldOfView = PodiumController.FOV
-	camera.CFrame = CFrame.lookAt(payload.cameraFrom, payload.cameraLook)
 	local duration = payload.duration or 7
-	TweenService:Create(
-		camera,
-		TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
-		{ CFrame = CFrame.lookAt(payload.cameraTo, payload.cameraLook) }
-	):Play()
+	local startedAt = os.clock()
+	-- 장면 중에 화면을 돌리면 그 방향에 맞는 자리에서 남은 시간만큼 이어서 다가간다
+	table.insert(
+		stopLayouts,
+		UIKit.onLayout(function(portrait)
+			local look: Vector3 = payload.cameraLook
+			local from: Vector3, to: Vector3 = payload.cameraFrom, payload.cameraTo
+			if portrait then
+				from = look + (from - look) * PodiumController.PORTRAIT.FROM
+				to = look + (to - look) * PodiumController.PORTRAIT.TO
+			end
+			camera.FieldOfView = UIKit.fitFov(PodiumController.FOV, PodiumController.PORTRAIT.ASPECT)
+			local left = math.max(0.1, duration - (os.clock() - startedAt))
+			camera.CFrame = CFrame.lookAt(from:Lerp(to, 1 - left / duration), look)
+			TweenService:Create(
+				camera,
+				TweenInfo.new(left, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+				{ CFrame = CFrame.lookAt(to, look) }
+			):Play()
+		end)
+	)
 
 	local folder = Instance.new("Folder")
 	folder.Name = "PodiumLocal"

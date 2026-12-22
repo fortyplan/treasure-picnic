@@ -121,6 +121,11 @@ local function build()
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(420, 540)
 	limit.Parent = panel
+	UIKit.onLayout(function(portrait)
+		-- 세로에서는 화면 아래 40%가 모두 이동 조작 자리라서 버튼을 그 위로 올린다
+		openButton.Position = UDim2.new(0, 8, if portrait then 0.5 else 0.62, 0)
+		panel.Size = UDim2.fromScale(if portrait then 0.92 else 0.85, 0.85)
+	end)
 
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Size = UDim2.new(1, 0, 1, -44)

@@ -120,7 +120,9 @@ local function frames(n)
 end
 
 local camera = H.workspace.CurrentCamera or roblox.Instance.new("Camera")
-camera.ViewportSize = roblox.Vector2.new(tonumber(process.env.SIM_WIDTH) or 1280, 720)
+camera.ViewportSize =
+	roblox.Vector2.new(tonumber(process.env.SIM_WIDTH) or 1280, tonumber(process.env.SIM_HEIGHT) or 720)
+local portrait = process.env.SIM_TOUCH == "1" and camera.ViewportSize.Y > camera.ViewportSize.X
 H.workspace:SetAttribute("MapIds", "PicnicPark,SunnyBeach")
 H.workspace:SetAttribute("CurrentMap", "PicnicPark")
 -- 서버가 세워 두는 힌트 NPC 흉내 (4.7절)
@@ -157,14 +159,14 @@ check(
 )
 check(gui("DevPanel") ~= nil, "Studio 개발 패널")
 do
-	-- 휴대폰: 가로 화면 고정, HUD는 위쪽 한 줄로 작게 (시야 가림 줄이기)
+	-- 휴대폰: 가로·세로 모두, HUD는 위쪽 한 줄로 작게 (시야 가림 줄이기)
 	local touch = process.env.SIM_TOUCH == "1"
 	local hudGui = gui("GameGui").HUD
 	local bottom = hudGui:FindFirstChild("Bottom", true)
 	local topBox = hudGui:FindFirstChild("Top", true)
 	check(
-		playerGui.ScreenOrientation == roblox.Enum.ScreenOrientation.LandscapeSensor,
-		"휴대폰 가로 화면 고정",
+		playerGui.ScreenOrientation == roblox.Enum.ScreenOrientation.Sensor,
+		"휴대폰 가로·세로 회전 허용",
 		tostring(playerGui.ScreenOrientation)
 	)
 	if touch then
@@ -177,6 +179,70 @@ do
 	else
 		check(bottom.Position.Y.Scale == 1 and topBox.Size.Y.Offset == 70, "PC HUD 배치 그대로")
 	end
+end
+-- 화면을 돌리면 배치와 시야가 바뀐다 (11.2절). 점검이 끝나면 처음 방향으로 돌려 놓는다
+do
+	local ViewController =
+		H.require(place:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers.ViewController)
+	local original = camera.ViewportSize
+	local function turn(x, y)
+		camera.ViewportSize = roblox.Vector2.new(x, y)
+		frames(3)
+	end
+	local V2 = roblox.Vector2.new
+	check(ViewController.fovFor(V2(844, 390)) == 70, "가로 화면 시야각은 그대로")
+	check(ViewController.fovFor(V2(390, 844)) == 90, "세로 휴대폰은 시야각을 넓힘")
+	local tablet = ViewController.fovFor(V2(820, 1180))
+	check(tablet >= 70 and tablet < 90, "세로 태블릿은 조금만", tablet)
+	if process.env.SIM_TOUCH == "1" then
+		local bar = gui("GameGui").HUD.Bar
+		local standings = gui("GameGui").HUD.Standings
+		local pickup = gui("PickupGui").Pickup
+		camera.CameraType = Enum.CameraType.Custom
+		turn(390, 844)
+		check(bar.Position.Y.Offset >= 58, "세로: HUD가 Roblox 버튼 줄 아래", bar.Position)
+		local barRight = bar.Position.X.Offset + bar.Size.X.Offset
+		check(barRight <= 390 - 12 - standings.Size.X.Offset, "세로: HUD와 순위표가 안 겹침", barRight)
+		H.instanceSignal(standings.Toggle, "Activated"):Fire()
+		barRight = bar.Position.X.Offset + bar.Size.X.Offset
+		check(barRight <= 390 - 12 - standings.Size.X.Offset, "세로: 순위표를 펼쳐도 안 겹침", barRight)
+		H.instanceSignal(standings.Toggle, "Activated"):Fire()
+		check(camera.FieldOfView == 90, "세로: 시야 넓힘", camera.FieldOfView)
+		turn(844, 390)
+		check(
+			bar.Position.Y.Offset == 16 and bar.Size.X.Offset == 236 and bar.AnchorPoint.X == 0.5,
+			"가로로 돌리면 배치 원래대로"
+		)
+		check(camera.FieldOfView == 70, "가로로 돌리면 시야각 원래대로", camera.FieldOfView)
+		check(pickup.Position.X.Offset == -112, "휴대폰 줍기 버튼 자리 그대로")
+		turn(1180, 820)
+		check(pickup.Position.X.Offset <= -170, "태블릿: 줍기 버튼이 큰 점프 버튼을 비켜남")
+
+		-- 카메라 거리: 최소 거리를 잠깐 올려 뒤로 밀고, 도착하면 풀어 준다
+		local subject = roblox.Instance.new("Humanoid")
+		subject.Parent = H.workspace -- 부모가 없으면 Lune에서 CameraSubject가 비어 버린다
+		camera.CameraSubject = subject
+		camera.Focus = roblox.CFrame.new(0, 0, 0)
+		camera.CFrame = roblox.CFrame.new(0, 0, 12.5)
+		turn(390, 844)
+		check(localPlayer.CameraMinZoomDistance == GameConfig.PORTRAIT.ZOOM, "세로: 카메라를 뒤로 민다")
+		camera.CFrame = roblox.CFrame.new(0, 0, GameConfig.PORTRAIT.ZOOM)
+		frames(2)
+		check(
+			localPlayer.CameraMinZoomDistance == GameConfig.CAMERA_MIN_ZOOM,
+			"도착하면 확대·축소를 다시 마음대로"
+		)
+		turn(844, 390)
+		check(localPlayer.CameraMaxZoomDistance == GameConfig.CAMERA_ZOOM, "가로: 카메라를 다시 가까이")
+		camera.CFrame = roblox.CFrame.new(0, 0, GameConfig.CAMERA_ZOOM)
+		frames(2)
+		check(localPlayer.CameraMaxZoomDistance == GameConfig.CAMERA_MAX_ZOOM, "가로: 도착하면 풀림")
+		subject:Destroy()
+	else
+		turn(700, 1000)
+		check(camera.FieldOfView == 70, "PC 창은 세로로 길어도 그대로", camera.FieldOfView)
+	end
+	turn(original.X, original.Y)
 end
 local isEnglish = string.sub(process.env.SIM_LOCALE or "ko", 1, 2) == "en"
 check(
@@ -667,6 +733,15 @@ check(
 )
 check(AmbienceController.current() == nil, "시상식에는 배경 소리 끔")
 check(camera.CameraType == Enum.CameraType.Scriptable, "시상식 카메라")
+if portrait then
+	check(
+		camera.FieldOfView > 45 and camera.CFrame.Position.Z > -668,
+		"세로: 시상식 카메라가 물러나 1·2·3등이 다 보임",
+		camera.FieldOfView
+	)
+else
+	check(camera.FieldOfView == 45, "시상식 시야각", camera.FieldOfView)
+end
 local tags = H.workspace:FindFirstChild("PodiumLocal")
 check(tags and #tags:GetChildren() == 4, "1·2·3등 이름표 + 색종이", tags and #tags:GetChildren())
 serverSends("ResultUpdated", { rows = rows, winnerCount = 0, winsCounted = false })

@@ -24,15 +24,18 @@ local panel: Frame
 local rowsFrame: ScrollingFrame
 local note: TextLabel
 
+local lastResult = nil
+
 local function hide()
 	panel.Visible = false
 end
 
 local function addRow(order: number, row)
 	local mine = row.participantId == ClientState.myId
+	local tall = UIKit.isPortrait() -- 세로: 줄을 조금 높여서 종류별 개수가 한 줄을 다 쓰게
 	local line = UIKit.frame(rowsFrame, {
 		LayoutOrder = order,
-		Size = UDim2.new(1, -8, 0, 40),
+		Size = UDim2.new(1, -8, 0, if tall then 48 else 40),
 		BackgroundColor3 = if mine then Color3.fromRGB(255, 240, 190) else C.white,
 	})
 	UIKit.corner(line, 8)
@@ -52,15 +55,15 @@ local function addRow(order: number, row)
 	})
 	UIKit.label(line, {
 		Position = UDim2.new(0.12, 0, 0.55, 0),
-		Size = UDim2.new(0.6, 0, 0.42, 0),
+		Size = UDim2.new(if tall then 0.86 else 0.6, 0, 0.42, 0),
 		Text = F("Result.Detail", row),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Font = UIKit.FONT_BODY,
 		MaxTextSize = 12,
 	})
 	UIKit.label(line, {
-		Position = UDim2.new(0.72, 0, 0, 0),
-		Size = UDim2.new(0.28, -6, 1, 0),
+		Position = UDim2.new(if tall then 0.62 else 0.72, 0, 0, 0),
+		Size = UDim2.new(if tall then 0.38 else 0.28, -6, if tall then 0.58 else 1, 0),
 		Text = F("HUD.Points", { score = row.score }) .. "  ·  " .. tostring(row.count),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		MaxTextSize = 18,
@@ -68,6 +71,7 @@ local function addRow(order: number, row)
 end
 
 local function render(result)
+	lastResult = result
 	for _, child in rowsFrame:GetChildren() do
 		if child:IsA("Frame") then
 			child:Destroy()
@@ -113,6 +117,12 @@ local function build()
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(560, 620)
 	limit.Parent = panel
+	UIKit.onLayout(function(portrait)
+		panel.Size = UDim2.fromScale(if portrait then 0.94 else 0.9, if portrait then 0.9 else 0.85)
+		if lastResult and panel.Visible then
+			render(lastResult)
+		end
+	end)
 
 	UIKit.label(panel, { Size = UDim2.new(1, -90, 0, 40), Text = L("Result.Title"), MaxTextSize = 30 })
 	local close = UIKit.button(panel, {

@@ -56,4 +56,12 @@ jobs:
         env:
           SIM_LOCALE: en-us
           SIM_TOUCH: "1"
-          SIM_WIDTH: "600"
+          SIM_WIDTH: "844"
+          SIM_HEIGHT: "390"
+
+      - name: Client smoke test (ko, mobile portrait)
+        run: lune run tests/sim/client.luau build/sim.rbxlx
+        env:
+          SIM_TOUCH: "1"
+          SIM_WIDTH: "390"
+          SIM_HEIGHT: "844"

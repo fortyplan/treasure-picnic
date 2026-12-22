@@ -28,6 +28,79 @@ function UIKit.isCompact(): boolean
 end
 UIKit.FONT_BODY = Enum.Font.GothamBold
 
+-- 터치만 있는 기기 (휴대폰·태블릿)
+function UIKit.isTouch(): boolean
+	local UserInputService = game:GetService("UserInputService")
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
+-- 휴대폰·태블릿을 세로로 들고 있는지. PC 창은 좁고 길어도 세로로 치지 않는다
+function UIKit.isPortrait(): boolean
+	local camera = workspace.CurrentCamera
+	return UIKit.isTouch() and camera ~= nil and camera.ViewportSize.Y > camera.ViewportSize.X
+end
+
+-- Roblox 점프 버튼은 화면의 짧은 변이 500을 넘으면(태블릿) 70 → 120으로 커지고 위치도 바뀐다
+function UIKit.hasBigJumpButton(): boolean
+	local camera = workspace.CurrentCamera
+	return camera ~= nil and math.min(camera.ViewportSize.X, camera.ViewportSize.Y) > 500
+end
+
+-- 화면 오른쪽 끝에서 점프 버튼 왼쪽까지 비워 둘 너비
+function UIKit.jumpButtonWidth(): number
+	return if UIKit.hasBigJumpButton() then 178 else 112
+end
+
+-- 세로에서 Roblox 기본 버튼 줄(58) 바로 아래. IgnoreGuiInset인 화면 기준
+UIKit.BELOW_TOPBAR = 64
+
+-- 화면 배치 함수를 지금 한 번, 그리고 화면을 돌리거나 크기가 바뀔 때마다 부른다.
+-- 돌려받은 함수를 부르면 그만둔다 (잠깐 떴다 사라지는 화면용).
+local layouts: { [(boolean) -> ()]: boolean } = {}
+local watching = false
+function UIKit.onLayout(apply: (portrait: boolean) -> ()): () -> ()
+	if not watching then
+		watching = true
+		local function viewportSize(): Vector2
+			local camera = workspace.CurrentCamera
+			return if camera then camera.ViewportSize else Vector2.zero
+		end
+		local last = viewportSize()
+		game:GetService("RunService").RenderStepped:Connect(function()
+			local size = viewportSize()
+			if size == last then
+				return
+			end
+			last = size
+			local now = UIKit.isPortrait()
+			for fn in table.clone(layouts) do
+				if layouts[fn] then
+					task.spawn(fn, now) -- 한 화면에서 오류가 나도 나머지는 바뀌게
+				end
+			end
+		end)
+	end
+	layouts[apply] = true
+	apply(UIKit.isPortrait())
+	return function()
+		layouts[apply] = nil
+	end
+end
+
+-- 연출 카메라용 시야각. Roblox 시야각은 위아래 기준이라 세로 화면에서는 좌우가 아주 좁아진다.
+-- 좌우가 "가로:세로 = minAspect" 화면만큼은 보이도록 위아래 시야각을 키운다. 가로 화면은 그대로.
+function UIKit.fitFov(fov: number, minAspect: number): number
+	local camera = workspace.CurrentCamera
+	if not UIKit.isPortrait() or not camera then
+		return fov
+	end
+	local aspect = camera.ViewportSize.X / camera.ViewportSize.Y
+	if aspect >= minAspect then
+		return fov
+	end
+	return math.deg(2 * math.atan(math.tan(math.rad(fov / 2)) * minAspect / aspect))
+end
+
 function UIKit.screen(name: string, order: number?): ScreenGui
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name
