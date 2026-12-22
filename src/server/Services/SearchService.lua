@@ -1,7 +1,7 @@
 -- SearchService: 바위·덤불·상자 뒤져서 찾기 (기획서 v1.15, 4.10절)
 --
 --   * 소품의 자리 ID만 받는다. 쪽지가 있는지는 뒤지기가 끝난 뒤 그 사람에게만 알려 준다
---   * 사람은 누르자마자 결과가 나온다. 봇은 BOT.SEARCH_SECONDS 동안 뒤지고, 그사이 멀어졌으면 취소
+--   * 사람은 SEARCH.SECONDS, 봇은 BOT.SEARCH_SECONDS 동안 뒤진다. 그사이 멀어졌으면 취소
 --   * 쪽지가 있으면 바로 그 사람 것이 된다 (TreasureService.tryClaim, 줍기와 같은 규칙)
 --   * 두 사람이 같은 곳을 뒤지면 먼저 끝낸 사람이 가져가고, 나중 사람에게는 빈 곳이다
 --   * 사람과 봇이 같은 함수를 쓴다
@@ -127,7 +127,7 @@ local function onRequestSearch(player: Player, spotId: unknown)
 			local root = PlayerService.getRoot(player)
 			return if root then root.Position else nil
 		end,
-		0,
+		GameConfig.SEARCH.SECONDS,
 		function(result)
 			if result ~= "found" then -- "found"는 쪽지보다 먼저 보내야 해서 finish가 보냈다
 				send(result)

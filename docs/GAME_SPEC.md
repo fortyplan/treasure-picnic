@@ -406,7 +406,7 @@ FinalEvent는 별도 상태가 아니라 Playing 안의 구간(`isFinalEvent` �
   * 놀이공원: 덤불, 선물 상자, 쓰레기통, 꽃 화분, 나무 상자
 * 20스터드 안에 들어오면 소품 위에 돋보기가 뜬다. 빈 곳과 있는 곳의 돋보기는 똑같다.
 * 7스터드 안이면 줍기 버튼 자리에 "찾아보기"가 나온다 (PC E 키, 게임패드 X). 바로 옆에 보이는 쪽지가 있으면 "줍기"가 먼저다.
-* 누르면 기다림 없이 바로 결과가 나온다 (소품이 살짝 흔들림).
+* 누르면 0.5초 동안 제자리에 멈춰 뒤진 뒤 결과가 나온다 (`GameConfig.SEARCH.SECONDS`, 소품이 흔들림).
   * 있으면: 쪽지가 튀어나오고 바로 획득한다 (따로 줍기를 누르지 않는다).
   * 없으면: "아무것도 없네!" 같은 짧은 말풍선.
   * 상자·바구니·아이스박스·선물 상자는 뚜껑이 열린다. 내가 뒤진 곳은 그 판 동안 내 화면에서 돋보기가 사라진다.
@@ -785,7 +785,7 @@ GameConfig.COLLECT_SERVER_TOLERANCE = 3
 GameConfig.COLLECT_MAX_HEIGHT_DIFF = 6
 
 -- 뒤져서 찾기 (4.10절)
-GameConfig.SEARCH = { HIDDEN_COUNT = 22, ICON_DISTANCE = 20, DISTANCE = 7 }
+GameConfig.SEARCH = { HIDDEN_COUNT = 22, ICON_DISTANCE = 20, DISTANCE = 7, SECONDS = 0.5 }
 
 -- 보안
 GameConfig.PICKUP_REQUESTS_PER_SECOND = 5
