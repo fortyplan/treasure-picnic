@@ -47,16 +47,25 @@ local function currentScale(base: number): number
 end
 
 local SPARK_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
-local POP_SOUND = "rbxasset://sounds/collide.wav"
-local LAUNCH_SOUND = "rbxasset://sounds/swoosh.wav"
+-- 소리 (Roblox 공식 무료 음원, ProSoundEffects). 폭발음(전쟁 소리) 대신 축제 불꽃놀이 소리
+--   CRACKLE: 불꽃이 터진 뒤 "타닥타닥" 반짝이는 소리 (터질 때마다, 그 자리에서)
+--   WHISTLE: "피융~" 하고 올라가는 소리 묶음 (불꽃놀이 시작할 때 한 번)
+--   SHOW:    멀리서 "펑… 펑…" 이어지는 불꽃놀이 분위기 (불꽃놀이 내내 낮게)
+local CRACKLE_SOUNDS = { "rbxassetid://9114447277", "rbxassetid://9114447275", "rbxassetid://9114447505" }
+local WHISTLE_SOUND = "rbxassetid://9114447178"
+local SHOW_SOUND = "rbxassetid://9112780875"
+local CHEER_SOUND = "rbxassetid://9112766176" -- 피날레 때 사람들 "와~" (시상식 환호와 같은 음원)
 
--- 밝은 폭죽 색 두 가지씩 (안쪽, 바깥쪽)
+-- 진한 폭죽 색 (안쪽 알갱이, 흘러내리는 반짝이). 흰색은 넣지 않는다:
+-- 알갱이가 겹치면 빛이 더해져서 옅은 색은 하얗게 날아가 보인다
 Fireworks.PALETTE = {
-	{ Color3.fromRGB(255, 120, 220), Color3.fromRGB(255, 230, 120) },
-	{ Color3.fromRGB(120, 210, 255), Color3.fromRGB(255, 255, 255) },
-	{ Color3.fromRGB(255, 210, 70), Color3.fromRGB(255, 110, 80) },
-	{ Color3.fromRGB(150, 255, 150), Color3.fromRGB(120, 200, 255) },
-	{ Color3.fromRGB(200, 140, 255), Color3.fromRGB(255, 150, 240) },
+	{ Color3.fromRGB(255, 40, 70), Color3.fromRGB(255, 190, 40) }, -- 빨강 + 금색
+	{ Color3.fromRGB(40, 140, 255), Color3.fromRGB(80, 230, 255) }, -- 파랑 + 하늘
+	{ Color3.fromRGB(60, 225, 70), Color3.fromRGB(230, 255, 60) }, -- 초록 + 연두
+	{ Color3.fromRGB(170, 50, 255), Color3.fromRGB(255, 70, 200) }, -- 보라 + 분홍
+	{ Color3.fromRGB(255, 130, 0), Color3.fromRGB(255, 220, 30) }, -- 주황 + 노랑
+	{ Color3.fromRGB(255, 50, 170), Color3.fromRGB(140, 90, 255) }, -- 분홍 + 보라
+	{ Color3.fromRGB(0, 210, 200), Color3.fromRGB(60, 120, 255) }, -- 청록 + 파랑
 }
 
 export type Options = {
@@ -110,6 +119,26 @@ local function playSound(parent: Instance, id: string, volume: number, speed: nu
 	end)
 end
 
+-- 화면 전체에 들리는 소리 (자리 없음). seconds가 지나면 1초 동안 줄이고 지운다
+local function playFlat(id: string, volume: number, speed: number, seconds: number)
+	pcall(function()
+		local sound = Instance.new("Sound")
+		sound.Name = "FireworksShowSound"
+		sound.SoundId = id
+		sound.Volume = volume
+		sound.PlaybackSpeed = speed
+		sound.Parent = game:GetService("SoundService")
+		sound:Play()
+		task.delay(seconds, function()
+			for i = 1, 10 do
+				sound.Volume = volume * (1 - i / 10)
+				task.wait(0.1)
+			end
+			sound:Destroy()
+		end)
+	end)
+end
+
 local function rand(range: NumberRange): number
 	return range.Min + math.random() * (range.Max - range.Min)
 end
@@ -126,8 +155,17 @@ local function burst(at: Vector3, colors: { Color3 }, timeScale: number, size: n
 	local main = Instance.new("ParticleEmitter")
 	main.Name = "Sparks"
 	main.Texture = SPARK_TEXTURE
-	main.Color = ColorSequence.new(colors[1], colors[2])
-	main.LightEmission = 1
+	-- 거의 끝까지 한 가지 진한 색, 꺼질 때 두 번째 색으로
+	main.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, colors[1]),
+		ColorSequenceKeypoint.new(0.75, colors[1]),
+		ColorSequenceKeypoint.new(1, colors[2]),
+	})
+	-- 빛 더하기를 줄여서 겹쳐도 색이 하얗게 날아가지 않게 (대신 밝기를 올린다)
+	main.LightEmission = if big then 0.25 else 0.5
+	pcall(function()
+		main.Brightness = if big then 2.2 else 1.6
+	end)
 	main.LightInfluence = 0
 	main.Size = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0.9 * k),
@@ -162,7 +200,10 @@ local function burst(at: Vector3, colors: { Color3 }, timeScale: number, size: n
 	glitter.Name = "Glitter"
 	glitter.Texture = SPARK_TEXTURE
 	glitter.Color = ColorSequence.new(colors[2])
-	glitter.LightEmission = 1
+	glitter.LightEmission = 0.4
+	pcall(function()
+		glitter.Brightness = 2
+	end)
 	glitter.LightInfluence = 0
 	glitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35 * k), NumberSequenceKeypoint.new(1, 0) })
 	glitter.Lifetime = if big then NumberRange.new(3, 4.2) else NumberRange.new(1.8, 2.6)
@@ -190,9 +231,9 @@ local function burst(at: Vector3, colors: { Color3 }, timeScale: number, size: n
 
 	playSound(
 		holder,
-		POP_SOUND,
-		if big then 0.9 else 0.55,
-		(0.9 + math.random() * 0.3) * (if big then 0.75 else 1) * (0.55 + 0.45 * timeScale),
+		CRACKLE_SOUNDS[math.random(1, #CRACKLE_SOUNDS)],
+		if big then 1.6 else 0.9,
+		(0.9 + math.random() * 0.2) * (0.55 + 0.45 * timeScale),
 		big
 	)
 
@@ -234,14 +275,13 @@ local function rocket(start: Vector3, apex: Vector3, colors: { Color3 }, baseSca
 	trail.Attachment0 = a0
 	trail.Attachment1 = a1
 	trail.Color = ColorSequence.new(colors[2], colors[1])
-	trail.LightEmission = 1
+	trail.LightEmission = 0.5
 	trail.Lifetime = 0.45 / timeScale
 	trail.WidthScale = NumberSequence.new(1, 0)
 	trail.Transparency = NumberSequence.new(0.1, 1)
 	trail.FaceCamera = true
 	trail.Parent = ball
 	ball.Parent = getFolder()
-	playSound(ball, LAUNCH_SOUND, if k > 1.5 then 0.45 else 0.3, 1.7 * (0.55 + 0.45 * timeScale), k > 1.5)
 
 	local flight = (if k > 1.5 then 1.7 else 0.95) / timeScale
 	local t0 = os.clock()
@@ -307,6 +347,13 @@ function Fireworks.skyShow(center: Vector3, half: number, options: ShowOptions?)
 		return start, apex
 	end
 	local main = duration - 3
+	local speed = currentScale(1)
+	local pitch = 0.55 + 0.45 * speed -- 슬로우모션 장면이면 소리도 낮게
+	playFlat(WHISTLE_SOUND, 0.7, pitch, duration)
+	playFlat(SHOW_SOUND, 2.5, pitch, duration + 1)
+	task.delay(main + 0.6, function()
+		playFlat(CHEER_SOUND, 0.3, 1, 4)
+	end)
 	for i = 1, shells do
 		local at = (i - 1) / shells * main + math.random() * 0.4
 		task.delay(at, function()
