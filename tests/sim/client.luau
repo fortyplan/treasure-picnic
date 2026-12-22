@@ -512,14 +512,26 @@ serverSends("TreasureCollected", {
 	collectorName = "[BOT] Pip",
 	isBot = true,
 	position = Vector3.new(10, 0.35, 60),
+	skyCenter = Vector3.new(0, 0, 0),
+	skyHalf = 220,
 })
 frames(2)
 print("    알림: " .. announce.Text)
 check(string.find(announce.Text, "Pip") ~= nil, "특별 쪽지 전체 알림 (이름만)")
 check(localTreasures:FindFirstChild("T1_02") == nil, "남이 주운 보물은 바로 사라짐")
-task.wait(0.4)
+task.wait(0.6)
 local fireworks = H.workspace:FindFirstChild("FireworksLocal")
-check(fireworks ~= nil and #fireworks:GetChildren() > 0, "남이 특별 쪽지를 주우면 그 자리에 폭죽")
+check(fireworks ~= nil and #fireworks:GetChildren() > 0, "남이 특별 쪽지를 주우면 불꽃놀이 시작")
+task.wait(2.2)
+local highBursts, spreadX = 0, {}
+for _, part in (fireworks and fireworks:GetChildren() or {}) do
+	if part.Name == "Burst" and part.CFrame.Position.Y > 70 then
+		highBursts += 1
+		table.insert(spreadX, math.floor(part.CFrame.Position.X))
+	end
+end
+print("    하늘 불꽃 " .. highBursts .. "개, x: " .. table.concat(spreadX, ","))
+check(highBursts >= 1, "불꽃이 맵 하늘 높이(70스터드 위)에서 크게 터짐", highBursts)
 check(gui("SpecialMomentGui") == nil, "남이 주우면 내 화면 장면은 없음")
 
 -- 내가 특별 쪽지를 주우면: 폭죽 + 내 아바타를 도는 슬로우모션 장면 (6.6절)
