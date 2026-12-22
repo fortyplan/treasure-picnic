@@ -1,5 +1,5 @@
 --!strict
--- AmbienceConfig: 장소별 배경 소리 (기획서 4.10절)
+-- AmbienceConfig: 장소별 배경 소리 (기획서 4.11절)
 -- 모두 Roblox 공식 무료 소리(Pro Sound Effects, APM)다. 원본 크기가 제각각이라 volume은 실제 파일 크기를 재서 비슷하게 들리도록 맞췄다.
 -- 장소마다 소리를 여러 겹 겹친다. AmbienceController가 화면(클라이언트)에서만 재생한다.
 --   loop 소리: 계속 반복 (파도, 놀이공원 웅성거림)

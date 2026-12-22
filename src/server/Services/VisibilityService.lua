@@ -46,7 +46,7 @@ end
 
 local function update()
 	local active = RoundState.get() == "Playing"
-	local available = if active then TreasureService.getAvailable() else {}
+	local available = if active then TreasureService.getExposed() else {}
 	local radius = GameConfig.VISIBILITY_RADIUS
 	for _, player in Players:GetPlayers() do
 		local set = known[player]

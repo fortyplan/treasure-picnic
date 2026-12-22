@@ -1,4 +1,4 @@
--- 장소별 배경 소리 (기획서 4.10절)
+-- 장소별 배경 소리 (기획서 4.11절)
 
 T.describe("배경 소리", function()
 	local AmbienceConfig = T.load("src/shared/AmbienceConfig")

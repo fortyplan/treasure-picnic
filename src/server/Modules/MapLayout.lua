@@ -22,7 +22,7 @@ MapLayout.ID_PREFIX = "PP" -- 보물 후보 지점 ID 앞머리
 MapLayout.ORIGIN = Vector3.zero -- 맵 중심의 월드 위치
 MapLayout.SEED = 101 -- 소품 배치 난수 씨앗
 MapLayout.LAYOUT_COUNT = 4
-MapLayout.PROPS_PER_LAYOUT = 40
+MapLayout.PROPS_PER_LAYOUT = 56
 MapLayout.VERSION = 3 -- 지형을 바꾸면 올린다. 예전에 만든 맵이 있으면 새로 만든다
 
 MapLayout.PARK_HALF_SIZE = 220 -- 공원은 440 x 440 (울타리 안)
@@ -459,7 +459,8 @@ MapLayout.NPCS = {
 }
 
 -- 소품 배치(Layout)에 쓰는 소품 종류 (여러 번 넣으면 더 자주 나옴)
-MapLayout.PROP_KINDS = { "Tree", "Tree", "Tree", "Bush", "Bush", "Rock", "Rock", "Bench", "Stump" }
+MapLayout.PROP_KINDS =
+	{ "Tree", "Tree", "Bush", "Bush", "Bush", "Rock", "Rock", "Rock", "Crate", "Crate", "Basket", "Stump", "Bench" }
 
 -- 소품 종류별 쪽지 숨길 자리 (진짜 보물찾기처럼: 가지 위, 바위 밑·틈, 벤치 위 등)
 -- offset은 소품 바닥 중심 기준 로컬 위치(높이 포함), approach는 봇이 서는 자리. 자세한 형식은 SpawnPlan.PropSpot
@@ -473,18 +474,6 @@ MapLayout.PROP_SPOTS = {
 		},
 		{ pose = "Ground", offset = Vector3.new(-2.2, 0, 0.4), spot = "Tree" }, -- 나무 뿌리 옆
 	},
-	Bush = {
-		{ pose = "Branch", offset = Vector3.new(0.65, 2.3, 0.3), approach = Vector3.new(3.2, 0, 1.6), spot = "BushIn" },
-	},
-	Rock = {
-		{ pose = "Tuck", offset = Vector3.new(2.2, 0, 0), approach = Vector3.new(4.2, 0, 0), spot = "RockUnder" },
-		{
-			pose = "Wedge",
-			offset = Vector3.new(-0.3, 0.8, 1.9),
-			approach = Vector3.new(-3.4, 0, 1.9),
-			spot = "RockCrevice",
-		},
-	},
 	Bench = {
 		{
 			pose = "Seat",
@@ -495,8 +484,53 @@ MapLayout.PROP_SPOTS = {
 		},
 		{ pose = "Ground", offset = Vector3.new(-1, 0, 0.1), approach = Vector3.new(-1, 0, -2.6), unscaled = true }, -- 벤치 아래
 	},
+	-- 뒤져 보는 소품 (4.10절): 돋보기가 뜨고, 찾아보기 전에는 쪽지가 있는지 알 수 없다
+	Bush = {
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 2.7, 0),
+			approach = Vector3.new(3.2, 0, 1.6),
+			spot = "BushIn",
+		},
+	},
+	Rock = {
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(-0.1, 2.3, 1.2),
+			approach = Vector3.new(4.2, 0, 0.8),
+			spot = "RockUnder",
+		},
+	},
 	Stump = {
-		{ pose = "Seat", offset = Vector3.new(0.2, 1.67, 0.1), approach = Vector3.new(2.6, 0, 0), spot = "StumpTop" },
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 1.75, 0),
+			approach = Vector3.new(2.8, 0, 0),
+			spot = "StumpIn",
+		},
+	},
+	Crate = {
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 2.1, 0),
+			approach = Vector3.new(0, 0, -3),
+			spot = "CrateIn",
+			unscaled = true,
+		},
+	},
+	Basket = {
+		{
+			search = true,
+			pose = "Seat",
+			offset = Vector3.new(0, 1.6, 0),
+			approach = Vector3.new(0, 0, -2.8),
+			spot = "BasketIn",
+			unscaled = true,
+		},
 	},
 }
 

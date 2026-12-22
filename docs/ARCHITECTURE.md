@@ -36,6 +36,7 @@ src/server/
     PlayerService.lua    캐릭터 생성, 이동값, 카메라, 충돌 그룹, 순간이동, 추락 감시
     ScoreService.lua     참가자(사람+봇), 점수, 순위표, 결과 데이터
     TreasureService.lua  보물 선정·상태·획득 판정(tryClaim), 줍기 요청 처리
+    SearchService.lua    바위·덤불·상자 뒤지기 요청 처리 (4.10절, 숨은 쪽지는 여기서만 찾는다)
     VisibilityService.lua 60스터드 반경 노출 (0.25초마다)
     SpawnService.lua     출발선 배치, 카운트다운 이동 제한, 대기실 복귀
     BotService.lua       봇 생성·제거, 시야 기반 탐색, 경로 이동

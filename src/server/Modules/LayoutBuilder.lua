@@ -19,7 +19,7 @@ local TerrainBuilder = require(script.Parent.TerrainBuilder)
 local LayoutBuilder = {}
 
 -- 숨길 자리·소품 모양을 바꾸면 올린다. 예전에 만든 배치가 있으면 새로 만든다
-LayoutBuilder.VERSION = 2
+LayoutBuilder.VERSION = 3
 
 local function folder(parent: Instance, name: string): Folder
 	local existing = parent:FindFirstChild(name)
@@ -54,7 +54,7 @@ local function snapped(position: Vector3, lift: number): Vector3
 	return Vector3.new(position.X, y + lift, position.Z)
 end
 
-local function spawnMarker(parent: Instance, point)
+local function spawnMarker(parent: Instance, point): Vector3
 	local position
 	if point.onPart then
 		position = point.position
@@ -88,6 +88,10 @@ local function spawnMarker(parent: Instance, point)
 	if point.approach then
 		marker:SetAttribute("Approach", snapped(point.approach, 0)) -- 봇이 걸어가서 서는 자리
 	end
+	if point.search then
+		marker:SetAttribute("Search", true) -- 뒤져 봐야 나오는 자리 (4.10절)
+	end
+	return position
 end
 
 local PROP_BUILDERS = {}
@@ -185,6 +189,98 @@ function PROP_BUILDERS.Stump(model: Model, base: CFrame, s: number)
 		Color = Color3.fromRGB(125, 90, 60),
 		Material = Enum.Material.Wood,
 	}, Enum.PartType.Cylinder)
+	-- 가운데가 썩어 파인 구멍 (속을 들여다보는 그루터기)
+	part(model, "Hollow", {
+		Size = Vector3.new(0.1, 1.3 * s, 1.3 * s),
+		CFrame = base * CFrame.new(0, 1.62 * s, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(55, 38, 25),
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+	}, Enum.PartType.Cylinder)
+end
+
+-- 여닫는 상자들 (4.10절). 뚜껑 파트에는 Lid 속성을 달고, 모델의 Hinge 속성에 경첩 위치를 둔다.
+-- 찾아보면 그 사람 화면에서만 뚜껑이 열린다 (SearchController). 앞면은 -Z 쪽.
+-- inside: 뚜껑 바로 밑의 어두운 판. 열었을 때 속이 빈 상자처럼 보인다
+local function lidded(model: Model, hinge: CFrame, lidParts: { Part }, inside: CFrame, insideSize: Vector2)
+	model:SetAttribute("Hinge", hinge)
+	part(model, "Inside", {
+		Size = Vector3.new(insideSize.X, 0.06, insideSize.Y),
+		CFrame = inside,
+		Color = Color3.fromRGB(50, 38, 30),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+	})
+	for _, p in lidParts do
+		p:SetAttribute("Lid", true)
+	end
+end
+
+-- 나무 상자
+function PROP_BUILDERS.Crate(model: Model, base: CFrame, _s: number)
+	local wood = Color3.fromRGB(165, 118, 70)
+	local dark = Color3.fromRGB(115, 78, 45)
+	part(model, "Box", {
+		Size = Vector3.new(3, 1.6, 2.2),
+		CFrame = base * CFrame.new(0, 0.8, 0),
+		Color = wood,
+		Material = Enum.Material.WoodPlanks,
+	})
+	for i, x in { -1.2, 1.2 } do
+		part(model, "Band" .. i, {
+			Size = Vector3.new(0.3, 1.5, 2.32),
+			CFrame = base * CFrame.new(x, 0.8, 0),
+			Color = dark,
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+		})
+	end
+	local lid = part(model, "Lid", {
+		Size = Vector3.new(3.2, 0.3, 2.4),
+		CFrame = base * CFrame.new(0, 1.75, 0),
+		Color = dark,
+		Material = Enum.Material.WoodPlanks,
+	})
+	local latch = part(model, "Latch", {
+		Size = Vector3.new(0.4, 0.5, 0.12),
+		CFrame = base * CFrame.new(0, 1.6, -1.22),
+		Color = Color3.fromRGB(225, 185, 80),
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+	})
+	lidded(model, base * CFrame.new(0, 1.6, 1.2), { lid, latch }, base * CFrame.new(0, 1.59, 0), Vector2.new(2.6, 1.8))
+end
+
+-- 소풍 바구니 (공원)
+function PROP_BUILDERS.Basket(model: Model, base: CFrame, _s: number)
+	local wicker = Color3.fromRGB(196, 146, 84)
+	part(model, "Body", {
+		Size = Vector3.new(2.4, 1.2, 1.7),
+		CFrame = base * CFrame.new(0, 0.7, 0),
+		Color = wicker,
+		Material = Enum.Material.WoodPlanks,
+	})
+	part(model, "Cloth", {
+		Size = Vector3.new(2.5, 0.35, 1.8),
+		CFrame = base * CFrame.new(0, 1.15, 0),
+		Color = Color3.fromRGB(225, 70, 70),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+	})
+	local lid = part(model, "Lid", {
+		Size = Vector3.new(2.6, 0.2, 1.9),
+		CFrame = base * CFrame.new(0, 1.42, 0),
+		Color = Color3.fromRGB(165, 118, 64),
+		Material = Enum.Material.WoodPlanks,
+	})
+	local knob = part(model, "Knob", {
+		Size = Vector3.new(0.7, 0.2, 0.25),
+		CFrame = base * CFrame.new(0, 1.6, -0.6),
+		Color = Color3.fromRGB(110, 75, 40),
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+	})
+	lidded(model, base * CFrame.new(0, 1.32, 0.95), { lid, knob }, base * CFrame.new(0, 1.31, 0), Vector2.new(2.1, 1.4))
 end
 
 -- 맵 하나의 데이터 폴더 (ServerStorage/MapData/<MapId>)
@@ -275,7 +371,58 @@ function PROP_BUILDERS.Bucket(model: Model, base: CFrame, s: number)
 	})
 end
 
+-- 아이스박스 (해변)
+function PROP_BUILDERS.Cooler(model: Model, base: CFrame, s: number)
+	local colors = { Color3.fromRGB(70, 150, 220), Color3.fromRGB(235, 95, 90), Color3.fromRGB(70, 185, 160) }
+	local white = Color3.fromRGB(240, 242, 240)
+	part(model, "Box", {
+		Size = Vector3.new(2.8, 1.3, 1.8),
+		CFrame = base * CFrame.new(0, 0.75, 0),
+		Color = colors[1 + math.floor(s * 20) % 3],
+		Material = Enum.Material.SmoothPlastic,
+	})
+	part(model, "Stripe", {
+		Size = Vector3.new(2.86, 0.25, 1.86),
+		CFrame = base * CFrame.new(0, 0.9, 0),
+		Color = white,
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+	})
+	local lid = part(model, "Lid", {
+		Size = Vector3.new(3, 0.3, 2),
+		CFrame = base * CFrame.new(0, 1.55, 0),
+		Color = white,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	lidded(model, base * CFrame.new(0, 1.4, 1), { lid }, base * CFrame.new(0, 1.39, 0), Vector2.new(2.4, 1.4))
+end
+
 -- 놀이공원 소품 (DreamLayout.PROP_SPOTS)
+-- 리본 묶은 선물 상자 (열어 보는 소품)
+function PROP_BUILDERS.GiftBox(model: Model, base: CFrame, s: number)
+	local colors = { Color3.fromRGB(255, 130, 170), Color3.fromRGB(120, 170, 250), Color3.fromRGB(175, 130, 240) }
+	local ribbon = Color3.fromRGB(255, 225, 110)
+	local color = colors[1 + math.floor(s * 20) % 3]
+	local function piece(name: string, size: Vector3, offset: Vector3, c: Color3, collide: boolean): Part
+		return part(model, name, {
+			Size = size,
+			CFrame = base * CFrame.new(offset),
+			Color = c,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = collide,
+		})
+	end
+	piece("Box", Vector3.new(2.4, 1.6, 2.4), Vector3.new(0, 0.8, 0), color, true)
+	piece("RibbonX", Vector3.new(2.46, 1.58, 0.35), Vector3.new(0, 0.8, 0), ribbon, false)
+	piece("RibbonZ", Vector3.new(0.35, 1.58, 2.46), Vector3.new(0, 0.8, 0), ribbon, false)
+	lidded(model, base * CFrame.new(0, 1.6, 1.3), {
+		piece("Lid", Vector3.new(2.6, 0.4, 2.6), Vector3.new(0, 1.8, 0), color, true),
+		piece("LidRibbonX", Vector3.new(2.66, 0.42, 0.35), Vector3.new(0, 1.81, 0), ribbon, false),
+		piece("LidRibbonZ", Vector3.new(0.35, 0.42, 2.66), Vector3.new(0, 1.81, 0), ribbon, false),
+		piece("Bow", Vector3.new(0.9, 0.35, 0.45), Vector3.new(0, 2.15, 0), ribbon, false),
+	}, base * CFrame.new(0, 1.6, 0), Vector2.new(2, 2))
+end
+
 -- 꽃 화분: 나무 상자 + 꽃 (쪽지는 꽃 사이에 꽂거나 화분 옆 땅에)
 function PROP_BUILDERS.Planter(model: Model, base: CFrame, s: number)
 	part(model, "Box", {
@@ -371,6 +518,7 @@ function LayoutBuilder.buildLayout(def, index: number)
 	local layout = Instance.new("Folder")
 	layout.Name = name
 	local props = folder(layout, "Props")
+	local models = {}
 	for i, prop in plan.props do
 		local model = Instance.new("Model")
 		model.Name = ("%s%02d"):format(prop.kind, i)
@@ -378,10 +526,16 @@ function LayoutBuilder.buildLayout(def, index: number)
 		local base = CFrame.new(ground) * CFrame.Angles(0, prop.yaw, 0)
 		PROP_BUILDERS[prop.kind](model, base, prop.scale)
 		model.Parent = props
+		models[i] = model
 	end
 	local points = folder(layout, "SpawnPoints")
 	for _, point in plan.points do
-		spawnMarker(points, point)
+		local position = spawnMarker(points, point)
+		if point.search then
+			-- 클라이언트가 돋보기를 띄울 소품. 쪽지가 들어 있는지는 적지 않는다 (서버만 안다)
+			models[point.prop]:SetAttribute("SearchId", point.id)
+			models[point.prop]:SetAttribute("SearchPos", position)
+		end
 	end
 	layout.Parent = layouts
 end
@@ -419,6 +573,7 @@ function LayoutBuilder.readSpawnPoints(container: Instance): {
 		pose: string?,
 		yaw: number?,
 		approach: Vector3?,
+		search: boolean?,
 	}
 }
 	local list = {}
@@ -432,6 +587,7 @@ function LayoutBuilder.readSpawnPoints(container: Instance): {
 				pose = marker:GetAttribute("Pose"),
 				yaw = marker:GetAttribute("Yaw"),
 				approach = marker:GetAttribute("Approach"),
+				search = marker:GetAttribute("Search") == true,
 			})
 		end
 	end

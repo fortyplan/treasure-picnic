@@ -1,4 +1,4 @@
--- AmbienceController: 지금 있는 장소에 어울리는 배경 소리 (기획서 4.10절)
+-- AmbienceController: 지금 있는 장소에 어울리는 배경 소리 (기획서 4.11절)
 -- 소리 목록은 shared/AmbienceConfig.lua. 장소나 시간대가 바뀌면 서서히 줄이고 새 소리를 서서히 키운다.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

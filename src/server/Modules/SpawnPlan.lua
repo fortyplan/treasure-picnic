@@ -22,6 +22,8 @@ export type SpawnPoint = {
 	lift: number?, -- liftFrom 지점의 땅 높이에서 이만큼 위 (소품 위에 올린 쪽지)
 	liftFrom: Vector3?, -- 높이 기준이 되는 소품 바닥 중심 (월드 좌표)
 	approach: Vector3?, -- 봇이 걸어가서 서는 땅 위치 (월드 좌표). 없으면 position
+	search: boolean?, -- 뒤져 봐야 나오는 자리 (4.10절). 쪽지가 있어도 찾아보기 전에는 아무에게도 안 보인다
+	prop: number?, -- 이 지점이 붙은 소품 번호 (LayoutPlan.props의 순서)
 }
 
 -- 소품 하나에 숨길 자리 (def.PROP_SPOTS[kind]의 항목)
@@ -32,10 +34,11 @@ export type PropSpot = {
 	yawOffset: number?,
 	spot: string?, -- 힌트 장소 키 (없으면 소품 종류)
 	unscaled: boolean?, -- 벤치·의자처럼 크기가 바뀌지 않는 소품
+	search: boolean?, -- 뒤지는 소품: offset은 돋보기가 뜨고 쪽지가 튀어나오는 자리
 }
 
 export type PropPlan = {
-	kind: string, -- "Tree" | "Bush" | "Rock" | "Bench" | "Stump"
+	kind: string, -- "Tree" | "Bush" | "Rock" | "Crate" 등 (LayoutBuilder.PROP_BUILDERS)
 	position: Vector3, -- 바닥 중심
 	yaw: number, -- 라디안
 	scale: number,
@@ -229,6 +232,8 @@ function SpawnPlan.layout(def, index: number): LayoutPlan
 				lift = lift,
 				liftFrom = liftFrom,
 				approach = def.ORIGIN + approach,
+				search = spec.search,
+				prop = i,
 			})
 		end
 	end

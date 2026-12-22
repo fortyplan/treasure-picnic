@@ -45,6 +45,14 @@ local Strings: { [string]: { [string]: string } } = {
 	-- 줍기 (6.2절)
 	["Pickup.Button"] = { ko = "줍기", en = "Pick up" },
 
+	-- 뒤져서 찾기 (4.10절)
+	["Search.Button"] = { ko = "찾아보기", en = "Search" },
+	["Search.ButtonTouch"] = { ko = "찾아\n보기", en = "Search" }, -- 휴대폰 동그란 버튼
+	["Search.Empty1"] = { ko = "아무것도 없네!", en = "Nothing here!" },
+	["Search.Empty2"] = { ko = "텅 비었어~", en = "Empty~" },
+	["Search.Empty3"] = { ko = "개미만 있어!", en = "Just some ants!" },
+	["Search.Empty4"] = { ko = "여긴 아닌가 봐", en = "Not in this one" },
+
 	-- 이벤트 (9.2절)
 	["Event.FinalStart"] = {
 		ko = "마지막 30초! 반짝 쪽지가 나타났어요!",
@@ -196,6 +204,12 @@ local Strings: { [string]: { [string]: string } } = {
 	["Hint.Spot.PalmTrunk"] = { ko = "야자나무 줄기", en = "tucked in a palm trunk" },
 	["Hint.Spot.ChairSeat"] = { ko = "비치 의자 위", en = "on a beach chair" },
 	["Hint.Spot.BucketIn"] = { ko = "모래 양동이 안", en = "in a sand bucket" },
+	["Hint.Spot.StumpIn"] = { ko = "그루터기 속", en = "inside a hollow stump" },
+	["Hint.Spot.CrateIn"] = { ko = "나무 상자 안", en = "inside a wooden crate" },
+	["Hint.Spot.BasketIn"] = { ko = "소풍 바구니 안", en = "inside a picnic basket" },
+	["Hint.Spot.CoolerIn"] = { ko = "아이스박스 안", en = "inside a cooler" },
+	["Hint.Spot.GiftBoxIn"] = { ko = "선물 상자 안", en = "inside a gift box" },
+	["Hint.Spot.BinIn"] = { ko = "쓰레기통 안", en = "inside a trash can" },
 	["Hint.Spot.Lamp"] = { ko = "가로등 아래", en = "under a lamp post" },
 	["Hint.Spot.Torch"] = { ko = "횃불 옆", en = "by a torch" },
 	["Hint.Spot.Slide"] = { ko = "미끄럼틀", en = "around the slide" },
