@@ -1,6 +1,6 @@
 # Treasure Picnic
 
-최종 게임 기획서 및 개발 명세서 v1.17
+최종 게임 기획서 및 개발 명세서 v1.18
 
 * 프로젝트명: Treasure Picnic
 * 한국어 이름: 소풍 보물찾기 (영어 이름은 Treasure Picnic 그대로)
@@ -9,7 +9,13 @@
 * 개발 형태: 1인 개발 + AI 코딩 보조
 * 대상: Roblox 캐주얼 게임 이용자
 * 개발 목표: 작고 완성도 높은 MVP 출시 후 이용자 반응에 따라 확장
-* 문서 버전: 1.17 (2026-12-22, v1.16 + 특별 쪽지 하늘 불꽃놀이)
+* 문서 버전: 1.18 (2026-12-22, v1.17 + 문서를 현재 게임에 맞게 정리, 라운드 끝 불꽃놀이 정리)
+
+## v1.17 → v1.18 변경 요약
+
+* 게임 규칙은 바뀌지 않는다. 기획서 안에서 서로 맞지 않던 곳을 지금 게임에 맞게 고친다: 2절 맵 3개, 4.4절 맵별 구역 수, 4.7절 놀이공원 NPC, 15절 폴더 구조, 22·23절 출시 범위, 24절 Task 현황.
+* 라운드가 끝나면 남은 하늘 불꽃놀이를 바로 정리한다 (6.6절). 시상식·결과 화면까지 이어지지 않는다.
+* 출발 자리는 판마다 무작위로 정한다 (3.4절, PR 47).
 
 ## v1.16 → v1.17 변경 요약
 
@@ -164,15 +170,15 @@
 | 스태미나 | 없음 |
 | 라운드 시간 | 180초 |
 | 보물 배치 | 서버에서 무작위 결정 |
-| 보물 종류 | 일반, 황금, 특별 (+ 이벤트 반짝 쪽지) |
-| 보물 발견 | 시각적 탐색 + 근접 반응 |
+| 보물 종류 | 일반, 황금, 특별, 꽝 (+ 이벤트 반짝 쪽지) |
+| 보물 발견 | 시각적 탐색 + 근접 반응 + 소품 뒤지기 + 힌트 NPC |
 | 보물 노출 | 플레이어 주변 60스터드 안의 보물만 표시 |
 | 보물 획득 | 접근 후 줍기 버튼 |
 | 보물 소유 | 모든 참가자가 공유 |
 | 승리 조건 | 최종 점수 1위 |
 | 특별 이벤트 | 마지막 30초 |
-| 맵 | 소풍 공원·햇살 해변 2개 중 라운드마다 무작위, 맵마다 소품 배치 4가지, 시간대 3가지 |
-| 보상 | 누적 기록, 보물 도감 (칭호·꾸미기는 출시 후) |
+| 맵 | 소풍 공원·햇살 해변·꿈나라 놀이공원 3개 중 라운드마다 무작위, 맵마다 소품 배치 4가지, 시간대 3가지 |
+| 보상 | 누적 기록, 보물 도감, 쪽지 선물(다음 판 꾸미기, 4.8절). 칭호·유료 꾸미기는 출시 후 |
 
 ---
 
@@ -311,7 +317,7 @@ FinalEvent는 별도 상태가 아니라 Playing 안의 구간(`isFinalEvent` �
   * 고정 지점: 고정 구조(연못 돌, 놀이터, 산책로 주변)에 붙은 지점.
   * 배치별 지점: 각 소품 배치(Layout) 안의 소품에 붙은 지점. 해당 배치가 선택된 라운드에만 사용한다.
 * 어느 배치가 선택되어도 사용 가능한 후보 지점이 약 150~200개가 되도록 만든다 (440×440 맵 기준).
-* 각 지점에는 고유 ID와 구역 태그(맵마다 7구역)를 부여한다.
+* 각 지점에는 고유 ID와 구역 태그(소풍 공원·햇살 해변 7구역, 꿈나라 놀이공원 8구역)를 부여한다.
 * 매 라운드 33개 지점을 선택하고 일반 24개, 황금 5개, 특별 1개, 꽝 3개를 배정한다.
 * 보물 ID는 종류와 무관한 순서로 붙인다 (ID로 꽝·특별 쪽지를 짐작할 수 없게).
 * 구역당 상한을 두어 한 구역에 보물이 몰리지 않게 한다.
@@ -349,7 +355,7 @@ FinalEvent는 별도 상태가 아니라 Playing 안의 구간(`isFinalEvent` �
 ### 4.7 힌트 NPC
 
 * 목적: 그냥 뛰어다니는 것 말고 "말 걸어 볼까?" 하는 선택지를 주고, 맵에 소풍 분위기를 더한다.
-* 꾸밈 NPC: 소풍 공원 7명 (선생님 4, 돗자리 가족 엄마·아빠·꼬마), 햇살 해변 5명 (안전요원, 모래성 꼬마와 엄마, 피서객 2). 움직이지 않고, 보물 후보 지점·출발선과 떨어진 자리에 선다.
+* 꾸밈 NPC: 소풍 공원 7명 (선생님 4, 돗자리 가족 엄마·아빠·꼬마), 햇살 해변 5명 (안전요원, 모래성 꼬마와 엄마, 피서객 2), 꿈나라 놀이공원 8명 (직원 3, 엄마·꼬마 2명, 아빠, 선생님). 움직이지 않고, 보물 후보 지점·출발선과 떨어진 자리에 선다.
 * 힌트 NPC: 라운드마다 이번 맵 NPC 중 3명을 무작위로 고른다 (`GameConfig.NPC.HINT_GIVERS`). 머리 위에 "?"가 뜬다. 판마다 바뀌어서 외울 수 없다.
 * 말 걸기: NPC 가까이(10스터드)에서 "말 걸기" 버튼 (PC F 키, 모바일 터치, 게임패드 Y). E 키는 줍기라서 겹치지 않게 했다.
 * 힌트 내용: 라운드 시작 때 숨긴 쪽지 중 하나를 무작위로 골라 장소만 말한다. 구역 이름 + (있으면) 근처 물건. 예: "연못 근처 수풀", "캠핑장 근처 텐트", "모래성 마당".
@@ -510,13 +516,14 @@ FinalEvent는 별도 상태가 아니라 Playing 안의 구간(`isFinalEvent` �
 
 * 모두의 화면 (v1.17): 특별 쪽지를 누가 주우면 (봇이 주워도) 맵 곳곳에서 불꽃이 쏘아 올려져 높은 하늘(약 80~125스터드)에서 크게 터지는 불꽃놀이가 약 12초 이어지고, 마지막 3초에 여러 발이 한꺼번에 터지는 피날레가 있다. 맵 어디에 있든 하늘에서 보이고 소리도 들린다. 서버는 특별 쪽지에만 주운 자리와 맵 가운데·반 너비를 함께 보낸다. 이미 없어진 쪽지 자리라 남은 쪽지 위치는 드러나지 않는다.
 * 휴대폰에서는 불꽃 수와 알갱이 수를 약 2/3로 줄이고, 동시에 번쩍이는 빛은 4개까지만 켠다.
+* 라운드가 끝나면(결과·시상식으로 넘어갈 때) 남은 불꽃·소리를 바로 정리한다 (v1.18).
 * 불꽃은 빨강·파랑·초록·보라·주황·분홍·청록 같은 진한 색이고 흰색은 쓰지 않는다 (겹쳐도 하얗게 날아가지 않게). 소리는 폭발음 대신 축제 불꽃놀이 소리: 시작할 때 "피융~" 올라가는 소리, 내내 멀리서 이어지는 불꽃놀이 소리, 터질 때마다 "타닥타닥", 피날레에 사람들 "와~" (모두 Roblox 공식 무료 음원).
 * 주운 사람 화면 (약 6초, "건너뛰기" 버튼으로 바로 끝낼 수 있다):
   * 위아래 검은 띠(영화 화면)와 "특별 쪽지 발견!" 문구.
   * 아바타가 쪽지 쪽으로 몸을 돌려 쭈그려 앉아 쪽지를 집고, 일어나 두 손으로 가로·세로로 펼쳐 읽다가, 깜짝 놀라 쪽지를 한 손으로 번쩍 들고 폴짝 뛴다. 머리 위에 "!"가 톡 튀어나온다. 펼친 쪽지 앞면에 "★ +50 ★".
   * 카메라는 평소 자리(등 뒤)에서 출발해 아바타 둘레를 한 바퀴(360도) 돈다. 놀라는 순간에 얼굴 앞에 와서 잠깐 느려지고, 나머지 반 바퀴를 천천히 돈다.
   * 폭죽·반짝이는 느린 속도(슬로우모션)로 터지고 소리도 낮게 늘어진다. 쪽지를 펼치는 순간 화면이 하얗게 번쩍인다.
-  * 장면 동안 주운 사람의 캐릭터는 제자리에 멈춘다. 장면이 끝나면 조작·카메라가 돌아오고, 화면 가운데 쪽지 펼치기(점수·선물 그림)가 이어서 나온다.
+  * 장면 동안 주운 사람의 캐릭터는 제자리에 멈춘다. 이것은 일부러 정한 설계다 (2026-12-22 확정): 특별 쪽지는 +50점과 선물이라는 큰 이득이지만, 장면을 다 보면 6초를 잃는다. 다 볼지 "건너뛰기"로 바로 달릴지를 플레이어가 고르는 득실의 재미를 둔다. 장면이 끝나면 조작·카메라가 돌아오고, 화면 가운데 쪽지 펼치기(점수·선물 그림)가 이어서 나온다.
   * 동작은 애니메이션 에셋 없이 관절을 직접 움직인다 (R15 전체 몸, R6는 팔만).
   * 라운드가 끝나거나 캐릭터가 사라지면 장면은 바로 끝난다.
 
@@ -711,24 +718,33 @@ Roblox Studio, Luau, Claude Code, Git(+ Rojo 권장), 필요 시 Blender. 개발
 
 ```
 ReplicatedStorage/
-  Shared/        GameConfig, TreasureConfig, Types
+  Shared/        GameConfig, TreasureConfig, Types, Strings·Localization(한·영), RemoteNames·Remotes,
+                 AudioConfig·AmbienceConfig(소리), RewardConfig·RewardGear·PicnicGear(선물·모자·가방),
+                 EventTheme(기간 한정 테마), Ranking
   Remotes/
 ServerScriptService/
   ServerMain.server.lua
-  Services/      RoundService, TreasureService, SpawnService, ScoreService,
+  Services/      RoundService, TreasureService, SearchService(뒤지기), SpawnService, ScoreService,
                  PlayerService, DataService, BotService, VisibilityService, MapService,
-                 NpcService(꾸밈·힌트 NPC)
-  Modules/       MapRegistry(맵 목록), MapBuilder·BeachBuilder(맵 구조물), TerrainBuilder(Terrain 지형),
-                 MapLayout·BeachLayout(좌표·후보 지점·NPC 자리), LayoutBuilder, AntiExploit,
-                 NpcHints(힌트 규칙), CharacterRig(봇·NPC 모델)
+                 NpcService(꾸밈·힌트 NPC), RewardService(쪽지 선물), PodiumService(시상식), DevService(Studio 전용)
+  Modules/       MapRegistry(맵 목록), MapBuilder·BeachBuilder·DreamBuilder(맵 구조물),
+                 ParkDetails·BeachDetails·DetailKit(장식), TerrainBuilder·TerrainShape(Terrain 지형),
+                 MapLayout·BeachLayout·DreamLayout(좌표·후보 지점·NPC 자리), LayoutBuilder(소품 배치),
+                 LobbyBuilder, PodiumBuilder, ChristmasDecor·SantaLook(크리스마스), TreasurePlacement,
+                 RoundRules·RoundState, RecordSchema, AntiExploit·RateLimiter, NpcHints(힌트 규칙),
+                 CharacterRig·AvatarLooks·NpcAnimator(봇·NPC 모델), LightingPresets, SpawnPlan
 StarterPlayer/StarterPlayerScripts/
-  ClientMain.client.lua, UIController, TreasureFeedbackController,
-  TreasureRenderController, PickupController, AudioController, NpcController
-StarterGui/
-  LobbyGui, GameGui, ResultGui, CollectionGui
+  ClientMain.client.lua, ClientState
+  Controllers/   UIController, TreasureFeedbackController, TreasureRenderController, PickupController,
+                 SearchController, NoteRevealController, SpecialMomentController, PodiumController,
+                 ResultController, CollectionController, NpcController, LobbyController, TeleportController,
+                 RewardPoseController, AudioController, AmbienceController, FootstepController,
+                 ChristmasController, LocalizationController, CoreGuiController, DevPanelController
+  Effects/       Fireworks(특별 쪽지 불꽃놀이)
+  UI/            UIKit (화면은 코드로 만든다)
 Workspace/
   Lobby/
-  Maps/PicnicPark/, Maps/SunnyBeach/
+  Maps/PicnicPark/, Maps/SunnyBeach/, Maps/DreamLand/
     Geometry/                고정 구조
     Boundary/                경계벽
     StartLine/               출발선, 출발 위치, 안전 지점
@@ -898,31 +914,36 @@ local participantRoundData = {
 
 # PART 9. MVP 개발 범위
 
-## 22. MVP 포함
+## 22. 현재 출시 범위 (2026-12-22 라이브)
 
-* 맵 2개(소풍 공원, 햇살 해변) 라운드마다 무작위 + 맵마다 소품 배치 4가지 + 시간대 3가지
-* 자유롭게 뛰노는 대기실
-* 라운드당 10명 개인전 (사람 + 봇)
-* 봇 (시야 기반 탐색, 실력 조절, [BOT] 표시)
+처음 MVP 계획보다 커졌다. 앞으로는 새 기능보다 지금 기능의 안정성·밸런스·모바일 성능을 먼저 본다.
+
+* 맵 3개(소풍 공원, 햇살 해변, 꿈나라 놀이공원) 라운드마다 무작위 + 맵마다 소품 배치 4가지 + 시간대 3가지
+* 유치원 놀이터 대기실 (놀이기구, 자리 10개)
+* 라운드당 10명 개인전 (사람 + 봇), 출발 자리 무작위
+* 봇 (시야 기반 탐색, 소품 뒤지기, 실력 조절, [BOT] 표시, 사람 모습 + 유치원 원복)
 * 3인칭 카메라, 동일 출발선, 자유 이동 및 점프
 * 3분 라운드
-* 보물 후보 지점 약 100개, 라운드당 기본 보물 30개
-* 일반·황금·특별 쪽지, 반짝 쪽지 이벤트, 꽝 쪽지 3개
+* 보물 후보 지점 맵·배치마다 약 150~200개, 라운드당 33개 (일반 24, 황금 5, 특별 1, 꽝 3) 중 22개는 소품 속에 숨김 + 마지막 30초 반짝 쪽지 3개
 * 꾸밈 NPC와 힌트 NPC (라운드마다 3명, 장소 힌트)
-* 반경 기반 보물 노출, 눈으로 발견, 근접 반응
-* 줍기 버튼(E 키 포함), 서버 검증 획득
-* 점수 및 순위, 결과 화면
-* 누적 기록, 기본 보물 도감, DataStore 저장
-* 모바일 UI
+* 반경 기반 보물 노출, 눈으로 발견, 근접 반응, 소품 뒤지기(0.5초)
+* 줍기 버튼(E 키 포함), 서버 검증 획득, 쪽지 펼치기 연출
+* 특별 쪽지 발견 장면(건너뛰기 가능)과 하늘 불꽃놀이
+* 쪽지 선물 (특별·황금 쪽지 → 다음 판 모자·망토·손 선물)
+* 점수 및 순위, 시상식, 결과 화면
+* 누적 기록, 기본 보물 도감, DataStore 저장, 기록 창의 게임 버전 표시
+* 효과음, 발소리, 맵별 배경 소리
+* 크리스마스 에디션 (2027-01-07까지, 스위치 하나로 끄기)
+* 한국어·영어, 모바일 UI (가로 화면, 작은 HUD)
 
 ## 23. MVP 제외 (출시 후 검토)
 
 * 칭호
-* 날씨(비, 눈), 계절 장식
+* 날씨(비, 눈)
 * 소품 슬롯 방식 무작위 배치
 * 쪽지별 그림·문구 수집 도감, 오늘의 보물
 * 친구와 함께 하면 보너스
-* 팀전, 3번째 이후 맵, 거래, 길드, 플레이어 제작 맵, 복잡한 퀘스트
+* 팀전, 4번째 이후 맵, 거래, 길드, 플레이어 제작 맵, 복잡한 퀘스트
 * 능력치 성장, 유료 능력치, 상점, 시즌 패스, 친구 전용 서버
 
 ---
@@ -930,6 +951,8 @@ local participantRoundData = {
 # PART 10. 개발 단계
 
 ## 24. Task 순서
+
+Task 1~8은 2026-12-19에 모두 끝났다. 그 뒤에 더한 기능은 22절에 있다. 아래 표는 처음 개발 순서 기록으로 남겨 둔다.
 
 | Task | 내용 | 완료 조건 |
 |---|---|---|

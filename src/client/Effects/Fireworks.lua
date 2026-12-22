@@ -22,6 +22,8 @@ local UIKit = require(script.Parent.Parent.UI.UIKit)
 
 local Fireworks = {}
 
+local generation = 0 -- clear()마다 올라간다. 예약된 폭죽은 자기 세대가 아니면 쏘지 않는다
+local flatSounds: { Sound } = {}
 local slowUntil = 0
 local slowScale = 1
 local activeLights = 0
@@ -129,8 +131,12 @@ local function playFlat(id: string, volume: number, speed: number, seconds: numb
 		sound.PlaybackSpeed = speed
 		sound.Parent = game:GetService("SoundService")
 		sound:Play()
+		table.insert(flatSounds, sound)
 		task.delay(seconds, function()
 			for i = 1, 10 do
+				if not sound.Parent then
+					return -- 이미 정리됨
+				end
 				sound.Volume = volume * (1 - i / 10)
 				task.wait(0.1)
 			end
@@ -249,7 +255,9 @@ local function burst(at: Vector3, colors: { Color3 }, timeScale: number, size: n
 				flash.Brightness = 6 * (1 - a) * (1 - a)
 				task.wait()
 			end
-			flash.Brightness = 0
+			if holder.Parent then
+				flash.Brightness = 0
+			end
 			activeLights -= 1
 		end)
 	end
@@ -296,6 +304,9 @@ local function rocket(start: Vector3, apex: Vector3, colors: { Color3 }, baseSca
 		end
 		task.wait()
 	end
+	if not ball.Parent then
+		return -- 그사이 정리됨 (라운드 끝)
+	end
 	ball.Transparency = 1
 	burst(apex, colors, timeScale, k)
 	task.delay(trail.Lifetime + 0.1, function()
@@ -318,7 +329,11 @@ function Fireworks.launch(center: Vector3, options: Options?)
 		local apex = start + Vector3.new((math.random() - 0.5) * 6, rand(height), (math.random() - 0.5) * 6)
 		local colors = Fireworks.PALETTE[(i + math.random(0, #Fireworks.PALETTE - 1)) % #Fireworks.PALETTE + 1]
 		-- 한꺼번에 말고 "퐁, 퐁퐁" 하고 조금씩 엇갈려서 쏜다
+		local myGen = generation
 		task.delay(delay + ((i - 1) * 0.22 + math.random() * 0.12) / timeScale, function()
+			if myGen ~= generation then
+				return
+			end
 			rocket(start, apex, colors, timeScale)
 		end)
 	end
@@ -347,16 +362,23 @@ function Fireworks.skyShow(center: Vector3, half: number, options: ShowOptions?)
 		return start, apex
 	end
 	local main = duration - 3
+	local myGen = generation
 	local speed = currentScale(1)
 	local pitch = 0.55 + 0.45 * speed -- 슬로우모션 장면이면 소리도 낮게
 	playFlat(WHISTLE_SOUND, 0.7, pitch, duration)
 	playFlat(SHOW_SOUND, 2.5, pitch, duration + 1)
 	task.delay(main + 0.6, function()
+		if myGen ~= generation then
+			return
+		end
 		playFlat(CHEER_SOUND, 0.3, 1, 4)
 	end)
 	for i = 1, shells do
 		local at = (i - 1) / shells * main + math.random() * 0.4
 		task.delay(at, function()
+			if myGen ~= generation then
+				return
+			end
 			local start, apex = spot()
 			rocket(start, apex, randomColors(), 1, 2.6 + math.random() * 0.8)
 		end)
@@ -364,9 +386,28 @@ function Fireworks.skyShow(center: Vector3, half: number, options: ShowOptions?)
 	-- 피날레: 짧은 사이에 여러 발이 한꺼번에
 	for i = 1, finale do
 		task.delay(main + 0.4 + (i - 1) * 0.18 + math.random() * 0.15, function()
+			if myGen ~= generation then
+				return
+			end
 			local start, apex = spot()
 			rocket(start, apex, randomColors(), 1, 3 + math.random() * 0.6)
 		end)
+	end
+end
+
+-- 남은 불꽃놀이를 모두 정리한다 (라운드가 끝나 시상식·결과 화면으로 넘어갈 때)
+function Fireworks.clear()
+	generation += 1
+	slowUntil = 0
+	for _, sound in flatSounds do
+		pcall(function()
+			sound:Destroy()
+		end)
+	end
+	flatSounds = {}
+	if folder then
+		folder:Destroy()
+		folder = nil
 	end
 end
 
