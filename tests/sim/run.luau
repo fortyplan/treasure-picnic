@@ -510,7 +510,15 @@ for _, info in NpcService.list("PicnicPark") do
 end
 local chat = talkTo(alice, plainId)
 check(
-	chat and table.find(GameConfig.NPC.CHAT_LINES, chat.lineKey) and chat.zoneKey == nil,
+	chat
+		and (
+			table.find(GameConfig.NPC.CHAT_LINES, chat.lineKey)
+			or table.find(
+				GameConfig.NPC.SANTA_LINES, -- 크리스마스 기간에는 선생님이 산타 인사도 한다
+				chat.lineKey
+			)
+		)
+		and chat.zoneKey == nil,
 	"힌트 NPC가 아니면 그냥 인사",
 	chat and chat.lineKey
 )
@@ -520,6 +528,19 @@ local farPrompt = NpcService.get(giverIds[3]).model:FindFirstChildWhichIsA("Prox
 H.instanceSignal(farPrompt, "Triggered"):Fire(alice)
 task.wait(0.15)
 check((AntiExploit.getStrikes(alice).npc_too_far or 0) >= 1, "멀리서 말 걸기는 거부·기록")
+-- 보이는 쪽지를 확실히 하나 줍는다 (돌아다니다 못 만나는 판이 있어도 줍기는 꼭 검사되게)
+do
+	local note
+	for _, t in TreasureService.getExposed() do
+		if t.type ~= "Dud" and (not note or t.position.Z < note.position.Z) then
+			note = t
+		end
+	end
+	task.wait(1) -- 요청 빈도 제한에 걸리지 않게
+	rootOf(alice).CFrame = CFrame.new(note.approach + Vector3.new(0, 3, 0))
+	H.clientFire(alice, "RequestPickup", note.id)
+	check(note.status ~= "Available", "보이는 쪽지는 줍기로 바로 획득")
+end
 local stop1 = { stop = false }
 humanBrain(alice, stop1)
 
