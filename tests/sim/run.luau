@@ -154,7 +154,7 @@ local function humanBrain(player, stopFlag)
 			if near then
 				triedSpots[near] = true
 				H.clientFire(player, "RequestSearch", near)
-				task.wait(0.15)
+				task.wait(GameConfig.SEARCH.SECONDS + 0.1)
 				continue
 			end
 			local target
@@ -386,7 +386,7 @@ do
 	local function stand(player, spot, away)
 		rootOf(player).CFrame = CFrame.new(spot.approach + Vector3.new(away or 0, 3, 0))
 	end
-	local wait = 0.2
+	local wait = GameConfig.SEARCH.SECONDS + 0.2
 	local fullId, fullSpot = spotWhere(true)
 	local note = TreasureService.getHiddenAt(fullId)
 	stand(alice, fullSpot)
@@ -433,7 +433,8 @@ do
 		stand(alice, fullSpot)
 	end
 	H.clientFire(alice, "RequestSearch", fullId)
-	check(searchResults.found == before + 1, "누르자마자 결과가 나옴")
+	task.wait(0.1)
+	check(searchResults.found == before, "사람도 0.5초 동안 뒤진 뒤에 결과가 나옴")
 	H.clientFire(alice, "RequestSearch", fullId) -- 연타
 	task.wait(wait)
 	check(searchResults.found == before + 1 and note.status ~= "Available", "뒤지면 쪽지를 찾아 바로 획득")
@@ -786,7 +787,7 @@ do
 	local collectedNow = #H.events("TreasureCollected")
 	H.clientFire(alice, "RequestSearch", note.spawnPointId)
 	H.clientFire(bob, "RequestSearch", note.spawnPointId)
-	task.wait(0.2)
+	task.wait(GameConfig.SEARCH.SECONDS + 0.2)
 	local n = 0
 	for i = collectedNow + 1, #H.events("TreasureCollected") do
 		if H.events("TreasureCollected")[i].payload.treasureId == note.id then

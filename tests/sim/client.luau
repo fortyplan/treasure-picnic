@@ -17,6 +17,7 @@ H.boot(process.args[1] or "build/sim.rbxlx")
 local place = H.place
 local RS = place:GetService("ReplicatedStorage")
 local Signal = H.Signal
+local GameConfig = H.require(RS.Shared.GameConfig)
 
 local failures = {}
 local function check(cond, name, detail)
@@ -443,8 +444,13 @@ do
 	local sent = H.events("RequestSearch", "server")
 	check(#sent == before + 1 and sent[#sent].payload[1] == "PP_L1_001", "자리 ID만 한 번 보냄")
 	check(pickup.Visible == false, "결과를 기다리는 동안 버튼 숨김")
+	check(root.Anchored == true, "뒤지는 동안 제자리에 멈춤")
+	task.wait(GameConfig.SEARCH.SECONDS)
+	frames(2)
+	check(root.Anchored == false, "0.5초가 지나면 답이 늦어도 다시 움직임")
 	serverSends("SearchResult", { spotId = "PP_L1_001", result = "cancelled" })
 	frames(15)
+	check(root.Anchored == false, "취소되면 바로 움직일 수 있음")
 	check(pickup.Visible, "취소되면 다시 누를 수 있음")
 	H.instanceSignal(pickup, "Activated"):Fire()
 	serverSends("SearchResult", { spotId = "PP_L1_001", result = "empty" })
