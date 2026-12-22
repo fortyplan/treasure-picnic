@@ -163,6 +163,13 @@ local function buildDialog()
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = if UIKit.isCompact() then Vector2.new(440, 70) else Vector2.new(560, 84)
 	limit.Parent = dialog
+	if UIKit.isCompact() then
+		UIKit.onLayout(function(portrait)
+			-- 세로: Roblox 버튼 줄 아래로 내려온 HUD·대기실 안내의 바로 밑
+			dialog.Position = UDim2.new(0.5, 0, 0, if portrait then 54 else 8)
+			dialog.Size = UDim2.new(if portrait then 0.94 else 0.6, 0, 0, 70)
+		end)
+	end
 	dialogName = UIKit.label(dialog, {
 		Name = "Speaker",
 		Size = UDim2.new(1, -20, 0, 24),

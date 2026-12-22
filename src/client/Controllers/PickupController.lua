@@ -1,7 +1,7 @@
 -- PickupController: 줍기·찾아보기 버튼과 E 키 (기획서 6.2, 4.10절)
 --   * 가장 가까운 보물이 5스터드 이하면 "줍기", 아니고 뒤져 볼 소품 옆이면 "찾아보기"
 --   * 화면 버튼(모바일·PC 공통) + 키보드 E / 게임패드 X (ContextActionService)
---   * 모바일: 기본 점프 버튼의 왼쪽 위, 엄지가 닿는 위치
+--   * 모바일: 기본 점프 버튼의 왼쪽 위, 엄지가 닿는 위치 (태블릿은 점프 버튼이 커서 더 비켜난다)
 --   * 서버에는 보물 ID만 보낸다. 연타해도 서버가 중복을 막는다
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -64,6 +64,10 @@ local function onAction(_, inputState)
 	return Enum.ContextActionResult.Sink
 end
 
+local function touchPosition(): UDim2
+	return UDim2.new(1, -UIKit.jumpButtonWidth(), 1, if UIKit.hasBigJumpButton() then -150 else -96)
+end
+
 local function build()
 	local gui = UIKit.screen("PickupGui", 6)
 	touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -73,7 +77,7 @@ local function build()
 		Name = "Pickup",
 		AnchorPoint = Vector2.new(1, 1),
 		-- 터치: 점프 버튼(오른쪽 아래)의 왼쪽 위. PC: 화면 아래 가운데보다 오른쪽
-		Position = if touch then UDim2.new(1, -112, 1, -96) else UDim2.new(0.5, 190, 1, -70),
+		Position = if touch then touchPosition() else UDim2.new(0.5, 190, 1, -70),
 		Size = UDim2.fromOffset(if touch then touchSize else 120, if touch then touchSize else 52),
 		BackgroundColor3 = UIKit.COLORS.gold,
 		Text = "",
@@ -87,6 +91,11 @@ local function build()
 	end
 	UIKit.stroke(button, UIKit.COLORS.ink, 3)
 	button.Activated:Connect(press)
+	if touch then
+		UIKit.onLayout(function()
+			button.Position = touchPosition()
+		end)
+	end
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 

@@ -349,6 +349,9 @@ local function makeExclaim(head: BasePart?, parent: Instance): BillboardGui?
 	return board
 end
 
+local PORTRAIT_ASPECT = 0.8
+local stopLayout: (() -> ())? = nil
+
 local function buildGui(): (ScreenGui, Frame)
 	local gui = UIKit.screen("SpecialMomentGui", 18)
 	gui.IgnoreGuiInset = true
@@ -364,7 +367,7 @@ local function buildGui(): (ScreenGui, Frame)
 			BackgroundTransparency = 0,
 		})
 	end
-	UIKit.label(gui, {
+	local title = UIKit.label(gui, {
 		Name = "Title",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, barH / 2),
@@ -385,6 +388,20 @@ local function buildGui(): (ScreenGui, Frame)
 	})
 	skip.Activated:Connect(function()
 		SpecialMomentController.finish()
+	end)
+	stopLayout = UIKit.onLayout(function(portrait)
+		-- 세로: 위 띠를 Roblox 버튼 줄 아래까지 늘리고, 제목은 버튼과 겹치지 않게 띠 아래쪽에
+		local bar = gui:FindFirstChild("BarTop") :: Frame
+		if portrait then
+			bar.Size = UDim2.new(1, 0, 0, UIKit.BELOW_TOPBAR + 44)
+			title.Position = UDim2.new(0.5, 0, 0, UIKit.BELOW_TOPBAR + 20)
+			title.Size = UDim2.new(0.92, 0, 0, 36)
+		else
+			-- 휴대폰: 맨 위 HUD 한 줄(50까지)이 띠 아래로 반쯤 삐져나오지 않게
+			bar.Size = if compact then UDim2.new(1, 0, 0, 54) else UDim2.fromScale(1, barH)
+			title.Position = if compact then UDim2.new(0.5, 0, 0, 27) else UDim2.fromScale(0.5, barH / 2)
+			title.Size = UDim2.fromScale(0.6, barH * 0.8)
+		end
 	end)
 	local flash = UIKit.frame(gui, {
 		Name = "Flash",
@@ -563,7 +580,7 @@ local function step(dt: number)
 	local drop = lerp(a.root or 0, b.root or 0, k)
 	local camCF, fov = SpecialMomentController.cameraAt(t, s.baseCFrame, drop)
 	s.camera.CFrame = camCF
-	s.camera.FieldOfView = fov
+	s.camera.FieldOfView = UIKit.fitFov(fov, PORTRAIT_ASPECT) -- 세로 화면에서도 벌린 팔까지 보이게
 	updateNote(s)
 
 	if not s.gaspDone and t >= T_GASP then
@@ -634,6 +651,10 @@ function SpecialMomentController.finish()
 		e:Destroy()
 	end
 	s.world:Destroy()
+	if stopLayout then
+		stopLayout()
+		stopLayout = nil
+	end
 	s.gui:Destroy()
 	local callbacks = doneCallbacks
 	doneCallbacks = {}

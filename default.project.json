@@ -24,7 +24,7 @@
       "$className": "StarterGui",
       "$ignoreUnknownInstances": true,
       "$properties": {
-        "ScreenOrientation": "LandscapeSensor"
+        "ScreenOrientation": "Sensor"
       }
     },
     "StarterPlayer": {

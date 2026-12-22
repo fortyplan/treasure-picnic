@@ -131,6 +131,14 @@ GameConfig.WALK_SPEED = 16
 GameConfig.JUMP_HEIGHT = 7.2
 GameConfig.CAMERA_MIN_ZOOM = 4 -- 1인칭으로 들어가지 않게 (3인칭 고정)
 GameConfig.CAMERA_MAX_ZOOM = 32
+GameConfig.CAMERA_FOV = 70 -- 위아래 시야각 (Roblox 기본값)
+GameConfig.CAMERA_ZOOM = 12.5 -- 처음 카메라 거리 (Roblox 기본값)
+-- 휴대폰 세로 화면: 좌우가 좁아지므로 시야각을 넓히고 카메라를 뒤로 뺀다 (11.2절)
+GameConfig.PORTRAIT = {
+	SIDE_FOV = 50, -- 좌우로 적어도 이만큼 보이게
+	MAX_FOV = 90, -- 위아래 시야각은 이보다 크게 하지 않는다 (가장자리가 늘어나 보임)
+	ZOOM = 18, -- 세로로 돌리면 이 거리까지 물러난다. 그 뒤 두 손가락으로 바꿀 수 있다
+}
 
 -- 충돌 그룹 (7.3절): 캐릭터끼리(사람, 봇) 충돌 끔
 GameConfig.CHARACTER_COLLISION_GROUP = "Characters"
