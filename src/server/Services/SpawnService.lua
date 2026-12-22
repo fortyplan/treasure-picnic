@@ -41,11 +41,27 @@ function SpawnService.startCFrame(participantId: string): CFrame
 	return positions[((slot - 1) % #positions) + 1].CFrame
 end
 
--- 참가 순서대로 출발 위치를 배정하고 옮긴다
+-- 출발 위치 번호를 무작위로 섞는다 (들어온 순서대로 왼쪽부터 서지 않게)
+function SpawnService.shuffledSlots(count: number, positionCount: number): { number }
+	local slots = {}
+	for i = 1, math.max(count, positionCount) do
+		slots[i] = i
+	end
+	-- 자리가 참가자보다 많으면 전체 자리 중에서 고른다
+	for i = #slots, 2, -1 do
+		local j = math.random(1, i)
+		slots[i], slots[j] = slots[j], slots[i]
+	end
+	return slots
+end
+
+-- 출발 위치를 무작위로 배정하고 옮긴다
 function SpawnService.placeAtStart()
 	startSlot = {}
-	for i, participant in ScoreService.list() do
-		startSlot[participant.participantId] = i
+	local participants = ScoreService.list()
+	local slots = SpawnService.shuffledSlots(#participants, #MapService.getStartPositions())
+	for i, participant in participants do
+		startSlot[participant.participantId] = slots[i]
 		local cf = SpawnService.startCFrame(participant.participantId)
 		if participant.isBot then
 			if participant.botModel then
