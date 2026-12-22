@@ -313,6 +313,24 @@ check(
 	"출발선에 배치",
 	aliceRoot and aliceRoot.CFrame.Position
 )
+do
+	-- 출발 자리는 들어온 순서가 아니라 무작위 (겹치지 않게)
+	local SpawnService = H.require(Services.SpawnService)
+	local inOrder, valid = 0, true
+	for _ = 1, 20 do
+		local slots = SpawnService.shuffledSlots(10, 10)
+		local seen, ordered = {}, true
+		for i, slot in slots do
+			if seen[slot] or slot < 1 or slot > 10 then
+				valid = false
+			end
+			seen[slot] = true
+			ordered = ordered and slot == i
+		end
+		inOrder += if ordered then 1 else 0
+	end
+	check(valid and inOrder < 2, "출발 자리 무작위 배정 (겹치지 않음)", inOrder)
+end
 local humanoid = alice.Character:FindFirstChildOfClass("Humanoid")
 check(humanoid.WalkSpeed == 0 and humanoid.JumpHeight == 0, "카운트다운 중 이동·점프 제한")
 check(#H.events("TreasureVisible", alice) == 0, "출발 전에는 보물 정보 없음")
