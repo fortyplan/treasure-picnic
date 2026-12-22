@@ -26,9 +26,15 @@ local lastChime: { [string]: number } = {}
 -- 가장 가까운 보물 (수평 거리, 높이 차 제한 포함) — PickupController도 사용
 local nearest = nil
 local nearestDistance = math.huge
+local pickupTarget = nil -- 지금 서 있는 자리에서 서버가 줍기를 받아 주는 쪽지 (거리·높이 모두)
 
 function TreasureFeedbackController.getNearest()
 	return nearest, nearestDistance
+end
+
+-- 줍기 버튼용. 놀이대 위처럼 높이 차가 커서 주울 수 없는 쪽지는 빼고 가장 가까운 것 (6.3절)
+function TreasureFeedbackController.getPickupTarget()
+	return pickupTarget
 end
 
 -- 빛 두께: 화면의 짧은 변 기준 비율. 기기마다 해상도·비율이 달라도
@@ -116,7 +122,8 @@ end
 local function update(dt: number)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	nearest, nearestDistance = nil, math.huge
+	nearest, nearestDistance, pickupTarget = nil, math.huge, nil
+	local pickupDistance = GameConfig.COLLECT_DISTANCE
 	if not root then
 		setGlow(0, dt)
 		return
@@ -125,8 +132,12 @@ local function update(dt: number)
 	for _, info in TreasureRenderController.getVisible() do
 		local p = info.position
 		local flat = Vector3.new(p.X - position.X, 0, p.Z - position.Z).Magnitude
-		if math.abs(p.Y - position.Y) <= GameConfig.COLLECT_MAX_HEIGHT_DIFF + 6 and flat < nearestDistance then
+		local height = math.abs(p.Y - position.Y)
+		if height <= GameConfig.COLLECT_MAX_HEIGHT_DIFF + 6 and flat < nearestDistance then
 			nearest, nearestDistance = info, flat
+		end
+		if height <= GameConfig.COLLECT_MAX_HEIGHT_DIFF and flat <= pickupDistance then
+			pickupTarget, pickupDistance = info, flat
 		end
 	end
 

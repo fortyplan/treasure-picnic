@@ -97,13 +97,14 @@ end
 function SpawnPlan.fixedPoints(def): { SpawnPoint }
 	def = def or MapLayout
 	local points: { SpawnPoint } = {}
-	local function add(zone: string, localPosition: Vector3, spot: string?, onPart: boolean?)
+	local function add(zone: string, localPosition: Vector3, spot: string?, onPart: boolean?, approach: Vector3?)
 		table.insert(points, {
 			id = ("%s_F%03d"):format(def.ID_PREFIX, #points + 1),
 			zone = zone,
 			position = def.ORIGIN + localPosition,
 			spot = spot,
 			onPart = onPart,
+			approach = if approach then def.ORIGIN + approach else nil,
 		})
 	end
 	local onGround, polar = helpers(def)
