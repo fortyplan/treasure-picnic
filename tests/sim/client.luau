@@ -532,6 +532,22 @@ for _, part in (fireworks and fireworks:GetChildren() or {}) do
 end
 print("    하늘 불꽃 " .. highBursts .. "개, x: " .. table.concat(spreadX, ","))
 check(highBursts >= 1, "불꽃이 맵 하늘 높이(70스터드 위)에서 크게 터짐", highBursts)
+local paleBursts = 0
+for _, part in (fireworks and fireworks:GetChildren() or {}) do
+	local sparks = part.Name == "Burst" and part:FindFirstChild("Sparks")
+	if sparks then
+		local c = sparks.Color.Keypoints[1].Value
+		if math.min(c.R, c.G, c.B) > 0.6 or sparks.LightEmission > 0.5 then
+			paleBursts += 1
+		end
+	end
+end
+check(paleBursts == 0, "불꽃이 진한 색 (겹쳐도 하얗게 날아가지 않게)", paleBursts)
+local showSound = place:GetService("SoundService"):FindFirstChild("FireworksShowSound")
+check(
+	showSound ~= nil and string.find(showSound.SoundId, "rbxassetid") ~= nil,
+	"불꽃놀이 분위기 소리 (공식 음원)"
+)
 check(gui("SpecialMomentGui") == nil, "남이 주우면 내 화면 장면은 없음")
 
 -- 내가 특별 쪽지를 주우면: 폭죽 + 내 아바타를 도는 슬로우모션 장면 (6.6절)
