@@ -13,6 +13,7 @@ export type Record = {
 	eventFound: number,
 	bestScore: number,
 	cosmetics: { string }, -- MVP에서는 빈 목록
+	rivalLevel: number, -- 라이벌 봇 세기 0~1 (8.3절). 화면에는 보이지 않는다
 }
 
 -- 한 라운드(또는 여러 라운드를 합친) 변화량
@@ -25,6 +26,7 @@ export type Delta = {
 	specialFound: number,
 	eventFound: number,
 	bestScore: number, -- 합치지 않고 최댓값
+	rivalLevel: number?, -- 합치지 않고 가장 최근 값. nil이면 그대로
 }
 
 local RecordSchema = {}
@@ -47,6 +49,7 @@ function RecordSchema.default(): Record
 		eventFound = 0,
 		bestScore = 0,
 		cosmetics = {},
+		rivalLevel = 0,
 	}
 end
 
@@ -66,6 +69,9 @@ function RecordSchema.migrate(data: any): Record
 	end
 	if type(data.cosmetics) == "table" then
 		record.cosmetics = table.clone(data.cosmetics)
+	end
+	if type(data.rivalLevel) == "number" and data.rivalLevel == data.rivalLevel then
+		record.rivalLevel = math.clamp(data.rivalLevel, 0, 1)
 	end
 	record.schemaVersion = RecordSchema.VERSION
 	return record
@@ -104,6 +110,7 @@ function RecordSchema.mergeDelta(a: Delta, b: Delta): Delta
 		(merged :: any)[key] = (a :: any)[key] + (b :: any)[key]
 	end
 	merged.bestScore = math.max(a.bestScore, b.bestScore)
+	merged.rivalLevel = if b.rivalLevel ~= nil then b.rivalLevel else a.rivalLevel
 	return merged
 end
 
@@ -113,6 +120,9 @@ function RecordSchema.apply(record: Record, delta: Delta): Record
 		(result :: any)[key] += (delta :: any)[key]
 	end
 	result.bestScore = math.max(result.bestScore, delta.bestScore)
+	if delta.rivalLevel ~= nil then
+		result.rivalLevel = math.clamp(delta.rivalLevel, 0, 1)
+	end
 	return result
 end
 

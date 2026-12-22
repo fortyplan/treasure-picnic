@@ -49,6 +49,7 @@ src/server/
     MapLayout.lua        소풍 공원 좌표·구역·후보 지점·NPC 자리 (순수 데이터)
     BeachLayout.lua      햇살 해변 좌표·구역·후보 지점·NPC 자리 (순수 데이터)
     NpcHints.lua         힌트 NPC 선정·힌트 쪽지 고르기·장소 말 만들기 (순수 로직)
+    BotSkill.lua         라이벌·보통·느긋한 봇 나누기, 라이벌 세기 조절 (순수 로직)
     CharacterRig.lua     봇과 NPC가 함께 쓰는 사람 모델
     AvatarLooks.lua      봇·NPC 외모 목록 (Man 몸, 머리카락, 옷 색, 키)
     NpcAnimator.lua      서버 모델에 걷기·뛰기·점프·대기 동작 재생

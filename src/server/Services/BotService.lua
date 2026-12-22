@@ -5,7 +5,7 @@
 --   * 발견 후 반응 지연(0.5~1.5초)을 거쳐 PathfindingService로 이동
 --   * 바위·덤불·상자는 안에 쪽지가 있는지 모른 채 눈에 띄는 것을 골라 뒤져 본다 (SearchService, 4.10절)
 --   * 획득은 사람과 같은 TreasureService.tryClaim (같은 거리·상태 검증)
---   * 실력은 GameConfig.BOT 값으로 조절 (시야, 반응 지연, 속도 비율, 돌아다니는 무작위성)
+--   * 실력은 판마다 라이벌·보통·느긋한 봇으로 나눈다 (BotSkill, GameConfig.BOT, 8.3절). 경기 중에는 바뀌지 않는다
 
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 
 local Modules = script.Parent.Parent.Modules
+local BotSkill = require(Modules.BotSkill)
 local RoundState = require(Modules.RoundState)
 local CharacterRig = require(Modules.CharacterRig)
 local NpcAnimator = require(Modules.NpcAnimator)
@@ -81,15 +82,17 @@ end
 
 -- 봇의 "눈": 시야 반경 안이고 가려지지 않은 보물만
 local function lookAround(brain, root: BasePart, now: number)
+	local skill = brain.skill
 	local eye = root.Position + Vector3.new(0, 1.5, 0)
 	local params = nil
 	for _, t in TreasureService.getExposed() do
-		if brain.discovered[t.id] == nil and (t.position - eye).Magnitude <= BOT.SIGHT_RADIUS then
+		if brain.discovered[t.id] == nil and (t.position - eye).Magnitude <= skill.SIGHT_RADIUS then
 			params = params or makeRaycastParams()
 			local target = t.position + Vector3.new(0, 0.3, 0)
 			local hit = workspace:Raycast(eye, target - eye, params)
 			if not hit then
-				local delay = BOT.REACTION_DELAY_MIN + math.random() * (BOT.REACTION_DELAY_MAX - BOT.REACTION_DELAY_MIN)
+				local delay = skill.REACTION_DELAY_MIN
+					+ math.random() * (skill.REACTION_DELAY_MAX - skill.REACTION_DELAY_MIN)
 				brain.discovered[t.id] = now + delay
 			end
 		end
@@ -98,11 +101,12 @@ end
 
 -- 눈에 들어온 뒤져 볼 소품 중 가장 가까운 것. 쪽지가 들어 있는지는 보지 않는다
 local function pickSearchSpot(brain, position: Vector3)
-	local best, bestDist = nil, BOT.SIGHT_RADIUS
+	local skill = brain.skill
+	local best, bestDist = nil, skill.SIGHT_RADIUS
 	for id, spot in TreasureService.getSearchSpots() do
 		local d = flatDistance(spot.position, position)
-		if d <= BOT.SIGHT_RADIUS and brain.wantsSearch[id] == nil then
-			brain.wantsSearch[id] = math.random() < BOT.SEARCH_CHANCE
+		if d <= skill.SIGHT_RADIUS and brain.wantsSearch[id] == nil then
+			brain.wantsSearch[id] = math.random() < skill.SEARCH_CHANCE
 		end
 		if brain.wantsSearch[id] and d < bestDist then
 			best, bestDist = spot, d
@@ -130,8 +134,9 @@ end
 local function pickWanderGoal(brain, from: Vector3): Vector3
 	-- 후보 지점(맵의 "숨기 좋은 곳") 근처를 돌아다닌다. 보물인지 아닌지는 모른다.
 	local spots = TreasureService.getCandidatePositions()
-	local jitter = 6 + 20 * BOT.WANDER_RANDOMNESS
-	if #spots == 0 or math.random() < BOT.WANDER_RANDOMNESS * 0.3 then
+	local wander = brain.skill.WANDER_RANDOMNESS
+	local jitter = 6 + 20 * wander
+	if #spots == 0 or math.random() < wander * 0.3 then
 		local def = MapService.getMapDef()
 		for _ = 1, 6 do
 			local zone = def.ZONES[def.ZONE_ORDER[math.random(1, #def.ZONE_ORDER)]]
@@ -270,7 +275,7 @@ local function think(brain)
 				function()
 					return if root.Parent then root.Position else nil
 				end,
-				BOT.SEARCH_SECONDS,
+				brain.skill.SEARCH_SECONDS,
 				function()
 					brain.searching = false
 					brain.lastProgressTime = os.clock()
@@ -315,12 +320,13 @@ local function think(brain)
 	followPath(brain, humanoid, root)
 end
 
--- 라운드용 봇 count명 생성 (Preparing에서 호출)
-function BotService.spawnBots(count: number)
+-- 라운드용 봇 count명 생성 (Preparing에서 호출). level: 이번 판 라이벌 세기 (0~1)
+function BotService.spawnBots(count: number, level: number)
 	BotService.removeAll()
 	generation += 1
 	local myGeneration = generation
 	local names = table.clone(BOT.NAMES)
+	local roster = BotSkill.roster(count, level, BOT, math.random)
 	for i = 1, count do
 		local name = table.remove(names, math.random(1, #names)) or ("Bot" .. i)
 		local model = buildBotModel(name, i)
@@ -335,9 +341,12 @@ function BotService.spawnBots(count: number)
 			end)
 		end
 		local participant = ScoreService.addBot(i, name, model)
+		participant.speedRatio = roster[i].skill.SPEED_RATIO
 		local brain = {
 			model = model,
 			participant = participant,
+			tier = roster[i].tier,
+			skill = roster[i].skill,
 			discovered = {},
 			ignored = {},
 			wantsSearch = {}, -- 소품 자리 ID → 뒤져 볼지 (한 번 정하면 그대로, 뒤졌으면 false)

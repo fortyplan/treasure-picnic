@@ -17,6 +17,7 @@ local GameConfig = require(Shared.GameConfig)
 local Remotes = require(Shared.Remotes)
 
 local Modules = script.Parent.Parent.Modules
+local BotSkill = require(Modules.BotSkill)
 local RoundRules = require(Modules.RoundRules)
 local RoundState = require(Modules.RoundState)
 
@@ -158,7 +159,14 @@ local function runPreparing()
 	MapService.pickNextLayout()
 	TreasureService.prepareRound()
 	NpcService.prepareRound()
-	BotService.spawnBots(RoundRules.botsNeeded(ScoreService.humanCount(), GameConfig.PARTICIPANTS_PER_ROUND))
+	local levels = {}
+	for _, p in ScoreService.list() do
+		table.insert(levels, DataService.getRivalLevel(p.player))
+	end
+	BotService.spawnBots(
+		RoundRules.botsNeeded(ScoreService.humanCount(), GameConfig.PARTICIPANTS_PER_ROUND),
+		BotSkill.roundLevel(levels)
+	)
 	SpawnService.setFrozen(true)
 	SpawnService.placeAtStart()
 	RewardService.startRound() -- 지난 판에 받은 쪽지 선물을 입힌다 (4.8절)

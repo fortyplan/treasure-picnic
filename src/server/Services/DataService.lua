@@ -16,7 +16,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local Remotes = require(Shared.Remotes)
 
+local BotSkill = require(script.Parent.Parent.Modules.BotSkill)
 local RecordSchema = require(script.Parent.Parent.Modules.RecordSchema)
+local ScoreService = require(script.Parent.ScoreService)
 
 local DataService = {}
 
@@ -181,6 +183,20 @@ function DataService.recordRound(participants, winnerSet)
 		if not p.isBot and not p.left and p.player and profiles[p.player] then
 			local profile = profiles[p.player]
 			local delta = RecordSchema.deltaFromRound(p, winnerSet[p.participantId] == true)
+			local botCount = 0
+			for _, other in participants do
+				if other.isBot then
+					botCount += 1
+				end
+			end
+			-- 봇이 없었거나 쪽지를 하나도 줍지 않은 판(자리 비움 등)은 실력으로 보지 않는다
+			if botCount > 0 and p.collectedCount > 0 then
+				delta.rivalLevel = BotSkill.nextLevel(
+					profile.record.rivalLevel,
+					ScoreService.botsAbove(p.participantId),
+					GameConfig.BOT
+				)
+			end
 			profile.pending = RecordSchema.mergeDelta(profile.pending, delta)
 			profile.record = RecordSchema.apply(profile.record, delta)
 			sendRecord(p.player)
@@ -192,6 +208,12 @@ end
 function DataService.getRecord(player: Player)
 	local profile = profiles[player]
 	return profile and profile.record
+end
+
+-- 이 사람에게 맞는 라이벌 봇 세기 (0~1). 기록을 아직 못 불러왔으면 처음 온 사람처럼 0
+function DataService.getRivalLevel(player: Player): number
+	local profile = profiles[player]
+	return if profile then profile.record.rivalLevel else 0
 end
 
 function DataService.init()
