@@ -624,6 +624,8 @@ for i, s in standings do
 	})
 end
 serverSends("RoundStateChanged", { state = "Results", endsAt = now + 15, humans = 1, participants = 10 })
+frames(1)
+check(H.workspace:FindFirstChild("FireworksLocal") == nil, "라운드가 끝나면 남은 불꽃놀이 정리")
 -- 시상식 (10.5절): 결과표보다 먼저 와서 카메라를 시상대로
 local slots = {}
 for i = 1, 3 do

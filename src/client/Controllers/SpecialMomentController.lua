@@ -837,6 +837,7 @@ function SpecialMomentController.init()
 	ClientState.onRound(function(payload)
 		if payload.state ~= "Playing" then
 			SpecialMomentController.finish()
+			Fireworks.clear() -- 남은 불꽃놀이가 시상식·결과 화면까지 이어지지 않게
 		end
 	end)
 end
