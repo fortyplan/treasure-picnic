@@ -20,6 +20,9 @@ local C = UIKit.COLORS
 
 local FIELD = { Normal = "normalFound", Golden = "goldenFound", Special = "specialFound", Event = "eventFound" }
 
+-- 참가자에게 기록 버튼을 숨기는 라운드 단계
+local HIDDEN_STATES = { Countdown = true, Playing = true, Ending = true, Results = true }
+
 local record = nil
 local panel: Frame
 local statsFrame: Frame
@@ -204,14 +207,18 @@ function CollectionController.init()
 		record = newRecord
 		refresh()
 	end)
-	-- 보물찾기 중에는 버튼을 숨겨 화면을 가린다 (11.2절: 큰 UI 상시 표시 안 함)
-	ClientState.onRound(function(payload)
-		local playing = ClientState.isInRound() and (payload.state == "Countdown" or payload.state == "Playing")
-		openButton.Visible = not playing
-		if playing then
+	-- 보물찾기 중에는 버튼을 숨겨 화면을 가리지 않는다 (11.2절: 큰 UI 상시 표시 안 함).
+	-- "그만!" 문구와 시상식·결과 화면이 끝날 때까지 숨기고, 대기실로 돌아오면 다시 보인다
+	local function refreshButton()
+		local hidden = ClientState.isInRound() and HIDDEN_STATES[ClientState.round.state] == true
+		openButton.Visible = not hidden
+		if hidden then
 			panel.Visible = false
 		end
-	end)
+	end
+	ClientState.onRound(refreshButton)
+	-- 참가 표시(InRound)가 라운드 신호보다 늦게 도착해도 버튼이 남지 않게
+	Players.LocalPlayer:GetAttributeChangedSignal("InRound"):Connect(refreshButton)
 end
 
 return CollectionController
