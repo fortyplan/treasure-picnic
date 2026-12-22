@@ -393,6 +393,17 @@ root.CFrame = roblox.CFrame.new(0, 3, 50)
 frames(5)
 check(gui("PickupGui").Pickup.Visible == false, "멀어지면 줍기 버튼 숨김")
 
+-- 놀이대 위처럼 높이 차가 커서 서버가 거절할 자리에서는 버튼을 띄우지 않는다 (6.3절)
+serverSends("TreasureVisible", { { id = "T1_02", type = "Normal", position = Vector3.new(0, 0.12, 50) } })
+root.CFrame = roblox.CFrame.new(0, 7, 50)
+frames(10)
+check(gui("PickupGui").Pickup.Visible == false, "쪽지 바로 위 높은 곳에서는 줍기 버튼 없음")
+root.CFrame = roblox.CFrame.new(0, 3, 50)
+frames(10)
+check(gui("PickupGui").Pickup.Visible == true, "땅으로 내려오면 줍기 버튼 표시")
+serverSends("TreasureHidden", { "T1_02" })
+frames(5)
+
 -- 뒤져서 찾기 (4.10절): 가까이 가면 돋보기, 더 가까우면 찾아보기 버튼
 do
 	local maps = roblox.Instance.new("Folder")

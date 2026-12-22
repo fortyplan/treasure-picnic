@@ -156,11 +156,12 @@ end
 H.newInstance = newInstance
 
 -- 걷기 흉내: MoveTo를 부를 때마다 WalkSpeed * 0.3초 만큼 목표 쪽으로 이동
+-- H.moveStep = nil이면 제자리 (막힌 봇 흉내)
 H.moveStep = 0.3
 roblox.implementMethod("Humanoid", "MoveTo", function(self, target)
 	local model = self.Parent
 	local root = model and (model.PrimaryPart or model:FindFirstChild("HumanoidRootPart"))
-	if not root then
+	if not root or not H.moveStep then
 		return
 	end
 	local speed = self.WalkSpeed

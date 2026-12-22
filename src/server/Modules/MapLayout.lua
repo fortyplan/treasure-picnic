@@ -536,7 +536,7 @@ MapLayout.PROP_SPOTS = {
 
 ---------------------------------------------------------------------------
 -- 고정 구조 주변 보물 후보 지점 (SpawnPlan이 부른다)
---   add(zone, 로컬 위치, 힌트용 장소 이름?), onGround(x, z) → 땅 위 로컬 위치, polar(중심, 반지름, 각도)
+--   add(zone, 로컬 위치, 힌트용 장소 이름?, 파트 위?, 봇이 서는 자리?), onGround(x, z) → 땅 위 로컬 위치, polar(중심, 반지름, 각도)
 ---------------------------------------------------------------------------
 function MapLayout.fixedPoints(add, onGround, polar)
 	local Z = MapLayout.ZONES
@@ -582,7 +582,8 @@ function MapLayout.fixedPoints(add, onGround, polar)
 
 	-- 놀이터
 	local tower = Z.Playground + MapLayout.PLAYGROUND_TOWER
-	add("Playground", onGround(tower.X, tower.Z), "Slide") -- 미끄럼틀 탑 아래
+	-- 미끄럼틀 탑 아래. 탑 위에서는 높아서 못 줍는다: 봇은 탑 옆 땅에 선다
+	add("Playground", onGround(tower.X, tower.Z), "Slide", nil, onGround(tower.X + 4.5, tower.Z))
 	add("Playground", onGround(tower.X + 3.5, tower.Z - 18), "Slide") -- 미끄럼틀 끝 옆
 	add("Playground", onGround(tower.X - 3.5, tower.Z + 9), "Slide") -- 계단 옆
 	local swing = Z.Playground + MapLayout.PLAYGROUND_SWING
@@ -590,7 +591,8 @@ function MapLayout.fixedPoints(add, onGround, polar)
 	add("Playground", onGround(swing.X + 3, swing.Z + 2.5), "Swing")
 	add("Playground", onGround(swing.X - 7.5, swing.Z), "Swing") -- 그네 기둥 옆
 	local gym = Z.Playground + MapLayout.PLAYGROUND_GYM
-	add("Playground", onGround(gym.X, gym.Z)) -- 놀이대 아래
+	-- 놀이대 아래. 낮아서 기어들 수 없으니 가장자리 쪽에 두어 옆에 서면 손이 닿게
+	add("Playground", onGround(gym.X, gym.Z - 3), nil, nil, onGround(gym.X, gym.Z - 6))
 	add("Playground", onGround(gym.X + 5, gym.Z + 5))
 	local s = MapLayout.PLAYGROUND_SANDBOX_HALF - 2
 	for _, corner in { v(-s, -s), v(s, -s), v(-s, s), v(s, s) } do

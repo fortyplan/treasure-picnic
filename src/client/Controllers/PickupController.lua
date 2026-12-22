@@ -32,8 +32,8 @@ local lastPress = 0
 local requested: { [string]: number } = {}
 
 local function tryPickup()
-	local target, distance = TreasureFeedbackController.getNearest()
-	if not target or distance > GameConfig.COLLECT_DISTANCE then
+	local target = TreasureFeedbackController.getPickupTarget()
+	if not target then
 		return
 	end
 	local now = os.clock()
@@ -118,9 +118,8 @@ end
 function PickupController.init()
 	build()
 	RunService.Heartbeat:Connect(function()
-		local target, distance = TreasureFeedbackController.getNearest()
 		-- 눈에 보이는 쪽지가 먼저
-		if target ~= nil and distance <= GameConfig.COLLECT_DISTANCE then
+		if TreasureFeedbackController.getPickupTarget() then
 			setMode("pickup")
 		elseif SearchController.canSearch() then
 			setMode("search")

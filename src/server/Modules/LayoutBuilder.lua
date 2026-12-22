@@ -19,7 +19,7 @@ local TerrainBuilder = require(script.Parent.TerrainBuilder)
 local LayoutBuilder = {}
 
 -- 숨길 자리·소품 모양을 바꾸면 올린다. 예전에 만든 배치가 있으면 새로 만든다
-LayoutBuilder.VERSION = 3
+LayoutBuilder.VERSION = 4
 
 local function folder(parent: Instance, name: string): Folder
 	local existing = parent:FindFirstChild(name)

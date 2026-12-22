@@ -223,7 +223,11 @@ local function think(brain)
 			brain.ignored[brain.chasing] = true
 			brain.chasing = nil
 			brain.goal = nil
-		elseif flatDistance(t.position, position) <= GameConfig.COLLECT_DISTANCE then
+		elseif
+			flatDistance(t.position, position) <= GameConfig.COLLECT_DISTANCE
+			-- 놀이대 위처럼 높이가 안 맞으면 계속 걸어가 보고, 안 되면 위에서 포기한다
+			and math.abs(t.position.Y - position.Y) <= GameConfig.COLLECT_MAX_HEIGHT_DIFF
+		then
 			TreasureService.tryClaim(brain.participant, t.id, position)
 			brain.chasing = nil
 			brain.goal = nil
@@ -298,7 +302,9 @@ local function think(brain)
 		brain.lastProgressTime = now
 	elseif now - brain.lastProgressTime > BOT.STUCK_SECONDS and brain.goal then
 		humanoid.Jump = true
+		local since = brain.goalSince
 		computePath(brain, position, brain.goal)
+		brain.goalSince = since -- 같은 목표를 다시 찾는 것이므로 포기 시간은 이어서 잰다
 	end
 
 	-- 사람처럼 가끔 폴짝 뛰기 (움직이는 중일 때만)
