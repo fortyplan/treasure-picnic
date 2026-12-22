@@ -436,11 +436,11 @@ do
 		"봇은 시간을 들여 뒤지고, 멀어지면 취소",
 		botResult
 	)
-	check(
-		GameConfig.BOT.SEARCH_SECONDS >= 1.5,
-		"봇이 사람처럼 바로 찾지 않음",
-		GameConfig.BOT.SEARCH_SECONDS
-	)
+	local fastest = math.huge
+	for _, skill in GameConfig.BOT.SKILLS do
+		fastest = math.min(fastest, skill.SEARCH_SECONDS)
+	end
+	check(fastest > GameConfig.SEARCH.SECONDS, "가장 센 봇도 사람보다 오래 뒤진다", fastest)
 	local before
 	before = searchResults.found
 	stand(alice, fullSpot)
@@ -623,6 +623,16 @@ local giftHeld = RewardService.grant(alice, "Golden")
 check(giftLook ~= nil and giftHeld ~= nil, "특별·황금 쪽지 선물 받음", giftLook)
 check(alice.Character and alice.Character:FindFirstChild("RewardLook") == nil, "받은 판에는 아직 안 입음")
 
+-- 라이벌 봇 세기 (8.3절): 세기 0.4인 사람으로 두고 이번 성적이 반영되는지 본다
+local DataService = H.require(Services.DataService)
+local BotService = H.require(Services.BotService)
+DataService.getRecord(alice).rivalLevel = 0.4
+local spawnedLevel
+local spawnBots = BotService.spawnBots
+BotService.spawnBots = function(count, level)
+	spawnedLevel = level
+	return spawnBots(count, level)
+end
 check(waitForState("Results", 5), "Ending → Results")
 task.wait(0.1)
 local results = H.events("ResultUpdated")
@@ -700,6 +710,23 @@ check(
 	saved and saved.roundsPlayed
 )
 check(saved and saved.totalCollected == byHuman, "저장된 보물 수", saved and saved.totalCollected)
+if result then
+	local ahead = 0
+	for _, r in result.rows do
+		if r.participantId == "user:" .. alice.UserId then
+			break
+		end
+		ahead += 1
+	end
+	local step = GameConfig.BOT.LEVEL_STEP
+	local expected = 0.4 + (if ahead == 0 then step.FIRST elseif ahead <= 2 then step.TOP3 else step.BELOW)
+	local level = saved and saved.rivalLevel
+	check(
+		level and math.abs(level - expected) < 1e-6,
+		"성적에 맞춰 라이벌 세기 저장",
+		tostring(level) .. " / 앞선 봇 " .. ahead
+	)
+end
 
 check(waitForState("Waiting", 5), "Intermission → Waiting")
 task.wait(0.2)
@@ -735,6 +762,11 @@ do
 	)
 end
 check(waitForState("Playing", 10), "2명 라운드 시작")
+check(
+	saved and spawnedLevel and math.abs(spawnedLevel - saved.rivalLevel / 2) < 1e-6,
+	"라이벌 세기는 두 사람의 평균 (처음 온 Bob은 0)",
+	spawnedLevel
+)
 check(MapService.getMapId() == "SunnyBeach", "2판 맵: 햇살 해변", MapService.getMapId())
 local beachRoot = rootOf(bob)
 check(

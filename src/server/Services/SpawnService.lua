@@ -31,7 +31,7 @@ local function applyFreeze(participant)
 	if frozen then
 		PlayerService.freezeMovement(humanoid)
 	else
-		PlayerService.applyMovement(humanoid, if participant.isBot then GameConfig.BOT.SPEED_RATIO else 1)
+		PlayerService.applyMovement(humanoid, participant.speedRatio)
 	end
 end
 

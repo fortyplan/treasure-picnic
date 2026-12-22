@@ -25,12 +25,14 @@ end
 
 local GameConfig = H.require(RS.Shared.GameConfig)
 local BOT = GameConfig.BOT
-BOT.SIGHT_RADIUS = 30
-BOT.REACTION_DELAY_MIN, BOT.REACTION_DELAY_MAX = 0, 0
+for _, skill in BOT.SKILLS do
+	skill.SIGHT_RADIUS = 30
+	skill.REACTION_DELAY_MIN, skill.REACTION_DELAY_MAX = 0, 0
+	skill.SEARCH_CHANCE = 0
+end
 BOT.THINK_INTERVAL = 0.05
 BOT.STUCK_SECONDS = 0.3
 BOT.GIVE_UP_SECONDS = 1
-BOT.SEARCH_CHANCE = 0
 
 -- 봇이 어디로 가려 하는지만 기록하고 실제로는 움직이지 않는다 (막혀서 제자리인 봇)
 local goals = {}
@@ -79,7 +81,7 @@ local function runBot(height: number, seconds: number)
 			t.status = "Removed"
 		end
 	end
-	BotService.spawnBots(1)
+	BotService.spawnBots(1, 0)
 	local bot = H.workspace.Bots:GetChildren()[1]
 	bot.PrimaryPart.CFrame = CFrame.new(note.position + Vector3.new(1, height, 0))
 	table.clear(goals)

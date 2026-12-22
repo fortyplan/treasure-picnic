@@ -40,6 +40,7 @@ local function newData(participantId: string, isBot: boolean, userId: number?, d
 		-- 내부용
 		player = nil :: Player?,
 		botModel = nil :: Model?,
+		speedRatio = 1, -- 걷는 속도 비율. 봇만 실력에 따라 바꾼다
 		left = false,
 	}
 end
@@ -138,6 +139,24 @@ end
 
 function ScoreService.ranked()
 	return Ranking.rank(ScoreService.list())
+end
+
+-- 이 사람보다 순위가 높은 봇 수 (다음 판 라이벌 세기, 8.3절)
+function ScoreService.botsAbove(participantId: string): number
+	local ranked = ScoreService.ranked()
+	local myRank = math.huge
+	for _, r in ranked do
+		if r.entry.participantId == participantId then
+			myRank = r.rank
+		end
+	end
+	local count = 0
+	for _, r in ranked do
+		if r.entry.isBot and r.rank < myRank then
+			count += 1
+		end
+	end
+	return count
 end
 
 -- 클라이언트로 보내는 순위표 (10명이라 전부 보낸다)
