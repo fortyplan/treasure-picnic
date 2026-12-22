@@ -280,6 +280,20 @@ check(
 	streamedText
 )
 check(table.find(played, "NpcHint") ~= nil, "힌트 효과음")
+do
+	-- 대화가 떠 있을 때 알림이 겹치지 않는지 (휴대폰 가로에서 겹치던 문제)
+	frames(1)
+	local label = gui("GameGui").Announce
+	if process.env.SIM_TOUCH ~= "1" then
+		check(math.abs(label.Position.Y.Scale - 0.3) < 0.001, "PC 알림 자리 그대로")
+	else
+		local height = camera.ViewportSize.Y
+		local top = label.Position.Y.Scale * height + label.Position.Y.Offset - label.Size.Y.Scale * height / 2
+		local dialog = gui("NpcGui").NpcDialog
+		local bottom = 58 + dialog.Position.Y.Offset + dialog.Size.Y.Offset
+		check(top >= bottom, "휴대폰: 알림이 NPC 대화 상자 아래", ("%d / %d"):format(top, bottom))
+	end
+end
 serverSends(
 	"NpcSpoke",
 	{ npcId = "PP_Teacher1", roleKey = "Npc.Role.Teacher", lineKey = "Npc.Hint2", zoneKey = "Hint.Zone.Hill" }

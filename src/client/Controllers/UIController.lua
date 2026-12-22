@@ -20,6 +20,7 @@ local RewardConfig = require(Shared.RewardConfig)
 local ClientState = require(script.Parent.Parent.ClientState)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
 local AudioController = require(script.Parent.AudioController)
+local NpcController = require(script.Parent.NpcController)
 
 local UIController = {}
 
@@ -343,6 +344,21 @@ end
 
 local lastCountdownShown = -1
 
+-- 휴대폰 가로: 알림 자리가 NPC 대화 상자와 겹쳐서, 대화가 떠 있는 동안에는 그 아래로 내린다.
+-- (세로는 알림이 처음부터 대화 상자 아래에 있고, PC는 대화 상자가 화면 아래쪽에 있다)
+local DIALOG_BOTTOM = 136 -- 버튼 줄 58 + 여백 8 + 대화 상자 70
+local function refreshAnnouncePlace()
+	if not UIKit.isCompact() or UIKit.isPortrait() then
+		return
+	end
+	local place = if NpcController.isDialogShowing()
+		then UDim2.new(0.5, 0, 0.035, DIALOG_BOTTOM + 8)
+		else UDim2.fromScale(0.5, 0.25)
+	if announceLabel.Position ~= place then
+		announceLabel.Position = place
+	end
+end
+
 -- 매 프레임 같은 글자를 다시 넣지 않도록 (모바일 성능, 기획서 11.2절)
 local function setText(label: TextLabel, text: string)
 	if label.Text ~= text then
@@ -351,6 +367,7 @@ local function setText(label: TextLabel, text: string)
 end
 
 local function refreshEveryFrame()
+	refreshAnnouncePlace()
 	local round = ClientState.round
 	local inRound = ClientState.isInRound()
 	local state = round.state
