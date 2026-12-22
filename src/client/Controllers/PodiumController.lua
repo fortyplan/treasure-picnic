@@ -36,6 +36,7 @@ local worldFolder: Folder? = nil
 local gui: ScreenGui? = nil
 local myRankLabel: TextLabel? = nil
 local cheerTrack: AnimationTrack? = nil
+local stopSounds: { () -> () } = {}
 
 function PodiumController.isActive(): boolean
 	return active
@@ -71,6 +72,10 @@ local function finish()
 		end
 	end
 	saved = nil
+	for _, stop in stopSounds do
+		stop()
+	end
+	stopSounds = {}
 	if cheerTrack then
 		pcall(function()
 			(cheerTrack :: AnimationTrack):Stop(0.3)
@@ -286,6 +291,8 @@ function PodiumController.show(payload)
 		playCheer()
 	end
 	AudioController.play("Podium")
+	-- 박수(한 번, 약 6초)와 환호성(끝날 때까지). 시상식이 끝나거나 건너뛰면 서서히 꺼진다
+	stopSounds = { AudioController.start("PodiumApplause"), AudioController.start("PodiumCheer", true) }
 
 	task.delay(duration, function()
 		if session == mySession then

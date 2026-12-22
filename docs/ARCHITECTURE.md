@@ -26,7 +26,8 @@ src/shared/
   Strings.lua            화면 문구 번역 표 (ko, en)
   Localization.lua       플레이어 언어로 문구 가져오기, {자리표시자}
   Ranking.lua            순위·공동 순위·우승 인정 (순수 로직)
-  AudioConfig.lua        효과음 ID (임시 내장 소리)
+  AudioConfig.lua        효과음 ID
+  AmbienceConfig.lua     장소별 배경 소리 목록
 
 src/server/
   ServerMain.server.lua  서버 시작점
@@ -83,6 +84,8 @@ src/client/
     TreasureFeedbackController.lua 근접 반응 (가장자리 빛, 종소리)
     PickupController.lua        줍기 버튼 + E 키
     AudioController.lua         효과음
+    AmbienceController.lua      장소별 배경 소리
+    FootstepController.lua      둔탁한 발소리
     ResultController.lua        결과 화면
     CollectionController.lua    기록·도감
     DevPanelController.lua      Studio 전용 패널

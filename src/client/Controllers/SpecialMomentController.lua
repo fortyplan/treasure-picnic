@@ -477,6 +477,7 @@ local function updateNote(s: Scene)
 		end
 	elseif note and t >= T_UNFOLD_A and s.stage < 2 then
 		s.stage = 2
+		AudioController.play("NoteUnfold")
 		setNoteVisible(note, false)
 	end
 	if not sheet then

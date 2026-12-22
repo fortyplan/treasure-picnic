@@ -76,7 +76,9 @@ end)
 ---------------------------------------------------------------------------
 -- WaitForChild, PivotTo, 신호들
 ---------------------------------------------------------------------------
-for _, className in { "ReplicatedStorage", "Folder", "Model", "ServerScriptService", "ServerStorage", "Workspace" } do
+for _, className in
+	{ "ReplicatedStorage", "Folder", "Model", "Part", "ServerScriptService", "ServerStorage", "Workspace" }
+do
 	roblox.implementMethod(className, "WaitForChild", function(self, name, timeout)
 		local started = os.clock()
 		while true do

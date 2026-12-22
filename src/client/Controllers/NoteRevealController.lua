@@ -20,6 +20,7 @@ local TreasureConfig = require(Shared.TreasureConfig)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
+local AudioController = require(script.Parent.AudioController)
 local SpecialMomentController = require(script.Parent.SpecialMomentController)
 
 local NoteRevealController = {}
@@ -301,6 +302,7 @@ function NoteRevealController.show(treasureType: string, score: number)
 	tween(scale, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
 	tween(folded, 0.22, { Rotation = 4 }, Enum.EasingStyle.Back)
 	-- 2) 띠 빼내기
+	AudioController.play("NoteSlide")
 	tween(strip, 0.22, {
 		Position = UDim2.new(0.5, foldSide * 0.9, 0.5, -foldSide * 0.7),
 		Rotation = 70,
@@ -311,6 +313,7 @@ function NoteRevealController.show(treasureType: string, score: number)
 			return
 		end
 		-- 3) 가로로 펼치고, 세로로 펼친다
+		AudioController.play("NoteUnfold")
 		folded.Visible = false
 		sheet.Visible = true
 		sheet.Size = UDim2.fromOffset(foldSide, foldSide)
