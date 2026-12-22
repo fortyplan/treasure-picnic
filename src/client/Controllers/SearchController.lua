@@ -2,7 +2,7 @@
 --
 --   * 가까이 가면 뒤져 볼 수 있는 소품 위에 돋보기가 뜬다 (소품에 가려도 보임)
 --   * 더 가까우면 줍기 버튼 자리에 "찾아보기"가 나온다 (버튼은 PickupController가 그린다)
---   * 뒤지는 동안 소품이 흔들리고 돋보기 아래 막대가 찬다. 상자는 끝나면 뚜껑이 열린다
+--   * 누르면 소품이 살짝 흔들리고 바로 결과가 나온다. 상자는 뚜껑이 열린다
 --   * 이미 뒤진 곳은 이번 판 동안 내 화면에서 돋보기가 사라진다
 -- 쪽지가 들어 있는지는 이 클라이언트도 모른다. 돋보기는 빈 곳과 있는 곳이 똑같다.
 
@@ -27,14 +27,14 @@ local SCAN_INTERVAL = 0.1
 local ICON_LIFT = Vector3.new(0, 1.5, 0) -- 소품 맨 위에서 이만큼 위에 돋보기
 local EMPTY_LINES = { "Search.Empty1", "Search.Empty2", "Search.Empty3", "Search.Empty4" }
 local EMPTY_SECONDS = 1.3
-local RESULT_TIMEOUT = 3 -- 서버 답이 이만큼 늦으면 포기하고 다시 누를 수 있게
+local RESULT_TIMEOUT = 1.5 -- 서버 답이 이만큼 늦으면 포기하고 다시 누를 수 있게
 local LID_ANGLE = math.rad(105)
 local LID_SECONDS = 0.35
 
 local player = Players.LocalPlayer
 local folder: Folder
 
-type Badge = { part: BasePart, gui: BillboardGui, bar: Frame, fill: Frame }
+type Badge = { part: BasePart, gui: BillboardGui }
 type Active = { id: string, model: Model, pivot: CFrame, started: number }
 
 local badges: { [string]: Badge } = {}
@@ -73,13 +73,13 @@ end
 -- 글꼴에 없는 그림 문자를 피하려고 동그라미와 막대로 직접 그린다
 local function makeBadge(position: Vector3): Badge
 	local part = anchorPart(position + ICON_LIFT)
-	local gui = billboard(part, 40, 52)
+	local gui = billboard(part, 40, 40)
 	gui.Name = "Magnifier"
 	local disc = UIKit.frame(gui, {
 		Name = "Disc",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 2),
-		Size = UDim2.new(1, -4, 0.72, -2),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -4, 1, -4),
 		BackgroundColor3 = C.paper,
 		BackgroundTransparency = 0.1,
 	})
@@ -104,18 +104,7 @@ local function makeBadge(position: Vector3): Badge
 	})
 	UIKit.corner(lens).CornerRadius = UDim.new(0.5, 0)
 	UIKit.stroke(lens, C.ink, 3)
-	local bar = UIKit.frame(gui, {
-		Name = "Bar",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -1),
-		Size = UDim2.new(1, -2, 0, 7),
-		BackgroundColor3 = C.dark,
-		Visible = false,
-	})
-	UIKit.corner(bar, 4)
-	local fill = UIKit.frame(bar, { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold })
-	UIKit.corner(fill, 4)
-	return { part = part, gui = gui, bar = bar, fill = fill }
+	return { part = part, gui = gui }
 end
 
 local function removeBadge(id: string)
@@ -184,10 +173,6 @@ local function stopActive()
 	if current.model.Parent then
 		current.model:PivotTo(current.pivot) -- 흔들던 소품을 제자리로
 	end
-	local badge = badges[current.id]
-	if badge then
-		badge.bar.Visible = false
-	end
 end
 
 ---------------------------------------------------------------------------
@@ -231,7 +216,7 @@ local function scan()
 		else
 			-- 지금 뒤질 수 있는 것은 조금 크게
 			local big = id == nearestId or (active ~= nil and active.id == id)
-			badge.gui.Size = if big then UDim2.fromOffset(52, 68) else UDim2.fromOffset(40, 52)
+			badge.gui.Size = if big then UDim2.fromOffset(52, 52) else UDim2.fromOffset(40, 40)
 		end
 	end
 end
@@ -242,18 +227,13 @@ local function animate()
 		return
 	end
 	local t = os.clock() - current.started
-	if t > SEARCH.SECONDS + RESULT_TIMEOUT or not current.model.Parent then
+	if t > RESULT_TIMEOUT or not current.model.Parent then
 		stopActive()
 		return
 	end
-	-- 뒤적뒤적: 좌우로 기울며 떨린다
+	-- 서버 답이 오는 짧은 동안 뒤적뒤적: 좌우로 기울며 떨린다
 	local tilt = math.sin(t * 26) * math.rad(3)
 	current.model:PivotTo(current.pivot * CFrame.Angles(tilt * 0.6, 0, tilt))
-	local badge = badges[current.id]
-	if badge then
-		badge.bar.Visible = true
-		badge.fill.Size = UDim2.fromScale(math.min(1, t / SEARCH.SECONDS), 1)
-	end
 end
 
 ---------------------------------------------------------------------------
@@ -282,7 +262,7 @@ local function onResult(payload)
 	end
 	stopActive()
 	if payload.result == "cancelled" then
-		return -- 뒤지다 멀어졌다. 돋보기는 그대로 두고 다시 할 수 있다
+		return -- 너무 멀었다. 돋보기는 그대로 두고 다시 할 수 있다
 	end
 	searched[current.id] = true
 	removeBadge(current.id)

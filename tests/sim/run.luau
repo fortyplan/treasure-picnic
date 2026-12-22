@@ -154,7 +154,7 @@ local function humanBrain(player, stopFlag)
 			if near then
 				triedSpots[near] = true
 				H.clientFire(player, "RequestSearch", near)
-				task.wait(GameConfig.SEARCH.SECONDS + 0.1)
+				task.wait(0.15)
 				continue
 			end
 			local target
@@ -386,22 +386,44 @@ do
 	local function stand(player, spot, away)
 		rootOf(player).CFrame = CFrame.new(spot.approach + Vector3.new(away or 0, 3, 0))
 	end
-	local wait = GameConfig.SEARCH.SECONDS + 0.2
+	local wait = 0.2
 	local fullId, fullSpot = spotWhere(true)
 	local note = TreasureService.getHiddenAt(fullId)
 	stand(alice, fullSpot)
 	H.clientFire(alice, "RequestPickup", note.id)
 	task.wait(0.05)
 	check(note.status == "Available", "ID를 짐작해도 뒤지지 않고는 못 주움")
-	local before = searchResults.cancelled
-	H.clientFire(alice, "RequestSearch", fullId)
-	task.wait(0.2)
-	stand(alice, fullSpot, 40)
-	task.wait(wait)
-	check(
-		note.status == "Available" and searchResults.cancelled == before + 1,
-		"뒤지다 멀어지면 취소되고 쪽지는 그대로"
+	-- 봇은 뒤지는 데 시간이 걸리고, 그사이 멀어지면 취소된다
+	local bot
+	for _, p in ScoreService.list() do
+		bot = if p.isBot then p else bot
+	end
+	local botPosition, botResult = fullSpot.approach + Vector3.new(0, 3, 0), nil
+	SearchService.begin(
+		bot,
+		fullId,
+		function()
+			return botPosition
+		end,
+		0.3,
+		function(r)
+			botResult = r
+		end
 	)
+	local waited = botResult == nil
+	botPosition += Vector3.new(40, 0, 0)
+	task.wait(0.4)
+	check(
+		waited and botResult == "cancelled" and note.status == "Available",
+		"봇은 시간을 들여 뒤지고, 멀어지면 취소",
+		botResult
+	)
+	check(
+		GameConfig.BOT.SEARCH_SECONDS >= 1.5,
+		"봇이 사람처럼 바로 찾지 않음",
+		GameConfig.BOT.SEARCH_SECONDS
+	)
+	local before
 	before = searchResults.found
 	stand(alice, fullSpot)
 	-- 봇이 먼저 찾아갔으면 다른 자리로 (봇도 뛰는 중이라 드물게 생긴다)
@@ -411,6 +433,7 @@ do
 		stand(alice, fullSpot)
 	end
 	H.clientFire(alice, "RequestSearch", fullId)
+	check(searchResults.found == before + 1, "누르자마자 결과가 나옴")
 	H.clientFire(alice, "RequestSearch", fullId) -- 연타
 	task.wait(wait)
 	check(searchResults.found == before + 1 and note.status ~= "Available", "뒤지면 쪽지를 찾아 바로 획득")
@@ -424,6 +447,7 @@ do
 	H.clientFire(alice, "RequestSearch", emptyId)
 	task.wait(wait)
 	check(searchResults.empty == before + 1, "쪽지가 없는 곳은 없다고 알려 줌")
+	task.wait(1) -- 요청 빈도 제한(초당 5회)에 걸리지 않게
 	stand(alice, emptySpot, 60)
 	H.clientFire(alice, "RequestSearch", emptyId)
 	H.clientFire(alice, "RequestSearch", "nope")
@@ -741,7 +765,7 @@ do
 	local collectedNow = #H.events("TreasureCollected")
 	H.clientFire(alice, "RequestSearch", note.spawnPointId)
 	H.clientFire(bob, "RequestSearch", note.spawnPointId)
-	task.wait(GameConfig.SEARCH.SECONDS + 0.2)
+	task.wait(0.2)
 	local n = 0
 	for i = collectedNow + 1, #H.events("TreasureCollected") do
 		if H.events("TreasureCollected")[i].payload.treasureId == note.id then
@@ -770,7 +794,7 @@ do
 			result = r
 		end
 	)
-	task.wait(GameConfig.SEARCH.SECONDS + 0.2)
+	task.wait(0.2)
 	-- 이 봇이 이미 다른 곳을 뒤지는 중이면 겹쳐서 시작하지 못한다
 	check((ok and result ~= nil) or not ok, "봇도 같은 함수로 뒤짐", result)
 end

@@ -266,7 +266,7 @@ local function think(brain)
 				function()
 					return if root.Parent then root.Position else nil
 				end,
-				BOT.SEARCH_EXTRA_SECONDS,
+				BOT.SEARCH_SECONDS,
 				function()
 					brain.searching = false
 					brain.lastProgressTime = os.clock()

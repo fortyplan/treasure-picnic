@@ -1,7 +1,7 @@
 -- SearchService: 바위·덤불·상자 뒤져서 찾기 (기획서 v1.15, 4.10절)
 --
 --   * 소품의 자리 ID만 받는다. 쪽지가 있는지는 뒤지기가 끝난 뒤 그 사람에게만 알려 준다
---   * SECONDS 동안 뒤진 뒤 서버가 거리를 다시 확인한다. 그사이 멀어졌으면 취소
+--   * 사람은 누르자마자 결과가 나온다. 봇은 BOT.SEARCH_SECONDS 동안 뒤지고, 그사이 멀어졌으면 취소
 --   * 쪽지가 있으면 바로 그 사람 것이 된다 (TreasureService.tryClaim, 줍기와 같은 규칙)
 --   * 두 사람이 같은 곳을 뒤지면 먼저 끝낸 사람이 가져가고, 나중 사람에게는 빈 곳이다
 --   * 사람과 봇이 같은 함수를 쓴다
@@ -63,13 +63,13 @@ local function finish(participant, spot, position: Vector3?): string
 	return "found"
 end
 
--- 뒤지기 시작. 시작하지 못하면 false와 이유.
+-- 뒤지기 시작. 시작하지 못하면 false와 이유. seconds가 0이면 이 안에서 바로 끝난다.
 -- getPosition: 지금 참가자 위치를 돌려주는 함수, onDone(result): "found" | "empty" | "cancelled"
 function SearchService.begin(
 	participant,
 	spotId: string,
 	getPosition: () -> Vector3?,
-	extraSeconds: number?,
+	seconds: number,
 	onDone: ((string) -> ())?
 ): (boolean, string?)
 	if not RoundRules.canCollect(RoundState.get()) then
@@ -86,14 +86,19 @@ function SearchService.begin(
 	if not position or not inReach(position, spot) then
 		return false, "too_far"
 	end
-	searching[participant] = true
-	task.delay(GameConfig.SEARCH.SECONDS + (extraSeconds or 0), function()
+	local function complete()
 		searching[participant] = nil
 		local result = finish(participant, spot, getPosition())
 		if onDone then
 			onDone(result)
 		end
-	end)
+	end
+	if seconds <= 0 then
+		complete()
+	else
+		searching[participant] = true
+		task.delay(seconds, complete)
+	end
 	return true, nil
 end
 

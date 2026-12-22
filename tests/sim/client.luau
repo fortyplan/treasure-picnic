@@ -371,7 +371,7 @@ do
 	frames(5)
 	local sent = H.events("RequestSearch", "server")
 	check(#sent == before + 1 and sent[#sent].payload[1] == "PP_L1_001", "자리 ID만 한 번 보냄")
-	check(pickup.Visible == false, "뒤지는 동안 버튼 숨김")
+	check(pickup.Visible == false, "결과를 기다리는 동안 버튼 숨김")
 	serverSends("SearchResult", { spotId = "PP_L1_001", result = "cancelled" })
 	frames(15)
 	check(pickup.Visible, "취소되면 다시 누를 수 있음")
