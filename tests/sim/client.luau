@@ -714,8 +714,23 @@ for i, s in standings do
 		isWinner = false,
 	})
 end
+do
+	-- 기록 버튼이 "그만! 라운드 종료" 글자와 겹치던 문제: 경기가 끝나는 동안에도 숨긴다
+	local open = gui("CollectionGui").Open
+	check(open.Visible == false, "보물찾기 중에는 기록 버튼 숨김")
+	attributes.InRound = nil
+	inRoundChanged:Fire()
+	check(open.Visible, "참가하지 않은 사람에게는 기록 버튼 보임")
+	attributes.InRound = true
+	inRoundChanged:Fire()
+	check(open.Visible == false, "참가 표시가 늦게 와도 기록 버튼 숨김")
+	serverSends("RoundStateChanged", { state = "Ending", endsAt = now + 3, humans = 1, participants = 10 })
+	frames(1)
+	check(gui("GameGui").Big.Visible and open.Visible == false, "경기 끝 문구가 뜰 때 기록 버튼 숨김")
+end
 serverSends("RoundStateChanged", { state = "Results", endsAt = now + 15, humans = 1, participants = 10 })
 frames(1)
+check(gui("CollectionGui").Open.Visible == false, "시상식·결과 화면에서도 기록 버튼 숨김")
 check(H.workspace:FindFirstChild("FireworksLocal") == nil, "라운드가 끝나면 남은 불꽃놀이 정리")
 -- 시상식 (10.5절): 결과표보다 먼저 와서 카메라를 시상대로
 local slots = {}
@@ -779,6 +794,7 @@ check(rowCount == 10, "결과 10줄", rowCount)
 serverSends("RoundStateChanged", { state = "Intermission", endsAt = now + 5, humans = 1, participants = 10 })
 frames(1)
 check(panel.Visible == false, "다음 단계에서 결과 화면 닫힘")
+check(gui("CollectionGui").Open.Visible, "대기실로 돌아오면 기록 버튼 다시 보임")
 task.wait(1)
 check(soundFolder:FindFirstChild("PodiumCheerPlaying") == nil, "시상식이 끝나면 환호성 정리")
 check(AmbienceController.current() == "Lobby/Day", "대기실로 돌아오면 대기실 배경 소리")
