@@ -209,6 +209,10 @@ function NpcController.getDialogText(): string?
 	return nil
 end
 
+function NpcController.isDialogShowing(): boolean
+	return dialog ~= nil and dialog.Visible
+end
+
 function NpcController.isMarkerShown(id: string): boolean
 	local marker = markers[id]
 	return marker ~= nil and marker.Enabled
@@ -225,6 +229,9 @@ function NpcController.init()
 	Remotes.get("NpcSpoke").OnClientEvent:Connect(onSpoke)
 	-- 새 판이 준비되면 "?"를 다시 켠다
 	ClientState.onRound(function(payload)
+		if UIKit.isCompact() and payload.state ~= "Playing" then
+			dialog.Visible = false -- 휴대폰: "그만!" 같은 큰 글자와 겹치지 않게 닫는다
+		end
 		if payload.state == "Preparing" or payload.state == "Countdown" then
 			table.clear(talkedTo)
 			for id in npcs do
