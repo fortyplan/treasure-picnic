@@ -44,6 +44,11 @@ end
 function localPlayer:GetAttribute(k)
 	return attributes[k]
 end
+localPlayer.CharacterAdded = Signal.new()
+local inRoundChanged = Signal.new()
+function localPlayer:GetAttributeChangedSignal()
+	return inRoundChanged
+end
 H.Players.LocalPlayer = localPlayer
 H.Players.list = { localPlayer }
 
@@ -80,6 +85,9 @@ H.overrideService(
 )
 local played = {}
 roblox.implementMethod("SoundService", "PlayLocalSound", function(_, sound)
+	table.insert(played, sound.Name)
+end)
+roblox.implementMethod("Sound", "Play", function(sound)
 	table.insert(played, sound.Name)
 end)
 roblox.implementMethod("ParticleEmitter", "Emit", function() end)
@@ -223,6 +231,14 @@ for _, b in gui("DevPanel").Panel:GetChildren() do
 end
 check(mapButtons == 1, "개발 패널: 다음 판 맵 버튼")
 
+local SoundService = place:GetService("SoundService")
+local AmbienceController =
+	H.require(place:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers.AmbienceController)
+local function ambience(name)
+	return SoundService.TP_Ambience:FindFirstChild(name)
+end
+check(AmbienceController.current() == "Lobby/Day" and ambience("Kids") ~= nil, "처음에는 대기실 배경 소리")
+
 -- 캐릭터
 local character = roblox.Instance.new("Model")
 local root = roblox.Instance.new("Part")
@@ -246,7 +262,7 @@ check(
 attributes.InRound = true
 serverSends(
 	"RoundStateChanged",
-	{ state = "Countdown", endsAt = now + 3, humans = 1, participants = 10, mapId = "SunnyBeach" }
+	{ state = "Countdown", endsAt = now + 3, humans = 1, participants = 10, mapId = "SunnyBeach", timeOfDay = "Day" }
 )
 frames(5)
 local announce = gui("GameGui"):FindFirstChild("Announce", true)
@@ -256,6 +272,56 @@ check(
 	"카운트다운에 이번 맵 이름 안내"
 )
 check(gui("GameGui").HUD.Visible == true, "카운트다운에 HUD 표시")
+check(
+	AmbienceController.current() == "SunnyBeach/Day",
+	"해변 판이면 해변 배경 소리",
+	AmbienceController.current()
+)
+check(
+	ambience("Waves") and ambience("Waves").Looped and ambience("Gull1") and table.find(played, "Waves") ~= nil,
+	"해변: 파도 반복 + 갈매기"
+)
+do
+	-- 발소리: 기본 Running이 재생 중일 때만, 걸은 거리만큼
+	local FootstepController =
+		H.require(place:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers.FootstepController)
+	local walkerRoot = roblox.Instance.new("Part")
+	walkerRoot.Name = "HumanoidRootPart"
+	walkerRoot.AssemblyLinearVelocity = Vector3.new(16, 0, 0)
+	local running = roblox.Instance.new("Sound")
+	running.Name = "Running"
+	running.Parent = walkerRoot
+	local walker = roblox.Instance.new("Model")
+	walkerRoot.Parent = walker
+	walker.Parent = H.workspace
+	localPlayer.CharacterAdded:Fire(walker)
+	task.wait(0.05)
+	check(
+		walkerRoot:FindFirstChild("Step4") ~= nil and running:FindFirstChild("Muffle") ~= nil,
+		"둔탁한 발소리 준비"
+	)
+	-- Lune에는 이 두 값이 없어서 직접 정해 준다
+	for i = 1, 4 do
+		walkerRoot["Step" .. i].IsLoaded = true
+	end
+	running.IsPlaying = false
+	local before = #played
+	local okStep, stepErr = pcall(FootstepController.step, 0.1)
+	check(okStep and #played == before, "서 있으면 발소리 없음", stepErr)
+	running.IsPlaying = true
+	okStep, stepErr = pcall(function()
+		for _ = 1, 20 do
+			FootstepController.step(0.1) -- 2초 동안 초당 16스터드
+		end
+	end)
+	check(
+		okStep and #played - before >= 5 and #played - before <= 7,
+		"걸으면 한 발씩 발소리",
+		stepErr or (#played - before)
+	)
+	check(running.Volume == 0, "새 발소리가 준비되면 기본 발소리는 끔")
+	walker.Parent = nil
+end
 serverSends("RoundStateChanged", { state = "Playing", endsAt = now + 180, humans = 1, participants = 10 })
 local standings = {}
 for i = 1, 10 do
@@ -315,6 +381,11 @@ local sheet = reveal.Sheet
 print("    펼친 쪽지: " .. sheet.Title.Text .. " / " .. sheet.Score.Text)
 check(reveal.Visible and reveal:FindFirstChild("Folded") ~= nil, "주우면 접힌 쪽지가 화면에 나타남")
 check(string.find(sheet.Score.Text, "30") ~= nil, "펼친 쪽지에 +30")
+task.wait(0.6)
+check(
+	table.find(played, "NoteSlide") ~= nil and table.find(played, "NoteUnfold") ~= nil,
+	"쪽지 펼치는 종이 소리"
+)
 check(sheet.Title.Text ~= "", "펼친 쪽지에 쪽지 이름")
 
 root.CFrame = roblox.CFrame.new(0, 3, 50)
@@ -542,6 +613,12 @@ serverSends("PodiumShown", {
 	floorY = 1,
 })
 check(gui("PodiumGui") ~= nil, "시상식 화면 표시")
+local soundFolder = SoundService.TP_Sounds
+check(
+	soundFolder:FindFirstChild("PodiumApplausePlaying") and soundFolder:FindFirstChild("PodiumCheerPlaying"),
+	"시상식 박수와 환호성"
+)
+check(AmbienceController.current() == nil, "시상식에는 배경 소리 끔")
 check(camera.CameraType == Enum.CameraType.Scriptable, "시상식 카메라")
 local tags = H.workspace:FindFirstChild("PodiumLocal")
 check(tags and #tags:GetChildren() == 4, "1·2·3등 이름표 + 색종이", tags and #tags:GetChildren())
@@ -566,6 +643,9 @@ check(rowCount == 10, "결과 10줄", rowCount)
 serverSends("RoundStateChanged", { state = "Intermission", endsAt = now + 5, humans = 1, participants = 10 })
 frames(1)
 check(panel.Visible == false, "다음 단계에서 결과 화면 닫힘")
+task.wait(1)
+check(soundFolder:FindFirstChild("PodiumCheerPlaying") == nil, "시상식이 끝나면 환호성 정리")
+check(AmbienceController.current() == "Lobby/Day", "대기실로 돌아오면 대기실 배경 소리")
 -- 내가 주운 보물 2개(황금, 꽝)의 사라지는 연출은 1초 뒤에 지워지므로 남아 있을 수 있다
 check(#localTreasures:GetChildren() <= 2, "라운드 끝나면 로컬 보물 정리")
 
