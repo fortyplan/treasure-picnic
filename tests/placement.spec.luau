@@ -24,15 +24,16 @@ local function options(avoid)
 		zoneCap = GameConfig.TREASURE_ZONE_CAP,
 		minDistances = GameConfig.TREASURE_MIN_DISTANCES,
 		avoidSpecialZone = avoid,
+		hiddenCount = GameConfig.SEARCH.HIDDEN_COUNT,
 	}
 end
 
 for _, def in MAPS do
 	T.describe("SpawnPlan " .. def.ID, function()
-		T.it("배치마다 후보 지점 약 150~190개, ID 중복 없음", function()
+		T.it("배치마다 후보 지점 약 150~200개, ID 중복 없음", function()
 			for i = 1, def.LAYOUT_COUNT do
 				local list = candidatesFor(i, def)
-				T.ok(#list >= 140 and #list <= 200, ("배치 %d 후보 %d개"):format(i, #list))
+				T.ok(#list >= 140 and #list <= 210, ("배치 %d 후보 %d개"):format(i, #list))
 				local seen = {}
 				for _, c in list do
 					T.ok(not seen[c.id], "중복 ID " .. c.id)
@@ -67,7 +68,8 @@ for _, def in MAPS do
 						T.ok(height > 0 and height < 6.5, ("%s 높이 %.2f"):format(c.id, height))
 						local a = c.approach - o
 						local flat = Vector3.new(a.X - p.X, 0, a.Z - p.Z).Magnitude
-						T.ok(flat < GameConfig.COLLECT_DISTANCE - 0.5, ("%s 설 자리가 멂 %.2f"):format(c.id, flat))
+						local reach = if c.search then GameConfig.SEARCH.DISTANCE else GameConfig.COLLECT_DISTANCE
+						T.ok(flat < reach - 0.5, ("%s 설 자리가 멂 %.2f"):format(c.id, flat))
 						T.ok(
 							math.abs(a.Y + 3 - p.Y) < GameConfig.COLLECT_MAX_HEIGHT_DIFF - 1,
 							c.id .. " 손이 안 닿음"
@@ -230,12 +232,15 @@ T.describe("TreasurePlacement", function()
 			local result = TreasurePlacement.select(candidatesFor(layout, def), options(nil), rng)
 			T.eq(#result, 33, "개수")
 			local byType, perZone, ids = {}, {}, {}
+			local hidden = 0
 			for _, a in result do
 				byType[a.treasureType] = (byType[a.treasureType] or 0) + 1
 				perZone[a.candidate.zone] = (perZone[a.candidate.zone] or 0) + 1
+				hidden += if a.candidate.search then 1 else 0
 				T.ok(not ids[a.candidate.id], "같은 지점 두 번")
 				ids[a.candidate.id] = true
 			end
+			T.eq(hidden, GameConfig.SEARCH.HIDDEN_COUNT, "뒤져야 나오는 쪽지 수")
 			T.eq(byType.Normal, 24)
 			T.eq(byType.Golden, 5)
 			T.eq(byType.Special, 1)
@@ -251,6 +256,44 @@ T.describe("TreasurePlacement", function()
 		end
 		print(("    (1000라운드 중 보물 사이 최소 거리: %.1f 스터드)"):format(minSeen))
 		T.ok(minSeen >= 8, "보물이 너무 붙음: " .. minSeen)
+	end)
+	T.it("배치마다 뒤져 볼 소품이 쪽지보다 넉넉하다 (빈 곳도 있어야 함)", function()
+		for _, def in MAPS do
+			for i = 1, def.LAYOUT_COUNT do
+				local n, kinds = 0, {}
+				for _, c in candidatesFor(i, def) do
+					if c.search then
+						n += 1
+						kinds[c.spot] = true
+						T.ok(c.prop ~= nil and c.approach ~= nil, c.id .. " 소품·설 자리 없음")
+					end
+				end
+				local kindCount = 0
+				for _ in kinds do
+					kindCount += 1
+				end
+				T.ok(n >= GameConfig.SEARCH.HIDDEN_COUNT + 10, ("%s 배치 %d: %d곳"):format(def.ID, i, n))
+				T.ok(kindCount >= 3, def.ID .. " 종류 " .. kindCount)
+			end
+		end
+	end)
+	T.it("뒤지는 자리가 모자라면 있는 만큼만 숨긴다", function()
+		local cands = {}
+		for i = 1, 60 do
+			table.insert(cands, {
+				id = "x" .. i,
+				zone = "Z" .. (i % 7),
+				position = Vector3.new(i * 30, 0, 0),
+				search = i <= 5,
+			})
+		end
+		local result = TreasurePlacement.select(cands, options(nil), rng)
+		local hidden = 0
+		for _, a in result do
+			hidden += if a.candidate.search then 1 else 0
+		end
+		T.eq(#result, 33)
+		T.eq(hidden, 5)
 	end)
 	T.it("특별 쪽지는 직전 라운드와 다른 구역", function()
 		local prev = nil
@@ -278,6 +321,7 @@ T.describe("TreasurePlacement", function()
 		T.eq(#ev, 3)
 		for _, c in ev do
 			T.ok(not used[c.id], "이미 쓴 지점")
+			T.ok(not c.search, "반짝 쪽지는 뒤지는 자리에 두지 않는다")
 			for _, p in players do
 				T.ok((p - c.position).Magnitude >= 40, "참가자와 너무 가까움")
 			end

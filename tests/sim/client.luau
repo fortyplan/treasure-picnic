@@ -321,6 +321,98 @@ root.CFrame = roblox.CFrame.new(0, 3, 50)
 frames(5)
 check(gui("PickupGui").Pickup.Visible == false, "멀어지면 줍기 버튼 숨김")
 
+-- 뒤져서 찾기 (4.10절): 가까이 가면 돋보기, 더 가까우면 찾아보기 버튼
+do
+	local maps = roblox.Instance.new("Folder")
+	maps.Name = "Maps"
+	local map = roblox.Instance.new("Folder")
+	map.Name = "PicnicPark"
+	map.Parent = maps
+	local layout = roblox.Instance.new("Folder")
+	layout.Name = "ActiveLayout"
+	layout.Parent = map
+	local function prop(id, x)
+		local model = roblox.Instance.new("Model")
+		model.Name = "Crate" .. x
+		model:SetAttribute("SearchId", id)
+		model:SetAttribute("SearchPos", Vector3.new(x, 2.1, 20))
+		model:SetAttribute("Hinge", roblox.CFrame.new(x, 1.6, 21.2))
+		local lid = roblox.Instance.new("Part")
+		lid.Name = "Lid"
+		lid.CFrame = roblox.CFrame.new(x, 1.75, 20)
+		lid:SetAttribute("Lid", true)
+		lid.Parent = model
+		model.Parent = layout
+		return model
+	end
+	local crate = prop("PP_L1_001", 0)
+	prop("PP_L1_002", 14)
+	local existing = H.workspace:FindFirstChild("Maps")
+	if existing then
+		existing.Name = "MapsReal"
+	end
+	maps.Parent = H.workspace
+	local pickup = gui("PickupGui").Pickup
+	local icons = H.workspace.LocalSearch
+	root.CFrame = roblox.CFrame.new(0, 3, 32)
+	frames(15)
+	check(#icons:GetChildren() == 2, "가까이 가면 돋보기가 뜸", #icons:GetChildren())
+	check(pickup.Visible == false, "아직 멀면 버튼 없음")
+	root.CFrame = roblox.CFrame.new(0, 3, 25)
+	frames(15)
+	print("    버튼: " .. string.gsub(pickup.Text, "\n", "/"))
+	check(
+		pickup.Visible and (string.find(pickup.Text, "찾아") or string.find(pickup.Text, "Search")) ~= nil,
+		"옆에 서면 찾아보기 버튼"
+	)
+	local before = #H.events("RequestSearch", "server")
+	H.instanceSignal(pickup, "Activated"):Fire()
+	H.instanceSignal(pickup, "Activated"):Fire()
+	frames(5)
+	local sent = H.events("RequestSearch", "server")
+	check(#sent == before + 1 and sent[#sent].payload[1] == "PP_L1_001", "자리 ID만 한 번 보냄")
+	check(pickup.Visible == false, "결과를 기다리는 동안 버튼 숨김")
+	serverSends("SearchResult", { spotId = "PP_L1_001", result = "cancelled" })
+	frames(15)
+	check(pickup.Visible, "취소되면 다시 누를 수 있음")
+	H.instanceSignal(pickup, "Activated"):Fire()
+	serverSends("SearchResult", { spotId = "PP_L1_001", result = "empty" })
+	frames(3)
+	local emptyText
+	for _, d in icons:GetDescendants() do
+		if d:IsA("TextLabel") then
+			emptyText = d.Text
+		end
+	end
+	print("    빈 곳: " .. tostring(emptyText))
+	check(emptyText ~= nil and table.find(played, "SearchEmpty") ~= nil, "빈 곳이면 말풍선과 소리")
+	task.wait(0.5)
+	check(crate.Lid.CFrame.Position.Y > 2.2, "뒤진 상자는 뚜껑이 열림", crate.Lid.CFrame.Position)
+	check(pickup.Visible == false, "이미 뒤진 곳은 다시 안 나옴")
+	serverSends("TreasureVisible", { { id = "T1_09", type = "Normal", position = Vector3.new(14, 0.35, 20) } })
+	root.CFrame = roblox.CFrame.new(14, 3, 22)
+	frames(15)
+	check(
+		(string.find(pickup.Text, "줍기") or string.find(pickup.Text, "Pick")) ~= nil,
+		"보이는 쪽지가 있으면 줍기가 먼저",
+		pickup.Text
+	)
+	serverSends("TreasureHidden", { "T1_09" })
+	frames(15)
+	check(
+		(string.find(pickup.Text, "찾아") or string.find(pickup.Text, "Search")) ~= nil,
+		"줍고 나면 찾아보기"
+	)
+	maps:Destroy()
+	if existing then
+		existing.Name = "Maps"
+	end
+	root.CFrame = roblox.CFrame.new(0, 3, 50)
+	frames(15)
+	task.wait(1)
+	check(#icons:GetChildren() == 0, "멀어지면 돋보기 정리", #icons:GetChildren())
+end
+
 -- 꽝 쪽지: 일반 쪽지처럼 보였다가, 주우면 웃긴 문구와 효과음
 serverSends("TreasureVisible", { { id = "T1_03", type = "Normal", position = Vector3.new(0, 0.35, 52) } })
 frames(3)

@@ -28,6 +28,7 @@ local TreasureService = {}
 local treasures = {} -- id → treasure (18절 형태)
 local usedSpawnIds = {} -- 이번 라운드에 쓴 후보 지점
 local candidates = {}
+local searchSpots = {} -- 자리 ID → 후보 지점 (search만)
 local lastSpecialZone: string? = nil
 local roundNumber = 0
 local claimedListeners = {}
@@ -52,6 +53,7 @@ local function newTreasure(id: string, typeName: string, candidate, isFinalEvent
 		approach = candidate.approach or candidate.position, -- 봇이 서는 자리
 		score = TreasureConfig.Types[typeName].score,
 		status = "Available",
+		hidden = candidate.search == true, -- 뒤져야 나온다 (4.10절). 그 전에는 누구에게도 알리지 않는다
 		isFinalEvent = isFinalEvent,
 	}
 end
@@ -61,6 +63,11 @@ function TreasureService.prepareRound()
 	TreasureService.clear()
 	roundNumber += 1
 	candidates = MapService.getSpawnCandidates()
+	for _, c in candidates do
+		if c.search then
+			searchSpots[c.id] = c
+		end
+	end
 	local counts = {}
 	for typeName, info in GameConfig.TREASURE_TYPES do
 		counts[typeName] = info.Count
@@ -70,6 +77,7 @@ function TreasureService.prepareRound()
 		zoneCap = GameConfig.TREASURE_ZONE_CAP,
 		minDistances = GameConfig.TREASURE_MIN_DISTANCES,
 		avoidSpecialZone = lastSpecialZone,
+		hiddenCount = GameConfig.SEARCH.HIDDEN_COUNT,
 	}, rng)
 	-- ID 순서로 종류를 짐작할 수 없게 섞는다 (꽝 쪽지가 ID로 드러나지 않게)
 	assignments = TreasurePlacement.shuffled(assignments, rng)
@@ -125,6 +133,33 @@ function TreasureService.getAvailable()
 	return list
 end
 
+-- 눈에 보이는 보물만. 클라이언트에 알리거나 봇의 눈에 보이는 것은 반드시 이것을 쓴다
+-- (뒤져야 나오는 쪽지는 SearchService로 뒤진 사람만 찾는다, 4.10절)
+function TreasureService.getExposed()
+	local list = {}
+	for _, t in treasures do
+		if t.status == "Available" and not t.hidden then
+			table.insert(list, t)
+		end
+	end
+	return list
+end
+
+-- 이번 라운드에 뒤져 볼 수 있는 자리 전부 (쪽지가 있든 없든, 있는지는 알려 주지 않음)
+function TreasureService.getSearchSpots()
+	return searchSpots
+end
+
+-- 그 자리에 아직 남아 있는 숨은 쪽지 (서버 안에서만 쓴다)
+function TreasureService.getHiddenAt(spotId: string)
+	for _, t in treasures do
+		if t.hidden and t.spawnPointId == spotId and t.status == "Available" then
+			return t
+		end
+	end
+	return nil
+end
+
 -- 힌트 NPC용: 라운드 시작 때 숨긴 보물 전부 (이미 주운 것 포함, 4.7절)
 -- 주운 보물도 넣어서 "이미 누가 가져갔을 수도 있는" 힌트가 된다. 무엇을 뺄지는 NpcHints가 정한다.
 function TreasureService.getRoundTreasures()
@@ -153,7 +188,13 @@ end
 
 -- 획득 시도. 성공하면 true, 실패하면 false와 이유.
 -- position: 서버가 본 참가자 위치 (HumanoidRootPart)
-function TreasureService.tryClaim(participant, treasureId: string, position: Vector3): (boolean, string?)
+-- viaSearch: 뒤지기를 끝낸 SearchService만 true로 부른다
+function TreasureService.tryClaim(
+	participant,
+	treasureId: string,
+	position: Vector3,
+	viaSearch: boolean?
+): (boolean, string?)
 	if not RoundRules.canCollect(RoundState.get()) then
 		return false, "not_playing"
 	end
@@ -161,14 +202,16 @@ function TreasureService.tryClaim(participant, treasureId: string, position: Vec
 		return false, "not_participant"
 	end
 	local t = treasures[treasureId]
-	if not t then
+	-- 숨은 쪽지의 ID를 짐작해서 뒤지지 않고 주우려는 요청도 없는 ID로 취급한다
+	if not t or (t.hidden and not viaSearch) then
 		return false, "unknown_id"
 	end
 	if t.status ~= "Available" then
 		return false, "already_claimed"
 	end
 	local flat = Vector3.new(position.X - t.position.X, 0, position.Z - t.position.Z).Magnitude
-	local maxDistance = GameConfig.COLLECT_DISTANCE + GameConfig.COLLECT_SERVER_TOLERANCE
+	local reach = if t.hidden then GameConfig.SEARCH.DISTANCE else GameConfig.COLLECT_DISTANCE
+	local maxDistance = reach + GameConfig.COLLECT_SERVER_TOLERANCE
 	if flat > maxDistance then
 		return false, "too_far"
 	end
@@ -213,6 +256,7 @@ function TreasureService.clear()
 	end
 	treasures = {}
 	usedSpawnIds = {}
+	searchSpots = {}
 end
 
 -- 클라이언트 줍기 요청 (보물 ID만 받는다, 기획서 20·21절)

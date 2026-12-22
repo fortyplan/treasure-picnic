@@ -11,6 +11,7 @@ export type Candidate = {
 	id: string,
 	zone: string,
 	position: Vector3,
+	search: boolean?, -- 뒤져 봐야 나오는 자리 (4.10절)
 }
 
 export type Assignment = {
@@ -34,11 +35,21 @@ local function shuffled<T>(list: { T }, rng: Rng): { T }
 end
 TreasurePlacement.shuffled = shuffled
 
-local function tryPick(candidates: { Candidate }, total: number, zoneCap: number, minDistance: number): { Candidate }?
+-- hiddenCount가 있으면 뒤지는 자리에서 정확히 그만큼, 나머지는 보이는 자리에서 고른다
+local function tryPick(
+	candidates: { Candidate },
+	total: number,
+	zoneCap: number,
+	minDistance: number,
+	hiddenCount: number?
+): { Candidate }?
 	local picked: { Candidate } = {}
+	local hiddenLeft = hiddenCount or total
+	local openLeft = if hiddenCount then total - hiddenCount else total
 	local perZone: { [string]: number } = {}
 	for _, c in candidates do
-		if (perZone[c.zone] or 0) < zoneCap then
+		local left = if c.search then hiddenLeft else openLeft
+		if left > 0 and (perZone[c.zone] or 0) < zoneCap then
 			local ok = true
 			for _, p in picked do
 				if (p.position - c.position).Magnitude < minDistance then
@@ -48,6 +59,11 @@ local function tryPick(candidates: { Candidate }, total: number, zoneCap: number
 			end
 			if ok then
 				table.insert(picked, c)
+				if c.search then
+					hiddenLeft -= 1
+				else
+					openLeft -= 1
+				end
 				perZone[c.zone] = (perZone[c.zone] or 0) + 1
 				if #picked == total then
 					return picked
@@ -64,6 +80,7 @@ export type SelectOptions = {
 	minDistances: { number }, -- 큰 값부터. 예: { 24, 18, 12, 8, 4, 0 }
 	attemptsPerDistance: number?,
 	avoidSpecialZone: string?,
+	hiddenCount: number?, -- 뒤지는 자리에 숨길 수. 없으면 자리를 구분하지 않는다
 }
 
 function TreasurePlacement.select(candidates: { Candidate }, options: SelectOptions, rng: Rng): { Assignment }
@@ -73,11 +90,23 @@ function TreasurePlacement.select(candidates: { Candidate }, options: SelectOpti
 	end
 	assert(#candidates >= total, ("후보 지점이 부족함: %d < %d"):format(#candidates, total))
 
+	-- 뒤지는 자리·보이는 자리가 모자라면 있는 만큼만
+	local hiddenCount = options.hiddenCount
+	if hiddenCount then
+		local searchable = 0
+		for _, c in candidates do
+			if c.search then
+				searchable += 1
+			end
+		end
+		hiddenCount = math.max(math.min(hiddenCount, searchable), total - (#candidates - searchable))
+	end
+
 	local picked: { Candidate }? = nil
 	local attempts = options.attemptsPerDistance or 4
 	for _, minDistance in options.minDistances do
 		for _ = 1, attempts do
-			picked = tryPick(shuffled(candidates, rng), total, options.zoneCap, minDistance)
+			picked = tryPick(shuffled(candidates, rng), total, options.zoneCap, minDistance, hiddenCount)
 			if picked then
 				break
 			end
@@ -88,7 +117,7 @@ function TreasurePlacement.select(candidates: { Candidate }, options: SelectOpti
 	end
 	if not picked then
 		-- 최후 수단: 구역 상한 해제
-		picked = tryPick(shuffled(candidates, rng), total, math.huge, 0)
+		picked = tryPick(shuffled(candidates, rng), total, math.huge, 0, hiddenCount)
 	end
 	assert(picked, "보물 위치를 고르지 못함")
 
@@ -126,7 +155,8 @@ function TreasurePlacement.selectEventPoints(
 ): { Candidate }
 	local scored = {}
 	for _, c in shuffled(candidates, rng) do
-		if not usedIds[c.id] then
+		-- 뒤지는 자리는 뺀다: 이미 뒤져 본 자리에 새로 생기면 억울하다 (4.10절)
+		if not usedIds[c.id] and not c.search then
 			local nearest = math.huge
 			for _, p in participantPositions do
 				nearest = math.min(nearest, (p - c.position).Magnitude)
