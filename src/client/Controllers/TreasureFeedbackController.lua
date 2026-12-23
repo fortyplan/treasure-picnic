@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 
+local Reach = require(script.Parent.Parent.Reach)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
 local TreasureRenderController = require(script.Parent.TreasureRenderController)
 local AudioController = require(script.Parent.AudioController)
@@ -26,14 +27,15 @@ local lastChime: { [string]: number } = {}
 -- 가장 가까운 보물 (수평 거리, 높이 차 제한 포함) — PickupController도 사용
 local nearest = nil
 local nearestDistance = math.huge
-local pickupTarget = nil -- 지금 서 있는 자리에서 서버가 줍기를 받아 주는 쪽지 (거리·높이 모두)
+local pickupTarget: Reach.Target? = nil -- 줍기 버튼이 가리키는 쪽지
 
 function TreasureFeedbackController.getNearest()
 	return nearest, nearestDistance
 end
 
 -- 줍기 버튼용. 놀이대 위처럼 높이 차가 커서 주울 수 없는 쪽지는 빼고 가장 가까운 것 (6.3절)
-function TreasureFeedbackController.getPickupTarget()
+-- 옆에서 점프한 동안은 reachable = false로 잠깐 남는다 (Reach)
+function TreasureFeedbackController.getPickupTarget(): Reach.Target?
 	return pickupTarget
 end
 
@@ -122,24 +124,31 @@ end
 local function update(dt: number)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	nearest, nearestDistance, pickupTarget = nil, math.huge, nil
-	local pickupDistance = GameConfig.COLLECT_DISTANCE
+	nearest, nearestDistance = nil, math.huge
 	if not root then
+		pickupTarget = nil
 		setGlow(0, dt)
 		return
 	end
 	local position = root.Position
+	local candidates = {}
 	for _, info in TreasureRenderController.getVisible() do
+		table.insert(candidates, info)
 		local p = info.position
 		local flat = Vector3.new(p.X - position.X, 0, p.Z - position.Z).Magnitude
 		local height = math.abs(p.Y - position.Y)
 		if height <= GameConfig.COLLECT_MAX_HEIGHT_DIFF + 6 and flat < nearestDistance then
 			nearest, nearestDistance = info, flat
 		end
-		if height <= GameConfig.COLLECT_MAX_HEIGHT_DIFF and flat <= pickupDistance then
-			pickupTarget, pickupDistance = info, flat
-		end
 	end
+	pickupTarget = Reach.pick(
+		candidates,
+		position,
+		GameConfig.COLLECT_DISTANCE,
+		GameConfig.COLLECT_MAX_HEIGHT_DIFF,
+		pickupTarget,
+		os.clock()
+	)
 
 	local glow = 0
 	if nearest and nearestDistance <= GameConfig.NEARBY_DISTANCE then

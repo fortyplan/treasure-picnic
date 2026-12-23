@@ -225,7 +225,10 @@ function TreasureService.tryClaim(
 	if flat > maxDistance then
 		return false, "too_far"
 	end
-	if math.abs(position.Y - t.position.Y) > GameConfig.COLLECT_MAX_HEIGHT_DIFF then
+	if
+		math.abs(position.Y - t.position.Y)
+		> GameConfig.COLLECT_MAX_HEIGHT_DIFF + GameConfig.COLLECT_SERVER_HEIGHT_TOLERANCE
+	then
 		return false, "too_far"
 	end
 	-- 여기부터 yield 없이 처리 (원자성)

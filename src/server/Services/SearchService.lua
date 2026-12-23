@@ -31,7 +31,8 @@ local searching: { [any]: boolean } = {} -- 참가자 데이터 → 지금 뒤�
 local function inReach(position: Vector3, spot): boolean
 	local flat = Vector3.new(position.X - spot.position.X, 0, position.Z - spot.position.Z).Magnitude
 	return flat <= GameConfig.SEARCH.DISTANCE + GameConfig.COLLECT_SERVER_TOLERANCE
-		and math.abs(position.Y - spot.position.Y) <= GameConfig.COLLECT_MAX_HEIGHT_DIFF
+		and math.abs(position.Y - spot.position.Y)
+			<= GameConfig.COLLECT_MAX_HEIGHT_DIFF + GameConfig.COLLECT_SERVER_HEIGHT_TOLERANCE
 end
 
 local function finish(participant, spot, position: Vector3?): string

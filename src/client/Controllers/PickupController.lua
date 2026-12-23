@@ -2,6 +2,9 @@
 --   * 가장 가까운 보물이 5스터드 이하면 "줍기", 아니고 뒤져 볼 소품 옆이면 "찾아보기"
 --   * 화면 버튼(모바일·PC 공통) + 키보드 E / 게임패드 X (ContextActionService)
 --   * 모바일: 기본 점프 버튼의 왼쪽 위, 엄지가 닿는 위치 (태블릿은 점프 버튼이 커서 더 비켜난다)
+--   * 손가락이 닿는 순간 눌린 것으로 친다. Activated는 손을 뗄 때 와서, 달리면서 누르면
+--     떼기 전에 쪽지를 지나쳐 버튼이 사라지고 눌림도 함께 사라졌다
+--   * 바로 처리할 수 없을 때 누른 것(점프 중, 앞 요청의 답을 기다리는 중)은 잠깐 기억했다가 처리한다
 --   * 서버에는 보물 ID만 보낸다. 연타해도 서버가 중복을 막는다
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -23,6 +26,10 @@ local PickupController = {}
 
 local ACTION = "TP_Pickup"
 local PRESS_COOLDOWN = 0.2
+local RESEND_SECONDS = 0.35 -- 같은 쪽지를 다시 요청하기까지. 거절되면 답이 오지 않아서 길면 버튼이 먹통처럼 보인다
+local REMEMBER_SECONDS = 0.6 -- 누른 것을 기억하는 시간
+local TOUCH_MARGIN = 14 -- 보이는 동그라미보다 넓게 눌리는 폭 (점프 버튼이 없는 왼쪽·위)
+local TOUCH_MARGIN_NEAR_JUMP = 6 -- 점프 버튼 쪽(오른쪽·아래)
 
 local button: TextButton
 local touch = false
@@ -30,30 +37,67 @@ local mode: string? = nil -- "pickup" | "search"
 local bound = false
 local lastPress = 0
 local requested: { [string]: number } = {}
+local remembered: { mode: string, id: string, untilTime: number }? = nil
 
-local function tryPickup()
-	local target = TreasureFeedbackController.getPickupTarget()
-	if not target then
-		return
+local function currentTarget()
+	return if mode == "search" then SearchController.getTarget() else TreasureFeedbackController.getPickupTarget()
+end
+
+-- 지금 보낼 수 있으면 보내고 true
+local function send(id: string): boolean
+	if mode == "search" then
+		SearchController.search()
+		return true
 	end
 	local now = os.clock()
 	if now - lastPress < PRESS_COOLDOWN then
-		return
+		return false
 	end
 	-- 같은 보물에 응답을 기다리는 중이면 다시 보내지 않음
-	if requested[target.id] and now - requested[target.id] < 1 then
-		return
+	if requested[id] and now - requested[id] < RESEND_SECONDS then
+		return false
 	end
 	lastPress = now
-	requested[target.id] = now
-	Remotes.get("RequestPickup"):FireServer(target.id)
+	requested[id] = now
+	Remotes.get("RequestPickup"):FireServer(id)
+	return true
 end
 
 local function press()
-	if mode == "search" then
-		SearchController.search()
-	else
-		tryPickup()
+	local target = currentTarget()
+	if not target or not mode then
+		return
+	end
+	remembered = nil
+	if not target.reachable or not send(target.id) then
+		remembered = { mode = mode, id = target.id, untilTime = os.clock() + REMEMBER_SECONDS }
+	end
+end
+
+-- 기억해 둔 눌림: 같은 대상이 아직 앞에 있고 손이 닿으면 보낸다
+local function flushRemembered()
+	local waiting = remembered
+	if not waiting then
+		return
+	end
+	if os.clock() > waiting.untilTime then
+		remembered = nil
+		return
+	end
+	local target = currentTarget()
+	if mode == waiting.mode and target and target.id == waiting.id and target.reachable and send(target.id) then
+		remembered = nil
+	end
+end
+
+-- 손가락·마우스가 버튼 위에서 처음 닿았을 때만 (다른 곳을 누른 채 미끄러져 들어온 것은 Change로 온다)
+local function onInputBegan(input: InputObject)
+	local kind = input.UserInputType
+	if
+		input.UserInputState == Enum.UserInputState.Begin
+		and (kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1)
+	then
+		press()
 	end
 end
 
@@ -90,7 +134,19 @@ local function build()
 		button.BackgroundTransparency = 0.1
 	end
 	UIKit.stroke(button, UIKit.COLORS.ink, 3)
-	button.Activated:Connect(press)
+	if touch then
+		-- 눌리는 자리는 보이는 동그라미보다 조금 넓게
+		local pad = Instance.new("TextButton")
+		pad.Name = "TouchArea"
+		pad.Text = ""
+		pad.BackgroundTransparency = 1
+		pad.Position = UDim2.fromOffset(-TOUCH_MARGIN, -TOUCH_MARGIN)
+		pad.Size = UDim2.new(1, TOUCH_MARGIN + TOUCH_MARGIN_NEAR_JUMP, 1, TOUCH_MARGIN + TOUCH_MARGIN_NEAR_JUMP)
+		pad.Parent = button
+		pad.InputBegan:Connect(onInputBegan)
+	else
+		button.InputBegan:Connect(onInputBegan)
+	end
 	if touch then
 		UIKit.onLayout(function()
 			button.Position = touchPosition()
@@ -130,11 +186,12 @@ function PickupController.init()
 		-- 눈에 보이는 쪽지가 먼저
 		if TreasureFeedbackController.getPickupTarget() then
 			setMode("pickup")
-		elseif SearchController.canSearch() then
+		elseif SearchController.getTarget() then
 			setMode("search")
 		else
 			setMode(nil)
 		end
+		flushRemembered()
 	end)
 end
 

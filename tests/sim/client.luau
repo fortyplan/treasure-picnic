@@ -427,6 +427,16 @@ end
 print("    HUD: " .. table.concat(texts, " | "))
 check(table.find(texts, "3위 / 10명") or table.find(texts, "#3 of 10"), "내 순위 표시")
 
+-- 줍기·찾아보기 버튼에 손가락(PC는 마우스)이 닿은 순간. 손을 떼는 Activated는 일부러 부르지 않는다
+local function pressPickup(state)
+	local isTouch = process.env.SIM_TOUCH == "1"
+	local pickup = gui("PickupGui").Pickup
+	H.instanceSignal(if isTouch then pickup.TouchArea else pickup, "InputBegan"):Fire({
+		UserInputState = Enum.UserInputState[state or "Begin"],
+		UserInputType = if isTouch then Enum.UserInputType.Touch else Enum.UserInputType.MouseButton1,
+	})
+end
+
 -- 보물이 보이고 가까이 가면 줍기 버튼
 serverSends("TreasureVisible", { { id = "T1_01", type = "Golden", position = Vector3.new(0, 0.35, 96) } })
 frames(10)
@@ -442,7 +452,10 @@ check(H.bound == true, "E 키 바인딩")
 local glow = gui("ProximityGlow"):FindFirstChild("Edge1")
 check(glow and glow.BackgroundTransparency < 1, "가까우면 화면 가장자리 빛")
 check(table.find(played, "Chime") ~= nil, "매우 가까우면 종소리")
-H.instanceSignal(gui("PickupGui").Pickup, "Activated"):Fire()
+pressPickup("Change")
+task.wait(0.02)
+check(#H.events("RequestPickup", "server") == 0, "누른 채 미끄러져 들어온 손가락은 무시")
+pressPickup()
 task.wait(0.02)
 local fired = H.events("RequestPickup", "server")
 check(#fired == 1 and fired[1].payload[1] == "T1_01", "줍기 버튼 → 보물 ID만 서버로")
@@ -481,6 +494,36 @@ check(gui("PickupGui").Pickup.Visible == false, "쪽지 바로 위 높은 곳에
 root.CFrame = roblox.CFrame.new(0, 3, 50)
 frames(10)
 check(gui("PickupGui").Pickup.Visible == true, "땅으로 내려오면 줍기 버튼 표시")
+do
+	-- 점프 중에 누름: 버튼이 남아 있고, 내려와 손이 닿으면 줍는다
+	local pickup = gui("PickupGui").Pickup
+	local function count()
+		return #H.events("RequestPickup", "server")
+	end
+	local before = count()
+	root.CFrame = roblox.CFrame.new(0, 9, 50)
+	frames(8)
+	check(pickup.Visible == true, "제자리 점프 중에도 줍기 버튼이 남음")
+	pressPickup()
+	frames(1)
+	check(count() == before, "손이 안 닿는 동안은 보내지 않음")
+	root.CFrame = roblox.CFrame.new(0, 3, 50)
+	frames(8)
+	check(count() == before + 1, "점프 중에 누른 것은 내려오면 처리", count() - before)
+	-- 서버가 거절하면 답이 없다. 바로 다시 눌러도 먹통이 되지 않는다
+	pressPickup()
+	frames(1)
+	check(count() == before + 1, "답을 기다리는 동안은 또 보내지 않음")
+	task.wait(0.4)
+	frames(3)
+	check(count() == before + 2, "답이 없으면 다시 누른 것을 곧 다시 보냄", count() - before)
+	root.CFrame = roblox.CFrame.new(0, 9, 50)
+	task.wait(0.6)
+	frames(8)
+	check(pickup.Visible == false, "높은 곳에 계속 서 있으면 버튼을 숨김")
+	root.CFrame = roblox.CFrame.new(0, 3, 50)
+	frames(8)
+end
 serverSends("TreasureHidden", { "T1_02" })
 frames(5)
 
@@ -529,8 +572,8 @@ do
 		"옆에 서면 찾아보기 버튼"
 	)
 	local before = #H.events("RequestSearch", "server")
-	H.instanceSignal(pickup, "Activated"):Fire()
-	H.instanceSignal(pickup, "Activated"):Fire()
+	pressPickup()
+	pressPickup()
 	frames(5)
 	local sent = H.events("RequestSearch", "server")
 	check(#sent == before + 1 and sent[#sent].payload[1] == "PP_L1_001", "자리 ID만 한 번 보냄")
@@ -543,7 +586,7 @@ do
 	frames(15)
 	check(root.Anchored == false, "취소되면 바로 움직일 수 있음")
 	check(pickup.Visible, "취소되면 다시 누를 수 있음")
-	H.instanceSignal(pickup, "Activated"):Fire()
+	pressPickup()
 	serverSends("SearchResult", { spotId = "PP_L1_001", result = "empty" })
 	frames(3)
 	local emptyText

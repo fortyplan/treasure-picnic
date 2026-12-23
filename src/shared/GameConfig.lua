@@ -29,6 +29,7 @@ GameConfig.CLOSE_DISTANCE = 9
 GameConfig.COLLECT_DISTANCE = 5
 GameConfig.COLLECT_SERVER_TOLERANCE = 3
 GameConfig.COLLECT_MAX_HEIGHT_DIFF = 6
+GameConfig.COLLECT_SERVER_HEIGHT_TOLERANCE = 1.5 -- 점프 중에 누르면 서버가 보는 높이가 조금 다르다
 
 -- 보물 배치 (4.4절)
 GameConfig.TREASURE_ZONE_CAP = 7 -- 구역 하나에 최대 7개 (꽝 포함 33개 / 7구역 = 4.7 + 여유)

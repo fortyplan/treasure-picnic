@@ -110,6 +110,7 @@ end
 instanceSignal("RemoteEvent", "OnClientEvent")
 for _, c in { "TextButton", "ImageButton" } do
 	instanceSignal(c, "Activated")
+	instanceSignal(c, "InputBegan")
 end
 instanceSignal("Part", "Touched")
 roblox.implementMethod("RemoteEvent", "FireServer", function(self, ...)

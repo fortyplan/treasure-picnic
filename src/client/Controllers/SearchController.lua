@@ -16,6 +16,7 @@ local Localization = require(Shared.Localization)
 local Remotes = require(Shared.Remotes)
 
 local ClientState = require(script.Parent.Parent.ClientState)
+local Reach = require(script.Parent.Parent.Reach)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
 local AudioController = require(script.Parent.AudioController)
 
@@ -41,8 +42,8 @@ local badges: { [string]: Badge } = {}
 local searched: { [string]: boolean } = {} -- 이번 판에 내가 뒤져 본 곳
 local active: Active? = nil
 local heldRoot: BasePart? = nil -- 뒤지는 동안 멈춰 세운 내 몸
-local nearestId: string? = nil
-local nearestModel: Model? = nil
+local target: Reach.Target? = nil -- 찾아보기 버튼이 가리키는 소품
+local targetModel: Model? = nil
 
 ---------------------------------------------------------------------------
 -- 돋보기 그림
@@ -206,13 +207,15 @@ local function currentProps(): { Instance }
 end
 
 local function scan()
-	nearestId, nearestModel = nil, nil
+	local previous = target
+	target, targetModel = nil, nil
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local shown = {}
 	if root and ClientState.round.state == "Playing" and ClientState.isInRound() then
 		local here = root.Position
-		local best = SEARCH.DISTANCE
+		local candidates = {}
+		local models = {}
 		for _, model in currentProps() do
 			local id = model:GetAttribute("SearchId")
 			local at = model:GetAttribute("SearchPos")
@@ -225,17 +228,18 @@ local function scan()
 			end
 			shown[id] = true
 			badges[id] = badges[id] or makeBadge(at)
-			if flat <= best and math.abs(at.Y - here.Y) <= GameConfig.COLLECT_MAX_HEIGHT_DIFF then
-				best, nearestId, nearestModel = flat, id, model :: Model
-			end
+			table.insert(candidates, { id = id, position = at })
+			models[id] = model
 		end
+		target = Reach.pick(candidates, here, SEARCH.DISTANCE, GameConfig.COLLECT_MAX_HEIGHT_DIFF, previous, os.clock())
+		targetModel = if target then models[target.id] else nil
 	end
 	for id, badge in badges do
 		if not shown[id] then
 			removeBadge(id)
 		else
 			-- 지금 뒤질 수 있는 것은 조금 크게
-			local big = id == nearestId or (active ~= nil and active.id == id)
+			local big = (target ~= nil and target.id == id) or (active ~= nil and active.id == id)
 			badge.gui.Size = if big then UDim2.fromOffset(52, 52) else UDim2.fromOffset(40, 40)
 		end
 	end
@@ -263,16 +267,17 @@ end
 -- PickupController가 쓰는 것
 ---------------------------------------------------------------------------
 
--- 지금 "찾아보기"를 누를 수 있는지
-function SearchController.canSearch(): boolean
-	return nearestId ~= nil and active == nil
+-- 지금 "찾아보기" 버튼이 가리키는 소품. 뒤지는 중이면 없다
+function SearchController.getTarget(): Reach.Target?
+	return if active then nil else target
 end
 
 function SearchController.search()
-	local id, model = nearestId, nearestModel
-	if not id or not model or active then
+	local model = targetModel
+	if not target or not target.reachable or not model or active then
 		return
 	end
+	local id = target.id
 	active = { id = id, model = model, pivot = model:GetPivot(), started = os.clock() }
 	hold()
 	AudioController.play("SearchRustle")
