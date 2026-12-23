@@ -917,6 +917,21 @@ check(
 )
 check(aliceData.score == scoreBefore, "추락해도 점수 유지")
 
+-- 쪽지 선물: 모자 선물을 쓴 판에 황금 쪽지만 받으면, 판이 끝날 때 노란 모자로 돌아오고 손 선물만 든다
+do
+	local RewardService = H.require(Services.RewardService)
+	local c = alice.Character
+	check(c and c:FindFirstChild("RewardLook") ~= nil, "지난 판 선물을 이번 판에도 입고 있음")
+	RewardService.grant(alice, "Golden")
+	RewardService.endRound()
+	c = alice.Character
+	check(
+		c and c:FindFirstChild("RewardLook") == nil and c:FindFirstChild("KinderHat") ~= nil,
+		"모자 선물을 쓴 판이 끝나면 노란 모자로 돌아옴 (황금 쪽지만 새로 받았을 때)"
+	)
+	check(c and c:FindFirstChild(H.require(RS.Shared.PicnicGear).BAG_NAME) ~= nil, "가방도 돌아옴")
+end
+
 -- 사람이 다 나가면 중단
 H.removePlayer(alice)
 H.removePlayer(bob)

@@ -38,6 +38,10 @@ local function dress(player: Player, character: Model)
 	if isEmpty(items) or not character.Parent then
 		return
 	end
+	-- 먼저 예전 선물을 벗기고 노란 모자·가방을 되돌린 뒤 새 선물을 입힌다.
+	-- (2026-12-23: 모자 선물을 쓴 판에 황금 쪽지만 받으면, 손 선물만 입히면서 노란 모자를 돌려주지 않았다)
+	RewardGear.clear(character)
+	PicnicGear.restorePlayerGear(player, character)
 	RewardGear.apply(character, items :: Items, PicnicGear.hatLift(character))
 	-- 떠다니는 풍선은 플레이어 기기가 움직이게 한다 (캐릭터와 같이 부드럽게)
 	local held = character:FindFirstChild(RewardGear.HELD_NAME)
