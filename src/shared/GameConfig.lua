@@ -62,14 +62,19 @@ GameConfig.BOT = {
 	-- 봇 9명 기준 인원 {최소, 최대}. 나머지는 보통 봇. 봇이 적으면 같은 비율로 줄인다
 	RIVALS = { 2, 3 },
 	RELAXED = { 2, 3 },
+	FULL_RIVALS_LEVEL = 0.7, -- 세기가 이 이상이면 라이벌을 항상 최대 인원으로
 	CONDITION = 0.15, -- 라이벌의 그날 컨디션. 세기가 이만큼까지 오르내린다
 	-- 판이 끝날 때마다 그 사람의 라이벌 세기(0~1)를 바꾸는 폭
 	LEVEL_STEP = {
 		FIRST = 0.15, -- 봇을 모두 이김
-		TOP3 = -0.1, -- 앞선 봇이 1~2명
-		BELOW = -0.2, -- 앞선 봇이 3명 이상
+		LEAD = 0.35, -- 가장 잘한 봇과 점수 차가 크면 여기까지 더 오른다
+		LEAD_FROM = 0.3, -- 점수 차가 내 점수의 이 비율을 넘으면 더 오르기 시작해서
+		LEAD_FULL = 0.6, -- 이 비율이면 LEAD를 전부 더한다
+		TOP3 = -0.2, -- 앞선 봇이 1~2명
+		BELOW = -0.35, -- 앞선 봇이 3명 이상
 	},
 	-- SIGHT_RADIUS 시야, SPEED_RATIO 사람 대비 속도 (1을 넘기지 않는다),
+	-- EXPLORE 이미 지나온 곳을 기억하고 안 가 본 곳부터 갈 확률,
 	-- SEARCH_CHANCE 눈에 들어온 소품을 뒤져 볼 확률 (소품마다 한 번 정한다),
 	-- SEARCH_SECONDS 한 곳을 뒤지는 시간 (사람의 SEARCH.SECONDS보다 길게 둔다)
 	SKILLS = {
@@ -79,6 +84,7 @@ GameConfig.BOT = {
 			REACTION_DELAY_MAX = 2,
 			SPEED_RATIO = 0.8,
 			WANDER_RANDOMNESS = 0.7,
+			EXPLORE = 0,
 			SEARCH_CHANCE = 0.45,
 			SEARCH_SECONDS = 2.5,
 		},
@@ -88,6 +94,7 @@ GameConfig.BOT = {
 			REACTION_DELAY_MAX = 1.5,
 			SPEED_RATIO = 0.9,
 			WANDER_RANDOMNESS = 0.5,
+			EXPLORE = 0,
 			SEARCH_CHANCE = 0.6,
 			SEARCH_SECONDS = 2,
 		},
@@ -98,19 +105,22 @@ GameConfig.BOT = {
 			REACTION_DELAY_MAX = 1.3,
 			SPEED_RATIO = 0.92,
 			WANDER_RANDOMNESS = 0.45,
+			EXPLORE = 0,
 			SEARCH_CHANCE = 0.65,
 			SEARCH_SECONDS = 1.8,
 		},
 		RivalMax = {
-			SIGHT_RADIUS = 50,
-			REACTION_DELAY_MIN = 0.2,
-			REACTION_DELAY_MAX = 0.5,
+			SIGHT_RADIUS = 60,
+			REACTION_DELAY_MIN = 0.15,
+			REACTION_DELAY_MAX = 0.35,
 			SPEED_RATIO = 1,
 			WANDER_RANDOMNESS = 0.2,
+			EXPLORE = 1,
 			SEARCH_CHANCE = 1,
-			SEARCH_SECONDS = 0.7,
+			SEARCH_SECONDS = 0.6,
 		},
 	},
+	VISITED_RADIUS = 25, -- 지나온 자리에서 이 거리 안은 이미 본 곳으로 친다
 	THINK_INTERVAL = 0.3, -- 봇이 주변을 살피는 주기 (초)
 	STUCK_SECONDS = 3, -- 이 시간 동안 거의 안 움직이면 경로 다시 찾기
 	GIVE_UP_SECONDS = 12, -- 한 목표에 이보다 오래 걸리면 포기

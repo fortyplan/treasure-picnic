@@ -718,11 +718,18 @@ if result then
 		end
 		ahead += 1
 	end
+	-- 1등이면 점수 차에 따라 더 오르므로 범위로 확인한다
 	local step = GameConfig.BOT.LEVEL_STEP
-	local expected = 0.4 + (if ahead == 0 then step.FIRST elseif ahead <= 2 then step.TOP3 else step.BELOW)
+	local low, high
+	if ahead == 0 then
+		low, high = 0.4 + step.FIRST, 0.4 + step.FIRST + step.LEAD
+	else
+		low = 0.4 + (if ahead <= 2 then step.TOP3 else step.BELOW)
+		high = low
+	end
 	local level = saved and saved.rivalLevel
 	check(
-		level and math.abs(level - expected) < 1e-6,
+		level and level >= low - 1e-6 and level <= high + 1e-6,
 		"성적에 맞춰 라이벌 세기 저장",
 		tostring(level) .. " / 앞선 봇 " .. ahead
 	)

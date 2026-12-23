@@ -51,11 +51,29 @@ end)
 
 T.describe("라이벌 세기", function()
 	T.it("이기면 오르고 지면 내리며 0~1을 벗어나지 않는다", function()
-		T.ok(BotSkill.nextLevel(0.5, 0, BOT) > 0.5, "1등")
-		T.ok(BotSkill.nextLevel(0.5, 2, BOT) < 0.5, "3등")
-		T.ok(BotSkill.nextLevel(0.5, 3, BOT) < BotSkill.nextLevel(0.5, 2, BOT), "4등은 더 내려간다")
-		T.eq(BotSkill.nextLevel(1, 0, BOT), 1)
-		T.eq(BotSkill.nextLevel(0, 9, BOT), 0)
+		T.ok(BotSkill.nextLevel(0.5, 0, 100, 90, BOT) > 0.5, "1등")
+		T.ok(BotSkill.nextLevel(0.5, 2, 80, 90, BOT) < 0.5, "3등")
+		T.ok(
+			BotSkill.nextLevel(0.5, 3, 80, 90, BOT) < BotSkill.nextLevel(0.5, 2, 80, 90, BOT),
+			"4등은 더 내려간다"
+		)
+		T.eq(BotSkill.nextLevel(1, 0, 100, 0, BOT), 1)
+		T.eq(BotSkill.nextLevel(0, 9, 10, 90, BOT), 0)
+	end)
+	T.it("크게 이기면 훨씬 많이 오른다", function()
+		local function up(best)
+			return BotSkill.nextLevel(0, 0, 100, best, BOT)
+		end
+		T.eq(up(90), BOT.LEVEL_STEP.FIRST, "아슬아슬한 1등")
+		T.ok(up(55) > up(90) and up(30) > up(55), "점수 차가 클수록")
+		T.ok(up(30) >= 0.45, "두 판이면 가장 센 단계 근처")
+		T.ok(up(0) <= BOT.LEVEL_STEP.FIRST + BOT.LEVEL_STEP.LEAD + 1e-9, "상한")
+		T.eq(BotSkill.nextLevel(0, 0, 0, 0, BOT), BOT.LEVEL_STEP.FIRST, "0점이어도 오류 없음")
+	end)
+	T.it("세기가 높으면 라이벌은 항상 3명", function()
+		for _ = 1, 50 do
+			T.eq(countTiers(BotSkill.roster(9, 1, BOT, math.random)).Rival, 3)
+		end
 	end)
 	T.it("여러 명이면 평균, 아무도 없으면 0", function()
 		T.eq(BotSkill.roundLevel({}), 0)

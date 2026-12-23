@@ -183,17 +183,19 @@ function DataService.recordRound(participants, winnerSet)
 		if not p.isBot and not p.left and p.player and profiles[p.player] then
 			local profile = profiles[p.player]
 			local delta = RecordSchema.deltaFromRound(p, winnerSet[p.participantId] == true)
-			local botCount = 0
+			local bestBotScore: number? = nil
 			for _, other in participants do
 				if other.isBot then
-					botCount += 1
+					bestBotScore = math.max(bestBotScore or 0, other.score)
 				end
 			end
 			-- 봇이 없었거나 쪽지를 하나도 줍지 않은 판(자리 비움 등)은 실력으로 보지 않는다
-			if botCount > 0 and p.collectedCount > 0 then
+			if bestBotScore and p.collectedCount > 0 then
 				delta.rivalLevel = BotSkill.nextLevel(
 					profile.record.rivalLevel,
 					ScoreService.botsAbove(p.participantId),
+					p.score,
+					bestBotScore,
 					GameConfig.BOT
 				)
 			end
