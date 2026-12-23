@@ -131,10 +131,38 @@ local function computePath(brain, from: Vector3, to: Vector3)
 	brain.lastProgressTime = os.clock()
 end
 
+-- 아직 지나가 보지 않은 "숨기 좋은 곳" 중 가장 가까운 것. 쪽지가 있는지는 모른다
+local function nearestUnvisited(brain, spots: { Vector3 }, from: Vector3): Vector3?
+	local best, bestDist = nil, math.huge
+	for _, s in spots do
+		local d = flatDistance(s, from)
+		if d < bestDist and d > BOT.VISITED_RADIUS then
+			local visited = false
+			for _, p in brain.trail do
+				if flatDistance(s, p) <= BOT.VISITED_RADIUS then
+					visited = true
+					break
+				end
+			end
+			if not visited then
+				best, bestDist = s, d
+			end
+		end
+	end
+	return best
+end
+
 local function pickWanderGoal(brain, from: Vector3): Vector3
 	-- 후보 지점(맵의 "숨기 좋은 곳") 근처를 돌아다닌다. 보물인지 아닌지는 모른다.
 	local spots = TreasureService.getCandidatePositions()
 	local wander = brain.skill.WANDER_RANDOMNESS
+	if math.random() < brain.skill.EXPLORE then
+		local unvisited = nearestUnvisited(brain, spots, from)
+		if unvisited then
+			table.insert(brain.trail, unvisited) -- 길이 막혀 못 가도 같은 곳을 다시 고르지 않는다
+			return unvisited
+		end
+	end
 	local jitter = 6 + 20 * wander
 	if #spots == 0 or math.random() < wander * 0.3 then
 		local def = MapService.getMapDef()
@@ -220,6 +248,10 @@ local function think(brain)
 	end
 
 	lookAround(brain, root, now)
+	local lastTrail = brain.trail[#brain.trail]
+	if not lastTrail or flatDistance(lastTrail, position) > BOT.VISITED_RADIUS / 2 then
+		table.insert(brain.trail, position)
+	end
 
 	-- 쫓던 보물이 없어졌으면 포기
 	if brain.chasing then
@@ -350,6 +382,7 @@ function BotService.spawnBots(count: number, level: number)
 			discovered = {},
 			ignored = {},
 			wantsSearch = {}, -- 소품 자리 ID → 뒤져 볼지 (한 번 정하면 그대로, 뒤졌으면 false)
+			trail = {}, -- 지나온 자리 (안 가 본 곳을 고를 때 쓴다)
 			spot = nil, -- 뒤지러 가는 소품
 			searching = false,
 			chasing = nil,

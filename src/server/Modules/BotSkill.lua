@@ -11,6 +11,7 @@ export type Skill = {
 	REACTION_DELAY_MAX: number,
 	SPEED_RATIO: number,
 	WANDER_RANDOMNESS: number,
+	EXPLORE: number,
 	SEARCH_CHANCE: number,
 	SEARCH_SECONDS: number,
 }
@@ -46,7 +47,8 @@ function BotSkill.roster(count: number, level: number, bot: any, random: () -> n
 		local ofNine = range[1] + math.floor(random() * (range[2] - range[1] + 1))
 		return math.floor(ofNine * count / 9 + 0.5)
 	end
-	local rivals = share(bot.RIVALS)
+	local most = bot.RIVALS[2]
+	local rivals = share(if level >= bot.FULL_RIVALS_LEVEL then { most, most } else bot.RIVALS)
 	local relaxed = math.min(share(bot.RELAXED), count - rivals)
 	local roster: { RosterEntry } = {}
 	for i = 1, count do
@@ -71,10 +73,17 @@ function BotSkill.roster(count: number, level: number, bot: any, random: () -> n
 	return roster
 end
 
--- 판이 끝난 뒤 이 사람의 다음 라이벌 세기. botsAbove: 이 사람보다 순위가 높은 봇 수
-function BotSkill.nextLevel(level: number, botsAbove: number, bot: any): number
+-- 판이 끝난 뒤 이 사람의 다음 라이벌 세기
+--   botsAbove: 이 사람보다 순위가 높은 봇 수
+--   score, bestBotScore: 이 사람과 가장 잘한 봇의 점수. 크게 이길수록 많이 오른다
+function BotSkill.nextLevel(level: number, botsAbove: number, score: number, bestBotScore: number, bot: any): number
 	local step = bot.LEVEL_STEP
-	local change = if botsAbove == 0 then step.FIRST elseif botsAbove <= 2 then step.TOP3 else step.BELOW
+	local gap = if score > 0 then (score - bestBotScore) / score else 0
+	local lead = math.clamp((gap - step.LEAD_FROM) / (step.LEAD_FULL - step.LEAD_FROM), 0, 1)
+	local change = if botsAbove == 0
+		then step.FIRST + step.LEAD * lead
+		elseif botsAbove <= 2 then step.TOP3
+		else step.BELOW
 	return math.clamp(level + change, 0, 1)
 end
 
