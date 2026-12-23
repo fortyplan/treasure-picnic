@@ -1,7 +1,8 @@
 -- PickupController: 줍기·찾아보기 버튼과 E 키 (기획서 6.2, 4.10절)
 --   * 가장 가까운 보물이 5스터드 이하면 "줍기", 아니고 뒤져 볼 소품 옆이면 "찾아보기"
 --   * 화면 버튼(모바일·PC 공통) + 키보드 E / 게임패드 X (ContextActionService)
---   * 모바일: 기본 점프 버튼의 왼쪽 위, 엄지가 닿는 위치 (태블릿은 점프 버튼이 커서 더 비켜난다)
+--   * 모바일 가로: 기본 점프 버튼의 왼쪽 위, 엄지가 닿는 위치 (태블릿은 점프 버튼이 커서 더 비켜난다)
+--   * 모바일 세로: 오른쪽 끝, 이동 조작 자리(아래 40%) 바로 위
 --   * 손가락이 닿는 순간 눌린 것으로 친다. Activated는 손을 뗄 때 와서, 달리면서 누르면
 --     떼기 전에 쪽지를 지나쳐 버튼이 사라지고 눌림도 함께 사라졌다
 --   * 바로 처리할 수 없을 때 누른 것(점프 중, 앞 요청의 답을 기다리는 중)은 잠깐 기억했다가 처리한다
@@ -109,6 +110,11 @@ local function onAction(_, inputState)
 end
 
 local function touchPosition(): UDim2
+	if UIKit.isPortrait() then
+		-- 세로에서는 화면 아래 40% 전체(좌우 끝까지)가 이동 조작 자리라, 그 안에 두면 누른 손가락이
+		-- 이동으로 먹힐 수 있다. 바로 위 오른쪽 끝에 둔다
+		return UDim2.new(1, -16, 0.6, -20)
+	end
 	return UDim2.new(1, -UIKit.jumpButtonWidth(), 1, if UIKit.hasBigJumpButton() then -150 else -96)
 end
 

@@ -208,6 +208,14 @@ do
 		check(barRight <= 390 - 12 - standings.Size.X.Offset, "세로: 순위표를 펼쳐도 안 겹침", barRight)
 		H.instanceSignal(standings.Toggle, "Activated"):Fire()
 		check(camera.FieldOfView == 90, "세로: 시야 넓힘", camera.FieldOfView)
+		-- 눌리는 자리의 아래 끝이 이동 조작 자리(화면 아래 40%)보다 위. 버튼 줄 58, 홈 바 34를 뺀 화면 기준
+		local touchArea = pickup.TouchArea
+		local bottom = 58
+			+ pickup.Position.Y.Scale * (844 - 58 - 34)
+			+ pickup.Position.Y.Offset
+			+ touchArea.Size.Y.Offset
+			+ touchArea.Position.Y.Offset
+		check(bottom < 844 * 0.6, "세로: 줍기 버튼이 이동 조작 자리와 안 겹침", bottom)
 		turn(844, 390)
 		check(
 			bar.Position.Y.Offset == 16 and bar.Size.X.Offset == 236 and bar.AnchorPoint.X == 0.5,
