@@ -4,7 +4,7 @@
 --     Floor, Paths, Mats            잔디 바닥, 산책길, 놀이기구 밑 고무 매트
 --     Kindergarten                  유치원 건물 (간판, 창문, 문, 지붕, 풍선)
 --     Trampolines                   트램펄린 3개 (태그 "Trampoline" — 밟으면 튕김)
---     PlayTower                     놀이탑: 사다리, 계단, 미끄럼틀 (태그 "SlideRamp" — 타면 쭉 미끄러짐)
+--     PlayTower                     놀이탑: 사다리, 계단, 미끄럼틀 (태그 "SlideRamp" — 앉아서 미끄러짐)
 --     Seesaws / Horses / Swings / Spinner
 --                                   시소, 흔들말, 그네, 뺑뺑이 (태그 "PlayRide" — 앉으면 움직임)
 --     Sandbox, Stumps, Decor        모래놀이터, 징검다리 그루터기, 나무·벤치·꽃
@@ -337,7 +337,7 @@ local function buildPlayTower(lobby: Instance)
 		})
 	end
 
-	-- 남쪽 미끄럼틀: 타면 LobbyController가 아래쪽으로 쭉 밀어 준다
+	-- 남쪽 미끄럼틀: 올라서면 SlideController가 앉혀서 아래로 미끄러뜨린다
 	local top = P(tx, floorY, tz + 5)
 	local bottom = P(tx, 0.9, tz + 25)
 	local length = (bottom - top).Magnitude
