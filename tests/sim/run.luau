@@ -485,8 +485,9 @@ GameConfig.NPC.TALK_COOLDOWN = 0.1
 check(
 	#H.workspace.Maps.PicnicPark.Npcs:GetChildren() == 7
 		and #H.workspace.Maps.SunnyBeach.Npcs:GetChildren() == 5
-		and #H.workspace.Maps.DreamLand.Npcs:GetChildren() == 8,
-	"맵마다 꾸밈 NPC 배치 (공원 7, 해변 5)"
+		and #H.workspace.Maps.DreamLand.Npcs:GetChildren() == 8
+		and #H.workspace.Maps.SweetsLand.Npcs:GetChildren() == 8,
+	"맵마다 꾸밈 NPC 배치 (공원 7, 해변 5, 놀이공원 8, 과자 나라 8)"
 )
 local giverIds = NpcService.getGivers()
 local giversOk = #giverIds == GameConfig.NPC.HINT_GIVERS
@@ -991,12 +992,15 @@ check(
 	carolSaved and carolSaved.roundsPlayed
 )
 
--- 무작위 맵 선택: 여러 번 고르면 두 맵이 모두 나온다
+-- 무작위 맵 선택: 여러 번 고르면 네 맵이 모두 나온다
 local picked = {}
-for _ = 1, 40 do
+for _ = 1, 80 do
 	picked[MapService.pickNextMap()] = true
 end
-check(picked.PicnicPark and picked.SunnyBeach and picked.DreamLand, "무작위로 세 맵 모두 선택됨")
+check(
+	picked.PicnicPark and picked.SunnyBeach and picked.DreamLand and picked.SweetsLand,
+	"무작위로 네 맵 모두 선택됨"
+)
 
 -- 예기치 않은 오류 확인
 local errors = {}

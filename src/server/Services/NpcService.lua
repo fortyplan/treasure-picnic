@@ -25,6 +25,7 @@ local NpcHints = require(Modules.NpcHints)
 local RoundState = require(Modules.RoundState)
 local SantaLook = require(Modules.SantaLook)
 local SpawnPlan = require(Modules.SpawnPlan)
+local StoryLook = require(Modules.StoryLook)
 local TerrainBuilder = require(Modules.TerrainBuilder)
 
 local Services = script.Parent
@@ -51,6 +52,11 @@ local ROLE_LOOKS = {
 	Lifeguard = { shirt = Color3.fromRGB(225, 55, 55), pants = Color3.fromRGB(250, 220, 90) },
 	Beachgoer = { shirt = Color3.fromRGB(90, 210, 210), pants = Color3.fromRGB(250, 140, 90) },
 	Staff = { shirt = Color3.fromRGB(235, 70, 90), pants = Color3.fromRGB(45, 50, 70) }, -- 놀이공원 직원
+	-- 과자 나라 (모자는 StoryLook)
+	Hansel = { body = "Man", shirt = Color3.fromRGB(90, 160, 90), pants = Color3.fromRGB(130, 86, 52), scale = 0.8 },
+	Gretel = { body = "Man", shirt = Color3.fromRGB(240, 110, 130), pants = Color3.fromRGB(250, 235, 215), scale = 0.8 },
+	Witch = { body = "Man", shirt = Color3.fromRGB(110, 70, 150), pants = Color3.fromRGB(56, 42, 76) },
+	Baker = { body = "Man", shirt = Color3.fromRGB(250, 248, 242), pants = Color3.fromRGB(120, 78, 52) },
 }
 
 -- 크리스마스 에디션 (기획서 v1.12, 4.9절): 선생님은 산타클로스 옷을 입고 "산타 할아버지"로 불린다
@@ -141,6 +147,8 @@ local function buildNpc(entry, index: number): Model
 	end
 	if isSanta(entry.role) then
 		SantaLook.dress(model)
+	else
+		StoryLook.dress(model, entry.role)
 	end
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -203,6 +211,10 @@ local function chatLine(info: NpcInfo): string
 	-- 산타는 가끔 "호호호! 메리 크리스마스!"
 	if isSanta(info.role) and math.random() < 0.5 then
 		return NPC.SANTA_LINES[math.random(1, #NPC.SANTA_LINES)]
+	end
+	local own = NPC.ROLE_LINES[info.role]
+	if own and math.random() < 0.6 then
+		return own[math.random(1, #own)]
 	end
 	return NPC.CHAT_LINES[math.random(1, #NPC.CHAT_LINES)]
 end

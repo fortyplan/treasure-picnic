@@ -23,6 +23,7 @@ export type SpawnPoint = {
 	liftFrom: Vector3?, -- 높이 기준이 되는 소품 바닥 중심 (월드 좌표)
 	approach: Vector3?, -- 봇이 걸어가서 서는 땅 위치 (월드 좌표). 없으면 position
 	search: boolean?, -- 뒤져 봐야 나오는 자리 (4.10절). 쪽지가 있어도 찾아보기 전에는 아무에게도 안 보인다
+	indoor: boolean?, -- 건물 안 바닥 위 (과자집). position과 approach를 땅 높이에 맞추지 않는다
 	prop: number?, -- 이 지점이 붙은 소품 번호 (LayoutPlan.props의 순서)
 }
 
@@ -42,6 +43,7 @@ export type PropPlan = {
 	position: Vector3, -- 바닥 중심
 	yaw: number, -- 라디안
 	scale: number,
+	indoor: boolean?, -- 건물 안 바닥에 놓는다 (position.Y = 바닥 높이, 땅에 맞추거나 묻지 않는다)
 }
 
 export type LayoutPlan = {
@@ -104,6 +106,7 @@ function SpawnPlan.fixedPoints(def): { SpawnPoint }
 			position = def.ORIGIN + localPosition,
 			spot = spot,
 			onPart = onPart,
+			indoor = if def.isIndoors then def.isIndoors(localPosition.X, localPosition.Z) else nil,
 			approach = if approach then def.ORIGIN + approach else nil,
 		})
 	end
@@ -176,18 +179,17 @@ function SpawnPlan.layout(def, index: number): LayoutPlan
 	local props: { PropPlan } = {}
 	local points: { SpawnPoint } = {}
 	local count = math.min(def.PROPS_PER_LAYOUT or SpawnPlan.PROPS_PER_LAYOUT, #sites)
-	for i = 1, count do
-		local site = sites[i]
-		local kind = def.PROP_KINDS[rng.int(1, #def.PROP_KINDS)]
-		local yaw = rng.range(0, math.pi * 2)
-		local scale = rng.range(0.85, 1.2)
-		local siteGround = def.groundHeight(site.X, site.Z)
+	-- 소품 하나와 거기 딸린 쪽지 자리를 더한다. zone이 있으면 건물 안 가구 (site.Y = 바닥 높이)
+	local function place(kind: string, site: Vector3, yaw: number, scale: number, zone: string?, floor: number?)
+		local siteGround = if zone then site.Y else def.groundHeight(site.X, site.Z)
 		table.insert(props, {
 			kind = kind,
 			position = def.ORIGIN + Vector3.new(site.X, siteGround, site.Z),
 			yaw = yaw,
 			scale = scale,
+			indoor = zone ~= nil,
 		})
+		local i = #props
 		local cosY, sinY = math.cos(yaw), math.sin(yaw)
 		-- 소품 로컬 (x, z) → 맵 로컬 (x, z). CFrame.Angles(0, yaw, 0)과 같은 회전
 		local function toMap(o: Vector3, k: number): (number, number)
@@ -196,12 +198,31 @@ function SpawnPlan.layout(def, index: number): LayoutPlan
 		for _, spec: PropSpot in def.PROP_SPOTS[kind] do
 			local k = if spec.unscaled then 1 else scale
 			local px, pz = toMap(spec.offset, k)
-			if nearNpc(def, px, pz, SpawnPlan.NPC_POINT_CLEARANCE) then
+			if not zone and nearNpc(def, px, pz, SpawnPlan.NPC_POINT_CLEARANCE) then
 				continue
 			end
 			local ax, az = px, pz
 			if spec.approach then
 				ax, az = toMap(spec.approach, k)
+			end
+			if zone then
+				-- 건물 안 가구: 바닥 높이가 정해져 있다
+				local lift = spec.offset.Y * k
+				table.insert(points, {
+					id = ("%s_L%d_%03d"):format(def.ID_PREFIX, index, #points + 1),
+					zone = zone,
+					position = def.ORIGIN + Vector3.new(px, siteGround + lift, pz),
+					spot = (spec.spot or kind) .. (if floor == 2 then "2F" else ""),
+					pose = spec.pose,
+					yaw = yaw + (spec.yawOffset or 0),
+					lift = lift,
+					liftFrom = def.ORIGIN + Vector3.new(site.X, siteGround, site.Z),
+					approach = def.ORIGIN + Vector3.new(ax, siteGround, az),
+					search = spec.search,
+					indoor = true,
+					prop = i,
+				})
+				continue
 			end
 			local approach = Vector3.new(ax, def.groundHeight(ax, az), az)
 			if def.WATER_LEVEL and approach.Y < def.WATER_LEVEL + SpawnPlan.DRY_MARGIN then
@@ -236,6 +257,16 @@ function SpawnPlan.layout(def, index: number): LayoutPlan
 				search = spec.search,
 				prop = i,
 			})
+		end
+	end
+	for i = 1, count do
+		local kind = def.PROP_KINDS[rng.int(1, #def.PROP_KINDS)]
+		local yaw = rng.range(0, math.pi * 2)
+		place(kind, sites[i], yaw, rng.range(0.85, 1.2))
+	end
+	if def.indoorProps then
+		for _, item in def.indoorProps(rng) do
+			place(item.kind, item.position, item.yaw, item.scale, item.zone, item.floor)
 		end
 	end
 	return { index = index, props = props, points = points }

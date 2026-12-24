@@ -57,6 +57,10 @@ AmbienceConfig.PLACES = {
 		{ name = "CarouselWaltz", id = "rbxassetid://9046170527", volume = 0.08 },
 		{ name = "Kids", id = "rbxassetid://9114295857", volume = 2.2, lowCut = true },
 	},
+	-- 과자 나라: 살금살금 반짝이는 동화풍 음악 (APM "Tiny Twinkle Toes")
+	SweetsLand = {
+		{ name = "TwinkleToes", id = "rbxassetid://9046598509", volume = 0.1 },
+	},
 } :: { [string]: { Layer } }
 
 -- 지금 들려야 할 장소. 시상식·결과 화면에서는 배경 소리를 끈다 (박수와 환호성이 잘 들리게)
