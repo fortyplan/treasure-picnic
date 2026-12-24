@@ -158,19 +158,19 @@ local function gift(parent: Instance, ground: Vector3, size: number, yaw: number
 	block(
 		m,
 		"RibbonX",
-		trim({ Size = Vector3.new(size + 0.06, size + 0.06, size * 0.18), CFrame = cf, Color = colors[2] })
+		trim({ Size = Vector3.new(size + 0.2, size + 0.2, size * 0.18), CFrame = cf, Color = colors[2] })
 	)
 	block(
 		m,
 		"RibbonZ",
-		trim({ Size = Vector3.new(size * 0.18, size + 0.06, size + 0.06), CFrame = cf, Color = colors[2] })
+		trim({ Size = Vector3.new(size * 0.18, size + 0.2, size + 0.2), CFrame = cf, Color = colors[2] })
 	)
 	ball(
 		m,
 		"Bow",
 		trim({
 			Size = Vector3.new(size * 0.45, size * 0.22, size * 0.3),
-			CFrame = cf * CFrame.new(0, size / 2 + 0.08, 0),
+			CFrame = cf * CFrame.new(0, size / 2 + 0.12, 0),
 			Color = colors[2],
 		})
 	)

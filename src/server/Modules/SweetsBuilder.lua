@@ -169,8 +169,8 @@ local function buildFalls(geometry: Instance)
 			{ -12, 7, -1, 13, 18 },
 			{ 12, 6, -1, 13, 16 },
 			{ 0, 8, -2.5, 14, 20 },
-			{ -15.5, 3, 3, 6, 9 },
-			{ 15.5, 2.5, 3, 6, 8 },
+			{ -15.2, 3, 3, 6, 9 },
+			{ 15.2, 2.5, 3, 6, 8 },
 		}
 	do
 		block(zone, "Cliff" .. i, {
@@ -258,6 +258,7 @@ local function buildFalls(geometry: Instance)
 				elseif p.Name == "RailPost" then
 					n += 1
 					p.Color = pick(CANDY, n + i)
+					p.Size += Vector3.new(0.24, 0, 0.24) -- 난간과 옆면이 겹쳐 깜빡이지 않게
 				elseif p.Name == "Pile" then
 					p.Color = CREAM
 				else
@@ -273,7 +274,7 @@ local function buildFalls(geometry: Instance)
 				bridges,
 				"WaferLine",
 				trim({
-					Size = Vector3.new(bridge.width - 1, 0.08, 0.5),
+					Size = Vector3.new(bridge.width - 1, 0.3, 0.5),
 					CFrame = cf * CFrame.new(0, 0, -deck / 2 + (k + 0.5) * deck / 8),
 					Color = DARK_COOKIE,
 					Material = SMOOTH,
