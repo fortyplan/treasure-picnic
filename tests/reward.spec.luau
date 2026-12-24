@@ -31,7 +31,7 @@ T.describe("쪽지 선물 목록", function()
 		T.ok(hats >= 3 and capes >= 1, "모자와 옷")
 	end)
 	T.it("모든 선물에 한국어·영어 이름", function()
-		for _, list in { RewardConfig.LOOKS, RewardConfig.HELD } do
+		for _, list in { RewardConfig.LOOKS, RewardConfig.HELD, RewardConfig.CHRISTMAS_LOOKS } do
 			for _, item in list do
 				local entry = Strings["Reward." .. item.id]
 				T.ok(entry and entry.ko and entry.en, item.id)
@@ -48,6 +48,56 @@ T.describe("쪽지 선물 목록", function()
 			return 0.99999
 		end) ~= nil, "끝 값")
 	end)
+	T.it(
+		"크리스마스 에디션 동안만 산타 모자·루돌프가 특별 쪽지 선물에 들어간다",
+		function()
+			local EventTheme = T.load("src/shared/EventTheme")
+			local GameConfig = T.load("src/shared/GameConfig")
+			local realNow = EventTheme.now
+			local function has(id)
+				for _, item in RewardConfig.poolFor("Special") do
+					if item.id == id then
+						return true
+					end
+				end
+				return false
+			end
+			EventTheme.now = function()
+				return GameConfig.CHRISTMAS_UNTIL - 3600
+			end
+			local on = EventTheme.christmas()
+			local santa, rudolph, christmasPicks = has("SantaHat"), has("Rudolph"), 0
+			for i = 1, 400 do
+				local item = RewardConfig.pick("Special", math.random)
+				if item and (item.id == "SantaHat" or item.id == "Rudolph") then
+					christmasPicks += 1
+				end
+			end
+			for _, item in RewardConfig.poolFor("Golden") do
+				T.ok(item.id ~= "SantaHat" and item.id ~= "Rudolph", "황금 쪽지에는 없음")
+			end
+			EventTheme.now = function()
+				return GameConfig.CHRISTMAS_UNTIL + 1
+			end
+			local afterSanta, afterRudolph = has("SantaHat"), has("Rudolph")
+			local afterPick = false
+			for i = 1, 200 do
+				local item = RewardConfig.pick("Special", math.random)
+				if item and (item.id == "SantaHat" or item.id == "Rudolph") then
+					afterPick = true
+				end
+			end
+			EventTheme.now = realNow
+			if on then
+				T.ok(santa and rudolph, "기간 중에는 들어 있음")
+				T.ok(
+					christmasPicks > 140 and christmasPicks < 260,
+					"기간 중 절반쯤 (" .. christmasPicks .. "/400)"
+				)
+			end
+			T.ok(not afterSanta and not afterRudolph and not afterPick, "끝나는 날이 지나면 빠짐")
+		end
+	)
 	T.it("칸 묶음: 손은 held, 머리·등은 look", function()
 		T.eq(RewardConfig.groupOf("Hand"), "held", "손")
 		T.eq(RewardConfig.groupOf("Head"), "look", "머리")
@@ -81,7 +131,7 @@ T.describe("쪽지 선물 입히기", function()
 	end
 
 	T.it("모든 선물을 만들 수 있다", function()
-		for _, list in { RewardConfig.LOOKS, RewardConfig.HELD } do
+		for _, list in { RewardConfig.LOOKS, RewardConfig.HELD, RewardConfig.CHRISTMAS_LOOKS } do
 			for _, item in list do
 				T.ok(RewardGear.knows(item.id), item.id)
 			end
@@ -102,6 +152,38 @@ T.describe("쪽지 선물 입히기", function()
 				T.ok(p.CFrame.Position.Y > 5, id .. " " .. p.Name .. " 머리 중심보다 위")
 			end
 		end
+	end)
+	T.it("산타 모자는 끝이 뒤로 늘어지고, 루돌프는 뿔이 위에 코가 얼굴 앞에", function()
+		local model = character()
+		local santa = RewardGear.addLook(model, "SantaHat")
+		T.ok(santa ~= nil, "산타 모자")
+		T.eq(model:FindFirstChild("KinderHat"), nil, "노란 모자 벗음")
+		T.ok(santa.Pompom.CFrame.Position.Z > 0.3, "방울이 뒤쪽(+Z)")
+		T.ok(santa.Pompom.CFrame.Position.Y > 5.6, "방울이 머리 위")
+
+		model = character()
+		local rudolph = RewardGear.addLook(model, "Rudolph")
+		T.ok(rudolph ~= nil, "루돌프")
+		T.eq(model:FindFirstChild("KinderHat"), nil, "노란 모자 벗음")
+		local nose = rudolph:FindFirstChild("Nose")
+		T.ok(nose and nose.CFrame.Position.Z < -0.6, "코가 얼굴 앞(-Z)")
+		T.ok(math.abs(nose.CFrame.Position.Y - 5) < 0.3, "코가 얼굴 가운데 높이")
+		local left, right = 0, 0
+		for _, p in rudolph:GetChildren() do
+			if p:IsA("BasePart") then
+				local weld = p:FindFirstChildOfClass("Weld")
+				T.ok(weld and weld.Part0 == model.Head, p.Name .. " 머리에 붙음")
+				if p.Name == "AntlerTip" then
+					T.ok(p.CFrame.Position.Y > 5.8, "뿔 끝이 머리 위")
+					if p.CFrame.Position.X < 0 then
+						left += 1
+					else
+						right += 1
+					end
+				end
+			end
+		end
+		T.ok(left == 3 and right == 3, "뿔 양쪽에 하나씩")
 	end)
 	T.it("망토 선물은 가방 대신, 노란 모자는 그대로, 여러 조각이 몸통에 붙는다", function()
 		for _, id in { "HeroCape", "RoyalCape" } do
@@ -192,7 +274,7 @@ T.describe("쪽지 선물 입히기", function()
 		T.eq(blades, 8, "날개 4장(겹친 두 장씩)")
 	end)
 	T.it("쪽지 그림용 선물 모양: 몸 없이 선물만, 손 선물은 똑바로", function()
-		for _, list in { RewardConfig.LOOKS, RewardConfig.HELD } do
+		for _, list in { RewardConfig.LOOKS, RewardConfig.HELD, RewardConfig.CHRISTMAS_LOOKS } do
 			for _, item in list do
 				local model, back = RewardGear.preview(item.id)
 				T.ok(model ~= nil, item.id)
