@@ -29,6 +29,7 @@ lune run tests/sim/run.luau build/sim.rbxlx     # 서버 시뮬레이션 점검
 lune run tests/sim/client.luau build/sim.rbxlx  # 클라이언트 UI 실행 점검
 lune run tests/sim/dreamland.luau build/sim.rbxlx  # 놀이공원 맵·놀이기구 움직임 점검
 lune run tests/sim/sweets.luau build/sim.rbxlx     # 과자 나라 맵 점검
+lune run tests/sim/slide.luau build/sim.rbxlx      # 미끄럼틀 앉아서 타기 점검
 ```
 GitHub에 올릴 때마다 같은 검사가 자동으로 돈다 (`.github/workflows/test.yml`).
 
@@ -43,7 +44,7 @@ GitHub에 올릴 때마다 같은 검사가 자동으로 돈다 (`.github/workfl
 ## Studio에서 확인할 항목 (테스트 필요)
 
 맵과 이동
-- [ ] 대기실에서 생성, 유치원 놀이터: 트램펄린 튕김, 미끄럼틀 미끄러짐, 시소·흔들말·그네·뺑뺑이에 앉으면 움직이고 점프로 내리기 (휴대폰 포함)
+- [ ] 대기실에서 생성, 유치원 놀이터: 트램펄린 튕김, 미끄럼틀에 올라서면 앉아서 미끄러지고 끝에서 일어서는지(공원·과자집도, 엉덩이가 묻히거나 뜨지 않는지), 시소·흔들말·그네·뺑뺑이에 앉으면 움직이고 점프로 내리기 (휴대폰 포함)
 - [ ] 공원에서 이동·점프, 경계벽, 언덕 오르기, 캐릭터끼리 통과
 - [ ] 공원 지형 (v1.7): 큰 언덕 꼭대기 정자까지 걸어서 오르기, 연못 나무 다리·시냇물 돌다리·동쪽 나무 다리 건너기(경사로에서 걸려 멈추지 않는지), 물에 빠지면 헤엄쳐 나올 수 있는지, 울타리 밖 숲이 자연스러운지
 - [ ] 해변 지형 (v1.7): 바다에 들어가 보기(보이지 않는 벽에서 멈추는지), 부두 경사로로 데크 오르기, 개울 나무 다리, 갯바위 물웅덩이, 모래 언덕 사이 데크 길

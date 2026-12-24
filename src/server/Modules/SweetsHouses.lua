@@ -277,7 +277,7 @@ local function buildShell(T, house, style)
 		rail(LOFT.maxX, LOFT.minZ, LOFT.maxX, LOFT.maxZ)
 	end
 
-	-- 2층 뒷문 미끄럼틀 (LobbyController가 아래로 밀어 준다). 봇은 타지 않고 계단으로 다닌다
+	-- 2층 뒷문 미끄럼틀 (SlideController가 앉혀서 미끄러뜨린다). 봇은 타지 않고 계단으로 다닌다
 	local top, bottom = T.at(slideX, F2, -T.hz), T.at(slideX, 0.7, -T.hz - SLIDE.length)
 	local look = CFrame.lookAt((top + bottom) / 2, bottom)
 	local slideLength = (bottom - top).Magnitude

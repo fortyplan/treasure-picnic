@@ -644,12 +644,13 @@ local function buildPlayground(geometry: Instance)
 			Color = Color3.fromRGB(250, 250, 250),
 		})
 	end
-	make("WedgePart", zone, "SlideRamp", {
+	local ramp = make("WedgePart", zone, "SlideRamp", {
 		Size = Vector3.new(4, 6, 14),
 		CFrame = CFrame.new(towerCenter + Vector3.new(0, 3, -3 - 7)),
 		Color = Color3.fromRGB(255, 200, 60),
 		Material = Enum.Material.Plastic,
 	})
+	CollectionService:AddTag(ramp, "SlideRamp") -- 앉아서 미끄러진다 (SlideController)
 	for i = 1, 5 do
 		block(zone, "SlideStep" .. i, {
 			Size = Vector3.new(4, i, 2),

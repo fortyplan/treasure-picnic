@@ -42,6 +42,9 @@ jobs:
       - name: Lobby playground check
         run: lune run tests/sim/lobby.luau build/sim.rbxlx
 
+      - name: Slide check
+        run: lune run tests/sim/slide.luau build/sim.rbxlx
+
       - name: Map details check
         run: lune run tests/sim/maps.luau build/sim.rbxlx
 
