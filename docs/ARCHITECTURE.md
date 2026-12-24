@@ -39,6 +39,7 @@ src/server/
     SearchService.lua    바위·덤불·상자 뒤지기 요청 처리 (4.10절, 숨은 쪽지는 여기서만 찾는다)
     VisibilityService.lua 60스터드 반경 노출 (0.25초마다)
     SpawnService.lua     출발선 배치, 카운트다운 이동 제한, 대기실 복귀
+    WaterService.lua     물을 건너는 동안 사람·봇 속도 줄이기 (7.2절, 0.1초마다)
     BotService.lua       봇 생성·제거, 시야 기반 탐색, 경로 이동
     DataService.lua      누적 기록 저장 (UpdateAsync + 변화량)
     RoundService.lua     상태 진행 (Waiting → … → Intermission)

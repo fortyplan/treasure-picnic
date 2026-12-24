@@ -185,6 +185,12 @@ GameConfig.AUTOSAVE_MIN_INTERVAL = 7 -- 같은 플레이어 저장 사이 최소
 -- 이동과 카메라 (7절). 모든 참가자 동일, 강화 없음.
 GameConfig.WALK_SPEED = 16
 GameConfig.JUMP_HEIGHT = 7.2
+-- 다리로 가지 않고 물을 건너는 동안 느려진다 (7.2절). 사람과 봇 모두 같다
+GameConfig.WATER = {
+	SPEED_RATIO = 0.5, -- 물속 걷는 속도 비율
+	MIN_DEPTH = 0.3, -- 바닥이 수면보다 이만큼은 낮아야 물에 들어간 것 (물가를 스치는 정도는 제외)
+	CHECK_INTERVAL = 0.1,
+}
 GameConfig.CAMERA_MIN_ZOOM = 4 -- 1인칭으로 들어가지 않게 (3인칭 고정)
 GameConfig.CAMERA_MAX_ZOOM = 32
 GameConfig.CAMERA_FOV = 70 -- 위아래 시야각 (Roblox 기본값)
