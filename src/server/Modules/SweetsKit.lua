@@ -98,7 +98,9 @@ local function candyCane(parent: Instance, name: string, base: Vector3, h: numbe
 		table.insert(points, up(base, straight + math.sin(a) * radius) + dir * (radius - math.cos(a) * radius))
 	end
 	for i = 1, #points - 1 do
-		rod(m, "Cane" .. i, points[i], points[i + 1] + (points[i + 1] - points[i]).Unit * 0.12, thick, {
+		-- 휘는 곳만 마디를 조금 겹친다. 곧은 곳에서 겹치면 빨강과 하양이 같은 면에서 깜빡인다
+		local overlap = if i > steps then (points[i + 1] - points[i]).Unit * 0.12 else Vector3.zero
+		rod(m, "Cane" .. i, points[i], points[i + 1] + overlap, thick, {
 			Color = if i % 2 == 0 then CREAM else RED,
 			CanCollide = i <= steps,
 		})
@@ -126,7 +128,7 @@ local function lollipopHead(
 		}
 	for i, ring in rings do
 		make("Part", parent, "Swirl" .. i, {
-			Size = Vector3.new(diameter * 0.13 + i * 0.12, diameter * ring[1], diameter * ring[1]),
+			Size = Vector3.new(diameter * 0.13 + i * 0.4, diameter * ring[1], diameter * ring[1]),
 			CFrame = face,
 			Color = ring[2],
 			Material = SMOOTH,
@@ -159,7 +161,7 @@ local function donut(
 			CanCollide = solid,
 		}, Enum.PartType.Cylinder)
 		make("Part", m, "Icing", {
-			Size = Vector3.new(length, tube * 1.84, tube * 1.84),
+			Size = Vector3.new(length + 0.3, tube * 1.84, tube * 1.84),
 			CFrame = seg * CFrame.new(0, tube * 0.22, 0) * CFrame.Angles(0, math.rad(90), 0),
 			Color = color,
 			Material = SMOOTH,

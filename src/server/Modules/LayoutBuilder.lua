@@ -19,7 +19,7 @@ local TerrainBuilder = require(script.Parent.TerrainBuilder)
 local LayoutBuilder = {}
 
 -- 숨길 자리·소품 모양을 바꾸면 올린다. 예전에 만든 배치가 있으면 새로 만든다
-LayoutBuilder.VERSION = 6
+LayoutBuilder.VERSION = 7
 
 local function folder(parent: Instance, name: string): Folder
 	local existing = parent:FindFirstChild(name)
@@ -209,7 +209,7 @@ end
 local function lidded(model: Model, hinge: CFrame, lidParts: { Part }, inside: CFrame, insideSize: Vector2)
 	model:SetAttribute("Hinge", hinge)
 	part(model, "Inside", {
-		Size = Vector3.new(insideSize.X, 0.06, insideSize.Y),
+		Size = Vector3.new(insideSize.X, 0.22, insideSize.Y),
 		CFrame = inside,
 		Color = Color3.fromRGB(50, 38, 30),
 		Material = Enum.Material.SmoothPlastic,
@@ -417,12 +417,12 @@ function PROP_BUILDERS.GiftBox(model: Model, base: CFrame, s: number)
 		})
 	end
 	piece("Box", Vector3.new(2.4, 1.6, 2.4), Vector3.new(0, 0.8, 0), color, true)
-	piece("RibbonX", Vector3.new(2.46, 1.58, 0.35), Vector3.new(0, 0.8, 0), ribbon, false)
-	piece("RibbonZ", Vector3.new(0.35, 1.58, 2.46), Vector3.new(0, 0.8, 0), ribbon, false)
+	piece("RibbonX", Vector3.new(2.6, 1.4, 0.35), Vector3.new(0, 0.75, 0), ribbon, false)
+	piece("RibbonZ", Vector3.new(0.35, 1.4, 2.6), Vector3.new(0, 0.75, 0), ribbon, false)
 	lidded(model, base * CFrame.new(0, 1.6, 1.3), {
 		piece("Lid", Vector3.new(2.6, 0.4, 2.6), Vector3.new(0, 1.8, 0), color, true),
-		piece("LidRibbonX", Vector3.new(2.66, 0.42, 0.35), Vector3.new(0, 1.81, 0), ribbon, false),
-		piece("LidRibbonZ", Vector3.new(0.35, 0.42, 2.66), Vector3.new(0, 1.81, 0), ribbon, false),
+		piece("LidRibbonX", Vector3.new(2.8, 0.4, 0.35), Vector3.new(0, 1.92, 0), ribbon, false),
+		piece("LidRibbonZ", Vector3.new(0.35, 0.4, 2.8), Vector3.new(0, 1.92, 0), ribbon, false),
 		piece("Bow", Vector3.new(0.9, 0.35, 0.45), Vector3.new(0, 2.15, 0), ribbon, false),
 	}, base * CFrame.new(0, 1.6, 0), Vector2.new(2, 2))
 end
@@ -547,7 +547,7 @@ function PROP_BUILDERS.LollipopTree(model: Model, base: CFrame, s: number)
 		sweet(
 			model,
 			"Swirl" .. i,
-			Vector3.new(0.9 + i * 0.1, d, d),
+			Vector3.new(0.7 + i * 0.3, d, d),
 			head,
 			if i % 2 == 1 then color else SWEET_CREAM,
 			Enum.PartType.Cylinder
@@ -581,7 +581,14 @@ function PROP_BUILDERS.DonutSeat(model: Model, base: CFrame, s: number)
 			Enum.PartType.Cylinder,
 			true
 		)
-		sweet(model, "Icing", Vector3.new(1.5, 1.28, 1.28), seg * CFrame.new(0, 0.14, 0), color, Enum.PartType.Cylinder)
+		sweet(
+			model,
+			"Icing",
+			Vector3.new(1.75, 1.28, 1.28),
+			seg * CFrame.new(0, 0.14, 0),
+			color,
+			Enum.PartType.Cylinder
+		)
 	end
 end
 
@@ -628,7 +635,7 @@ PROP_BUILDERS.JellyBlock = PROP_BUILDERS.JellyRock
 function PROP_BUILDERS.CookieJar(model: Model, base: CFrame, s: number)
 	local color = SWEET_COLORS[1 + math.floor(s * 40) % #SWEET_COLORS]
 	sweetDisc(model, "Jar", base, 1.05, 2.8, 2.1, color, true)
-	sweetDisc(model, "Band", base, 1.05, 2.9, 0.7, SWEET_CREAM)
+	sweetDisc(model, "Band", base, 1.05, 3, 0.7, SWEET_CREAM)
 	sweet(
 		model,
 		"Label",
@@ -699,7 +706,7 @@ function PROP_BUILDERS.CandyChest(model: Model, base: CFrame, s: number)
 		true
 	)
 	for _, x in { -1.2, 1.2 } do
-		sweet(model, "Band", Vector3.new(0.4, 1.72, 2.3), base * CFrame.new(x, 0.86, 0), SWEET_CREAM)
+		sweet(model, "Band", Vector3.new(0.4, 1.5, 2.45), base * CFrame.new(x, 0.8, 0), SWEET_CREAM)
 	end
 	lidded(model, base * CFrame.new(0, 1.7, 1.1), {
 		sweet(model, "Lid", Vector3.new(3.6, 0.7, 2.4), base * CFrame.new(0, 2.05, 0), color, nil, true),
@@ -718,8 +725,8 @@ end
 function PROP_BUILDERS.Barrel(model: Model, base: CFrame, s: number)
 	local pick = math.floor(s * 40)
 	sweetDisc(model, "Barrel", base, 1.1, 2.6, 2.2, Color3.fromRGB(206, 142, 80), true)
-	sweetDisc(model, "Hoop1", base, 0.5, 2.7, 0.3, SWEET_COLORS[1 + pick % #SWEET_COLORS])
-	sweetDisc(model, "Hoop2", base, 1.7, 2.7, 0.3, SWEET_COLORS[1 + pick % #SWEET_COLORS])
+	sweetDisc(model, "Hoop1", base, 0.5, 2.84, 0.3, SWEET_COLORS[1 + pick % #SWEET_COLORS])
+	sweetDisc(model, "Hoop2", base, 1.7, 2.84, 0.3, SWEET_COLORS[1 + pick % #SWEET_COLORS])
 	for i = 1, 6 do
 		local a = i * math.pi / 3
 		local at = if i == 6 then Vector3.new(0, 2.6, 0) else Vector3.new(math.cos(a) * 0.75, 2.3, math.sin(a) * 0.75)
@@ -737,7 +744,7 @@ end
 -- 마시멜로 쿠션 더미
 function PROP_BUILDERS.Cushions(model: Model, base: CFrame, s: number)
 	local pick = math.floor(s * 40)
-	for i, o in { Vector3.new(-0.9, 0.5, 0), Vector3.new(0.9, 0.5, 0.2), Vector3.new(0, 1.4, 0.1) } do
+	for i, o in { Vector3.new(-0.9, 0.5, 0), Vector3.new(0.9, 0.62, 0.2), Vector3.new(0, 1.4, 0.1) } do
 		local color = SWEET_COLORS[1 + (pick + i) % #SWEET_COLORS]:Lerp(SWEET_CREAM, 0.45)
 		sweet(
 			model,

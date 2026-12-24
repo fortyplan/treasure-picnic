@@ -140,9 +140,9 @@ local function wall(T, style, frontal: boolean, offset: number, length: number, 
 		if hole[5] then
 			piece("Glass", left, right, hole[3], hole[4], GLASS, { Transparency = 0.6, CastShadow = false }, 0.4)
 			local middle = (left + right) / 2
-			piece("WindowBar", middle - 0.25, middle + 0.25, hole[3], hole[4], style.trim, trim({}), 0.7)
-			piece("Sill", left - 0.4, right + 0.4, hole[3] - 0.7, hole[3], style.cream, trim({}), WALL + 1)
-			piece("Lintel", left - 0.4, right + 0.4, hole[4], hole[4] + 0.6, style.accent, trim({}), WALL + 0.7)
+			piece("WindowBar", middle - 0.25, middle + 0.25, hole[3] - 0.1, hole[4] + 0.1, style.trim, trim({}), 0.7)
+			piece("Sill", left - 0.4, right + 0.4, hole[3] - 0.6, hole[3] + 0.12, style.cream, trim({}), WALL + 1)
+			piece("Lintel", left - 0.4, right + 0.4, hole[4] - 0.12, hole[4] + 0.5, style.accent, trim({}), WALL + 0.7)
 		end
 		cursor = right
 	end
@@ -152,8 +152,8 @@ end
 local function buildShell(T, house, style)
 	local floors, door = SweetsLayout.FLOORS, SweetsLayout.HOUSE_DOOR
 	-- 1층 바닥과 깔개
-	T.box("Floor", Vector3.new(T.w, 1.4, T.d), 0, F1 - 0.7, 0, style.floor)
-	T.disc("Rug", 0, F1 + 0.02, 9, 9, 0.06, style.accent, trim({}))
+	T.box("Floor", Vector3.new(T.w - 1, 1.4, T.d - 1), 0, F1 - 0.7, 0, style.floor)
+	T.disc("Rug", 0, F1, 9, 9, 0.24, style.accent, trim({}))
 
 	-- 2층 바닥: 계단 구멍(과 가운데 구멍)을 빼고 깐다
 	local holes = { { T.ix - STAIR.width, T.ix, STAIR.top, STAIR.bottom } }
@@ -235,7 +235,7 @@ local function buildShell(T, house, style)
 	local run = CFrame.lookAt((a + b) / 2, b)
 	local length = (b - a).Magnitude
 	block(T.zone, "Stairs", {
-		Size = Vector3.new(STAIR.width, 1, length),
+		Size = Vector3.new(STAIR.width - 0.3, 1, length),
 		CFrame = run * CFrame.new(0, -0.5, 0),
 		Color = style.trim,
 		Material = SMOOTH,
@@ -307,22 +307,23 @@ local function buildTrim(T, house, style)
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
 			for k = 0, 6 do
-				local y = k * TOP / 7
+				local step = (TOP + 0.2) / 7 -- 벽 윗면과 높이가 겹치지 않게
+				local y = k * step
 				T.disc(
 					"Corner",
 					sx * T.hx,
-					y + TOP / 14,
+					y + step / 2,
 					sz * T.hz,
 					2.6,
-					TOP / 7,
+					step,
 					if k % 2 == 0 then style.accent else style.cream
 				)
 			end
 		end
-		T.deco("Band", Vector3.new(0.7, 1.4, T.d), sx * (T.hx + 0.2), F2 - 0.6, 0, style.cream)
+		T.deco("Band", Vector3.new(0.7, 1.4, T.d - 0.6), sx * (T.hx + 0.2), F2 - 0.6, 0, style.cream)
 	end
-	T.deco("Band", Vector3.new(T.w, 1.4, 0.7), 0, F2 - 0.6, T.hz + 0.2, style.cream)
-	T.deco("Band", Vector3.new(T.w, 1.4, 0.7), 0, F2 - 0.6, -T.hz - 0.2, style.cream)
+	T.deco("Band", Vector3.new(T.w - 0.6, 1.4, 0.7), 0, F2 - 0.6, T.hz + 0.2, style.cream)
+	T.deco("Band", Vector3.new(T.w - 0.6, 1.4, 0.7), 0, F2 - 0.6, -T.hz - 0.2, style.cream)
 	-- 띠에서 흘러내리는 크림 (앞면)
 	for k = 0, 12 do
 		local x = -T.hx + 2 + k * (T.w - 4) / 12
@@ -413,7 +414,7 @@ function ROOFS.Ginger(T)
 		for i = 1, 6 do
 			local x = (i - 0.5) * run / 6
 			block(T.zone, "Roof", {
-				Size = Vector3.new(run / 6 + 0.6, 1, T.d + 5),
+				Size = Vector3.new(run / 6 + 0.6, 1, T.d + 5 - (i % 2) * 0.4),
 				CFrame = roof * CFrame.new(x, 0.12 * i, 0) * CFrame.Angles(0, 0, math.rad(-3)),
 				Color = colors[i],
 				Material = SMOOTH,
@@ -590,7 +591,7 @@ function ROOFS.IceParlor(T)
 		local c = T.at(s[1], EAVE + 3, s[2])
 		Kit.creamRing(T.zone, "Drip", c, s[3] * 0.44, 12, 4, s[4])
 		for k = 1, 10 do
-			local a, tilt = k * 2.4, 0.35 + (k % 4) * 0.25
+			local a, tilt = k * 2.4, (if i == 3 then 0.65 else 0.35) + (k % 4) * 0.25
 			local r = s[3] / 2
 			block(
 				T.zone,
@@ -705,7 +706,7 @@ function ROOMS.Ginger(T)
 	local ox, oz = 10.5, -T.iz + 2.6
 	T.box("Oven", Vector3.new(8, 7, 5), ox, F1 + 3.5, oz, MILK_CHOCO)
 	T.deco("OvenMouth", Vector3.new(4.4, 3.4, 0.4), ox, F1 + 2.7, oz + 2.5, Color3.fromRGB(40, 24, 20))
-	T.deco("OvenFire", Vector3.new(3.6, 1, 0.5), ox, F1 + 1.6, oz + 2.55, Color3.fromRGB(255, 140, 40), NEON)
+	T.deco("OvenFire", Vector3.new(3.6, 1, 0.5), ox, F1 + 1.6, oz + 2.65, Color3.fromRGB(255, 140, 40), NEON)
 	T.box("OvenTop", Vector3.new(8.6, 0.8, 5.6), ox, F1 + 7.3, oz, CREAM)
 	T.box("OvenPipe", Vector3.new(3, F2 - SLAB - 8, 3), ox, (F1 + 7.7 + F2 - SLAB) / 2, oz, MILK_CHOCO)
 	-- 식탁
@@ -745,10 +746,10 @@ function ROOMS.Choco(T)
 	end
 	-- 2층: 초콜릿 소파와 코코아 탁자
 	T.box("Sofa", Vector3.new(3.4, 1.8, 8), -9, F2 + 0.9, 1, MILK_CHOCO)
-	T.box("SofaBack", Vector3.new(1.2, 3.4, 8), -10.6, F2 + 1.7, 1, CHOCO)
+	T.box("SofaBack", Vector3.new(1.2, 3.4, 8.4), -10.6, F2 + 1.7, 1, CHOCO)
 	T.disc("CocoaTable", -2.5, F2 + 1.4, 1, 5, 2.8, WAFER)
 	T.disc("Mug", -2.5, F2 + 3.6, 1, 1.7, 1.6, CREAM, trim({}))
-	T.disc("Cocoa", -2.5, F2 + 4.42, 1, 1.4, 0.1, CHOCO, trim({}))
+	T.disc("Cocoa", -2.5, F2 + 4.48, 1, 1.4, 0.1, CHOCO, trim({}))
 end
 
 function ROOMS.CakeShop(T)
@@ -832,7 +833,7 @@ function ROOMS.Candy(T)
 			T.deco("Wrapper", Vector3.new(1.4, 2.6, 3.4), -4 + side * 4.1, F2 + 1.3, z, CREAM)
 		end
 	end
-	T.disc("CandyRug", -4, F2 + 0.04, 0.5, 12, 0.08, CANDY[2], trim({}))
+	T.disc("CandyRug", -4, F2, 0.5, 12, 0.24, CANDY[2], trim({}))
 end
 
 function ROOMS.Jelly(T)
