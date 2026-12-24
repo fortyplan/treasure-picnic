@@ -145,6 +145,37 @@ check(started == 1, "같은 층 가구는 뒤진다", started)
 started, refusedSearch = searchesFrom(3 - 15)
 check(started == 0 and refusedSearch == 0, "다른 층 가구는 헛되이 뒤지지 않는다", refusedSearch)
 
+-- 과자집 가구는 벽 바깥에서 뒤질 수 없다
+print("▶ 벽 너머 가구")
+do
+	MapService.setMap("SweetsLand")
+	MapService.pickNextLayout()
+	RoundState.set("Preparing")
+	TreasureService.prepareRound()
+	local def = MapService.getMapDef()
+	local indoors, inside, through = 0, 0, 0
+	for _, spot in TreasureService.getSearchSpots() do
+		if spot.indoor then
+			indoors += 1
+			inside += if SearchService.inReach(spot.approach + Vector3.new(0, 3, 0), spot) then 1 else 0
+			for a = 0, 350, 10 do
+				for r = 1, 8 do
+					local p = spot.position + Vector3.new(math.cos(math.rad(a)) * r, 1, math.sin(math.rad(a)) * r)
+					if not def.isIndoors(p.X - def.ORIGIN.X, p.Z - def.ORIGIN.Z) then
+						through += if SearchService.inReach(p, spot) then 1 else 0
+					end
+				end
+			end
+		end
+	end
+	check(
+		indoors == 48 and inside == indoors,
+		"집 안에 서면 가구 48개를 모두 뒤질 수 있다",
+		inside .. "/" .. indoors
+	)
+	check(through == 0, "벽 바깥에서는 하나도 못 뒤진다", through)
+end
+
 if failures > 0 then
 	print(("실패 %d개"):format(failures))
 	process.exit(1)

@@ -20,6 +20,7 @@ local RoundRules = require(Modules.RoundRules)
 local RoundState = require(Modules.RoundState)
 
 local Services = script.Parent
+local MapService = require(Services.MapService)
 local PlayerService = require(Services.PlayerService)
 local ScoreService = require(Services.ScoreService)
 local TreasureService = require(Services.TreasureService)
@@ -28,12 +29,29 @@ local SearchService = {}
 
 local searching: { [any]: boolean } = {} -- 참가자 데이터 → 지금 뒤지는 중
 
+-- 집 안 가구는 그 집 안에서만 (벽 너머 바깥에서는 안 된다)
+local function sameHouse(position: Vector3, spot): boolean
+	local def = MapService.getMapDef()
+	if not spot.indoor or not def.houseAt then
+		return true
+	end
+	local function house(p: Vector3): string?
+		return def.houseAt(p.X - def.ORIGIN.X, p.Z - def.ORIGIN.Z)
+	end
+	return house(position) == house(spot.position)
+end
+
 local function inReach(position: Vector3, spot): boolean
+	if not sameHouse(position, spot) then
+		return false
+	end
 	local flat = Vector3.new(position.X - spot.position.X, 0, position.Z - spot.position.Z).Magnitude
 	return flat <= GameConfig.SEARCH.DISTANCE + GameConfig.COLLECT_SERVER_TOLERANCE
 		and math.abs(position.Y - spot.position.Y)
 			<= GameConfig.COLLECT_MAX_HEIGHT_DIFF + GameConfig.COLLECT_SERVER_HEIGHT_TOLERANCE
 end
+
+SearchService.inReach = inReach -- 봇이 가구 앞에 다 왔는지 볼 때도 쓴다
 
 local function finish(participant, spot, position: Vector3?): string
 	if not RoundRules.canCollect(RoundState.get()) or participant.left then

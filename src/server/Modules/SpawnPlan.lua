@@ -44,6 +44,7 @@ export type PropPlan = {
 	yaw: number, -- 라디안
 	scale: number,
 	indoor: boolean?, -- 건물 안 바닥에 놓는다 (position.Y = 바닥 높이, 땅에 맞추거나 묻지 않는다)
+	room: { min: Vector3, max: Vector3 }?, -- 건물 안이면 그 방의 범위 (월드 좌표)
 }
 
 export type LayoutPlan = {
@@ -267,6 +268,9 @@ function SpawnPlan.layout(def, index: number): LayoutPlan
 	if def.indoorProps then
 		for _, item in def.indoorProps(rng) do
 			place(item.kind, item.position, item.yaw, item.scale, item.zone, item.floor)
+			if item.room then
+				props[#props].room = { min = def.ORIGIN + item.room.min, max = def.ORIGIN + item.room.max }
+			end
 		end
 	end
 	return { index = index, props = props, points = points }

@@ -48,4 +48,14 @@ function Reach.pick(
 	return nil
 end
 
+-- 방 안(상자)에 있는지. 벽 너머 바깥이나 다른 층에서 집 안 가구를 뒤지지 못하게 (과자 나라)
+function Reach.inRoom(here: Vector3, min: Vector3, max: Vector3): boolean
+	return here.X >= min.X
+		and here.X <= max.X
+		and here.Y >= min.Y
+		and here.Y <= max.Y
+		and here.Z >= min.Z
+		and here.Z <= max.Z
+end
+
 return Reach
