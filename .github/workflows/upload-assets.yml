@@ -1,0 +1,28 @@
+name: upload-assets
+
+# 3D 모델과 텍스처를 Roblox에 올린다 (게임을 게시하지는 않는다).
+# assets/nature/upload.txt에 적힌 파일만, 그 파일이 바뀐 커밋을 작업 브랜치에 올렸을 때 한 번 돈다.
+# 나온 애셋 번호는 로그의 ASSET 줄에 있다. 키 권한: asset:read, asset:write
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["assets/nature/upload.txt"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upload-assets
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload to Roblox
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          UNIVERSE_ID: ${{ secrets.ROBLOX_UNIVERSE_ID }}
+        run: python3 tools/upload-assets.py $(grep -v "^#" assets/nature/upload.txt || true)

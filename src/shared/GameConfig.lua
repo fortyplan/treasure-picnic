@@ -168,6 +168,13 @@ GameConfig.NPC = {
 GameConfig.CHRISTMAS_EDITION = true
 GameConfig.CHRISTMAS_UNTIL = 1799247600 -- 2027-01-07 00:00 한국 시간 (Unix 초)
 
+-- 나무·덤불·바위 3D 모델 (기획서 v1.27, 4.12절). 느린 맵이 있으면 그 줄만 false로 바꾼다: 예전 도형 모양으로 돌아간다
+GameConfig.NATURE_MODELS = {
+	PicnicPark = true,
+	SunnyBeach = true,
+	DreamLand = true,
+}
+
 -- 맵 (4.3절)
 GameConfig.TIME_OF_DAY = { "Day", "Sunset", "Night" }
 

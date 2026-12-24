@@ -13,6 +13,7 @@
 local ServerStorage = game:GetService("ServerStorage")
 
 local MapRegistry = require(script.Parent.MapRegistry)
+local NatureKit = require(script.Parent.NatureKit)
 local SpawnPlan = require(script.Parent.SpawnPlan)
 local TerrainBuilder = require(script.Parent.TerrainBuilder)
 
@@ -794,6 +795,9 @@ function LayoutBuilder.buildLayout(def, index: number)
 			else snapped(prop.position, 0) - Vector3.new(0, SpawnPlan.PROP_SINK, 0) -- 살짝 묻어서 뜨지 않게
 		local base = CFrame.new(ground) * CFrame.Angles(0, prop.yaw, 0)
 		PROP_BUILDERS[prop.kind](model, base, prop.scale)
+		if NatureKit.on(def.ID) then
+			NatureKit.dressProp(prop.kind, model, base, prop.scale)
+		end
 		if prop.room then
 			-- 벽 바깥이나 다른 층에서는 돋보기를 띄우지 않는다 (SearchController)
 			model:SetAttribute("RoomMin", prop.room.min)

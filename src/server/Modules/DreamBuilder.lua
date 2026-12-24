@@ -1943,8 +1943,9 @@ end
 
 local function buildTrees(geometry: Instance)
 	local trees = folder(geometry, "Trees")
+	local plant = H.mapTree(DreamLayout.ID)
 	for i, t in DreamLayout.sceneryTrees() do
-		H.tree(trees, "Tree" .. i, ground(t.position.X, t.position.Z), t.scale, not t.inside) -- 울타리 밖 나무는 가벼운 모양
+		plant(trees, "Tree" .. i, ground(t.position.X, t.position.Z), t.scale, not t.inside) -- 울타리 밖 나무는 가벼운 모양
 	end
 end
 

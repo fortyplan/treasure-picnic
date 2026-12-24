@@ -10,6 +10,7 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 local task = require("@lune/task")
 
 local Instance = roblox.Instance
@@ -319,6 +320,45 @@ function PathfindingService:CreatePath()
 end
 
 H.bindToClose = {}
+-- 올려 둔 3D 모델 묶음(NatureKit): 저장소의 원본 GLB에서 이름과 크기를 읽어 같은 모양의 MeshPart를 만든다.
+-- H.assetFail = true면 불러오기 실패를 흉내 낸다. Roblox가 가져올 때의 배율은 알 수 없어 1이 아닌 값(3.5)으로 둔다.
+local ASSET_FILES = { [137198123988218] = "kit", [108336183902267] = "palms" }
+H.assetFail = false
+H.assetSkip = nil -- 이 이름의 메시를 뺀다
+local AssetService = {}
+function AssetService:LoadAssetAsync(id)
+	local file = ASSET_FILES[id]
+	if H.assetFail or not file then
+		error("HTTP 403 (가짜)")
+	end
+	local raw = fs.readFile("assets/nature/" .. file .. ".glb")
+	local length = string.unpack("<I4", raw, 13)
+	local gltf = serde.decode("json", raw:sub(21, 20 + length))
+	local model = Instance.new("Model")
+	for _, node in gltf.nodes do
+		if node.name == H.assetSkip then
+			continue
+		end
+		local mesh = gltf.meshes[node.mesh + 1]
+		local box = gltf.accessors[mesh.primitives[1].attributes.POSITION + 1]
+		local part = Instance.new("MeshPart")
+		part.Name = node.name
+		part.MeshId = "kit://" .. node.name
+		part.Size = Vector3.new(box.max[1] - box.min[1], box.max[2] - box.min[2], box.max[3] - box.min[3]) * 3.5
+		-- 실제 Roblox에서 확인한 모양(roblox-check): 메시마다 <이름>_Node 모델로 감싸고, Y축으로 반 바퀴 돌려 놓는다
+		part.CFrame = CFrame.new(
+			-(box.max[1] + box.min[1]) / 2 * 3.5,
+			(box.max[2] + box.min[2]) / 2 * 3.5,
+			-(box.max[3] + box.min[3]) / 2 * 3.5
+		)
+		local wrap = Instance.new("Model")
+		wrap.Name = node.name .. "_Node"
+		part.Parent = wrap
+		wrap.Parent = model
+	end
+	return model
+end
+
 local fakeServices = {
 	Players = Players,
 	CollectionService = CollectionService,
@@ -326,6 +366,7 @@ local fakeServices = {
 	RunService = RunService,
 	DataStoreService = DataStoreService,
 	PathfindingService = PathfindingService,
+	AssetService = AssetService,
 }
 local game = {}
 function game:GetService(name)

@@ -1,0 +1,3 @@
+# 다음 업로드 때 Roblox에 올릴 파일 이름을 한 줄에 하나씩 적는다 (바꾸면 upload-assets가 돈다)
+# 이미 올린 것: kit.glb leaves.png needles.png bark.png rock.png palms.glb palm_leaves.png palm_bark.png
+# 번호는 src/server/Modules/NatureKit.lua, src/server/NatureLooks.model.json에 있다
