@@ -317,7 +317,7 @@ local function think(brain)
 		if
 			spot
 			and flatDistance(spot.position, position) <= GameConfig.SEARCH.DISTANCE - 1
-			and sameLevel(spot.position, position)
+			and SearchService.inReach(position, spot) -- 벽 너머·다른 층이면 문과 계단으로 마저 걸어간다
 		then
 			brain.wantsSearch[spot.id] = false
 			brain.spot, brain.goal, brain.waypoints = nil, nil, nil
