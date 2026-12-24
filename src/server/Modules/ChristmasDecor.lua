@@ -600,6 +600,19 @@ local function capTrees(root: Instance, parent: Instance, limit: number, inside:
 	return caps
 end
 
+-- 3D 모델 나무(NatureKit)는 눈 덩이를 얹으면 떠 보여서, 안쪽 나무의 잎 색을 눈 맞은 색으로 바꾼다.
+-- 에디션이 끝나면 맵을 새로 만들므로 되돌릴 필요가 없다
+local function frostTrees(root: Instance, inside: (Vector3) -> boolean)
+	for _, d in root:GetDescendants() do
+		if d.Name == "Foliage" and d:IsA("BasePart") and inside(d.CFrame.Position) then
+			local look = d:FindFirstChild("Look") :: any
+			if look then
+				look.Color = look.Color:Lerp(ChristmasDecor.SNOW_COLOR, 0.5)
+			end
+		end
+	end
+end
+
 local function clearFolder(parent: Instance?)
 	local existing = parent and parent:FindFirstChild(ChristmasDecor.FOLDER)
 	if existing then
@@ -650,10 +663,12 @@ function ChristmasDecor.decorateMap(def, map: Instance): Folder?
 	}
 
 	-- 1) 나무 위 눈 (지금 있는 나무에 얹으므로 장식보다 먼저)
-	capTrees(geometry, root, ChristmasDecor.MAX_TREE_CAPS, function(p: Vector3): boolean
+	local function insideMap(p: Vector3): boolean
 		local o = p - origin
 		return math.max(math.abs(o.X), math.abs(o.Z)) < def.HALF_SIZE
-	end)
+	end
+	capTrees(geometry, root, ChristmasDecor.MAX_TREE_CAPS, insideMap)
+	frostTrees(geometry, insideMap)
 
 	-- 2) 큰 트리: 구역 가운데 근처
 	local zones = def.ZONES or {}

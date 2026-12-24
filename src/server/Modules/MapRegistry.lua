@@ -9,6 +9,7 @@ local DreamBuilder = require(script.Parent.DreamBuilder)
 local DreamLayout = require(script.Parent.DreamLayout)
 local MapBuilder = require(script.Parent.MapBuilder)
 local MapLayout = require(script.Parent.MapLayout)
+local NatureKit = require(script.Parent.NatureKit)
 local SweetsBuilder = require(script.Parent.SweetsBuilder)
 local SweetsLayout = require(script.Parent.SweetsLayout)
 
@@ -50,6 +51,8 @@ end
 -- 대기실 + 모든 맵 골격. 편집 모드 Command Bar에서도 쓸 수 있다:
 --   require(game.ServerScriptService.Server.Modules.MapRegistry).buildAll()
 function MapRegistry.buildAll()
+	NatureKit.load() -- 나무·바위 3D 모델 (4.12절). 못 불러오면 도형으로 만든다
+
 	-- 크리스마스 에디션을 켜고 끈 뒤라면, 코드가 만든 맵은 눈 지형을 다시 만들도록 지우고 새로 만든다
 	local christmas = ChristmasDecor.enabled()
 	local maps = workspace:FindFirstChild("Maps")

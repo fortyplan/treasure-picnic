@@ -14,6 +14,7 @@ local CollectionService = game:GetService("CollectionService")
 
 local BeachDetails = require(script.Parent.BeachDetails)
 local BeachLayout = require(script.Parent.BeachLayout)
+local NatureKit = require(script.Parent.NatureKit)
 local MapBuilder = require(script.Parent.MapBuilder)
 local TerrainBuilder = require(script.Parent.TerrainBuilder)
 
@@ -240,12 +241,15 @@ local function buildRockPool(geometry: Instance)
 			local a = math.rad(k * 120 + i * 40)
 			local r = pool.radius + 1
 			local p = ground(pool.center.X + math.cos(a) * r, pool.center.Z + math.sin(a) * r)
-			ball(zone, ("Rock%d_%d"):format(i, k), {
+			local rock = ball(zone, ("Rock%d_%d"):format(i, k), {
 				Size = Vector3.new(3.5 + k, 2.2, 3),
 				CFrame = CFrame.new(p + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, a, 0.15),
 				Color = Color3.fromRGB(110, 105, 100),
 				Material = Enum.Material.Slate,
 			})
+			if NatureKit.on(BeachLayout.ID) then
+				NatureKit.coverRock(rock, i + k)
+			end
 		end
 	end
 	-- 불가사리와 게
@@ -507,8 +511,9 @@ end
 
 local function buildPalms(geometry: Instance)
 	local palms = folder(geometry, "Palms")
+	local plant = if NatureKit.on(BeachLayout.ID) then NatureKit.palm else palm
 	for i, t in BeachLayout.sceneryTrees() do
-		palm(palms, "Palm" .. i, ground(t.position.X, t.position.Z) - Vector3.new(0, 0.3, 0), t.scale, not t.inside)
+		plant(palms, "Palm" .. i, ground(t.position.X, t.position.Z) - Vector3.new(0, 0.3, 0), t.scale, not t.inside)
 	end
 end
 

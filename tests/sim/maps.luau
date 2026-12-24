@@ -79,6 +79,12 @@ local function propsOf(mapId: string)
 	return list
 end
 
+-- 3D 모델(NatureKit)에 입힌 색 (미리보기 그림용)
+local function lookColor(part)
+	local look = part:FindFirstChildOfClass("SurfaceAppearance")
+	return if look then { look.Color.R, look.Color.G, look.Color.B } else nil
+end
+
 for _, entry in MapRegistry.MAPS do
 	local def = entry.def
 	print(def.ID)
@@ -172,6 +178,8 @@ for _, entry in MapRegistry.MAPS do
 					c = { d.Color.R, d.Color.G, d.Color.B },
 					t = d.Transparency,
 					m = d.Material.Name,
+					mesh = if d:IsA("MeshPart") then d.MeshId else nil,
+					tint = lookColor(d),
 				})
 			end
 		end
@@ -185,6 +193,8 @@ for _, entry in MapRegistry.MAPS do
 					c = { prop.Color.R, prop.Color.G, prop.Color.B },
 					t = prop.Transparency,
 					m = prop.Material.Name,
+					mesh = if prop:IsA("MeshPart") then prop.MeshId else nil,
+					tint = lookColor(prop),
 				})
 			end
 		end

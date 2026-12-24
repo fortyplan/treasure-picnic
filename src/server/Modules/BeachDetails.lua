@@ -7,6 +7,7 @@
 local CollectionService = game:GetService("CollectionService")
 
 local BeachLayout = require(script.Parent.BeachLayout)
+local NatureKit = require(script.Parent.NatureKit)
 local DetailKit = require(script.Parent.DetailKit)
 local TerrainShape = require(script.Parent.TerrainShape)
 
@@ -732,7 +733,7 @@ local function sea(parent: Instance)
 	end
 	-- 바다 위 바위 몇 개
 	for i, spot in { Vector3.new(-205, 0, -225), Vector3.new(-170, 0, -236), Vector3.new(210, 0, -215) } do
-		ball(
+		local rock = ball(
 			zone,
 			"SeaRock" .. i,
 			trim({
@@ -742,6 +743,9 @@ local function sea(parent: Instance)
 				Material = Enum.Material.Slate,
 			})
 		)
+		if NatureKit.on(BeachLayout.ID) then
+			NatureKit.coverRock(rock, i)
+		end
 	end
 end
 

@@ -1,0 +1,11 @@
+{
+  "ClassName": "Folder",
+  "Children": [
+    { "Name": "Leaves", "ClassName": "SurfaceAppearance", "Properties": { "AlphaMode": "Transparency", "ColorMap": "rbxassetid://97297198098315" } },
+    { "Name": "Needles", "ClassName": "SurfaceAppearance", "Properties": { "AlphaMode": "Transparency", "ColorMap": "rbxassetid://110139993666166" } },
+    { "Name": "Bark", "ClassName": "SurfaceAppearance", "Properties": { "ColorMap": "rbxassetid://97435527654232" } },
+    { "Name": "Rock", "ClassName": "SurfaceAppearance", "Properties": { "ColorMap": "rbxassetid://98998726154227" } },
+    { "Name": "PalmLeaves", "ClassName": "SurfaceAppearance", "Properties": { "AlphaMode": "Transparency", "ColorMap": "rbxassetid://124025332750713" } },
+    { "Name": "PalmBark", "ClassName": "SurfaceAppearance", "Properties": { "ColorMap": "rbxassetid://90293427813739" } }
+  ]
+}

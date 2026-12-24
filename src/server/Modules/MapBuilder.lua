@@ -21,6 +21,7 @@
 local CollectionService = game:GetService("CollectionService")
 
 local MapLayout = require(script.Parent.MapLayout)
+local NatureKit = require(script.Parent.NatureKit)
 local ParkDetails = require(script.Parent.ParkDetails)
 local TerrainBuilder = require(script.Parent.TerrainBuilder)
 
@@ -287,6 +288,11 @@ local function tree(parent: Instance, name: string, at: Vector3, scale: number, 
 	model.Parent = parent
 end
 
+-- 그 맵에서 쓸 나무: 3D 모델이 켜져 있으면 NatureKit, 아니면 도형 나무
+local function mapTree(mapId: string)
+	return if NatureKit.on(mapId) then NatureKit.tree else tree
+end
+
 -- 벤치: cf는 벤치 가운데 바닥 (앉는 쪽이 -Z). 나무 널 의자 + 등받이 널 2장 + 무쇠 다리·팔걸이
 local function bench(parent: Instance, name: string, cf: CFrame)
 	local model = Instance.new("Model")
@@ -475,12 +481,15 @@ local function buildPond(geometry: Instance)
 	for i, angle in MapLayout.SHORE_ROCK_ANGLES do
 		local p = MapLayout.pondPoint(MapLayout.SHORE_ROCK_RATIO, angle)
 		local size = 4 + (i % 3)
-		ball(zone, "Rock" .. i, {
+		local rock = ball(zone, "Rock" .. i, {
 			Size = Vector3.new(size, size * 0.6, size * 0.8),
 			CFrame = CFrame.new(groundAt(p.X, p.Z) + Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, math.rad(angle), 0.1),
 			Color = Color3.fromRGB(135, 135, 128),
 			Material = Enum.Material.Slate,
 		})
+		if NatureKit.on(MapLayout.ID) then
+			NatureKit.coverRock(rock, i)
+		end
 	end
 	-- 연잎과 오리 (물 위 장식)
 	local water = MapLayout.WATER_LEVEL
@@ -772,7 +781,7 @@ local function buildPicnic(geometry: Instance)
 		Material = Enum.Material.Wood,
 	})
 	-- 그늘을 만드는 큰 나무
-	tree(zone, "ShadeTree", c + Vector3.new(24, 0, -14), 1.8)
+	mapTree(MapLayout.ID)(zone, "ShadeTree", c + Vector3.new(24, 0, -14), 1.8)
 end
 
 local function buildFlowers(geometry: Instance)
@@ -958,8 +967,9 @@ end
 -- 숲 (공원 안 숲 + 울타리 밖 숲)
 local function buildForest(geometry: Instance)
 	local trees = folder(geometry, "Forest")
+	local plant = mapTree(MapLayout.ID)
 	for i, t in MapLayout.sceneryTrees() do
-		tree(trees, "Tree" .. i, groundAt(t.position.X, t.position.Z), t.scale, not t.inside)
+		plant(trees, "Tree" .. i, groundAt(t.position.X, t.position.Z), t.scale, not t.inside)
 	end
 end
 
@@ -1092,6 +1102,7 @@ MapBuilder.helpers = {
 	buildBridge = buildBridge,
 	bench = bench,
 	tree = tree,
+	mapTree = mapTree,
 	isOutdated = isOutdated,
 	BUILT_ATTRIBUTE = BUILT_ATTRIBUTE,
 }

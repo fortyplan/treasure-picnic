@@ -25,4 +25,4 @@ jobs:
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           UNIVERSE_ID: ${{ secrets.ROBLOX_UNIVERSE_ID }}
-        run: python3 tools/upload-assets.py $(grep -v '^#' assets/nature/upload.txt)
+        run: python3 tools/upload-assets.py $(grep -v "^#" assets/nature/upload.txt || true)
