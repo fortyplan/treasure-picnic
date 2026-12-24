@@ -1,0 +1,25 @@
+name: roblox-check
+
+# 올려 둔 3D 모델이 실제 Roblox 서버에서 불러와지는지 확인한다. 게임을 바꾸거나 게시하지 않는다.
+# 점검 코드(tools/nature-check.luau, roblox-check.py)나 이 파일이 바뀐 커밋을 작업 브랜치에 올렸을 때 돈다.
+# 키 권한: luau-execution-session 쓰기, asset:read
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["tools/nature-check.luau", "tools/roblox-check.py", ".github/workflows/roblox-check.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run on a Roblox server
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          UNIVERSE_ID: ${{ secrets.ROBLOX_UNIVERSE_ID }}
+          PLACE_ID: ${{ secrets.ROBLOX_PLACE_ID }}
+        run: python3 tools/roblox-check.py
