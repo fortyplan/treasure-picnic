@@ -6,7 +6,7 @@ T.describe("쪽지 선물 목록", function()
 
 	T.it("특별 쪽지는 모자·망토, 황금 쪽지는 손에 드는 것, 나머지는 선물 없음", function()
 		for _, item in RewardConfig.poolFor("Special") do
-			T.ok(item.slot == "Head" or item.slot == "Back", item.id)
+			T.ok(item.slot == "Head" or item.slot == "Back" or item.slot == "Body", item.id)
 		end
 		for _, item in RewardConfig.poolFor("Golden") do
 			T.eq(item.slot, "Hand", item.id)
@@ -66,24 +66,27 @@ T.describe("쪽지 선물 목록", function()
 				return GameConfig.CHRISTMAS_UNTIL - 3600
 			end
 			local on = EventTheme.christmas()
-			local santa, rudolph, christmasPicks = has("SantaHat"), has("Rudolph"), 0
+			local santa, rudolph, christmasPicks = has("SantaHat") and has("SantaSuit"), has("Rudolph"), 0
 			for i = 1, 400 do
 				local item = RewardConfig.pick("Special", math.random)
-				if item and (item.id == "SantaHat" or item.id == "Rudolph") then
+				if item and (item.id == "SantaHat" or item.id == "Rudolph" or item.id == "SantaSuit") then
 					christmasPicks += 1
 				end
 			end
 			for _, item in RewardConfig.poolFor("Golden") do
-				T.ok(item.id ~= "SantaHat" and item.id ~= "Rudolph", "황금 쪽지에는 없음")
+				T.ok(
+					item.id ~= "SantaHat" and item.id ~= "Rudolph" and item.id ~= "SantaSuit",
+					"황금 쪽지에는 없음"
+				)
 			end
 			EventTheme.now = function()
 				return GameConfig.CHRISTMAS_UNTIL + 1
 			end
-			local afterSanta, afterRudolph = has("SantaHat"), has("Rudolph")
+			local afterSanta, afterRudolph = has("SantaHat") or has("SantaSuit"), has("Rudolph")
 			local afterPick = false
 			for i = 1, 200 do
 				local item = RewardConfig.pick("Special", math.random)
-				if item and (item.id == "SantaHat" or item.id == "Rudolph") then
+				if item and (item.id == "SantaHat" or item.id == "Rudolph" or item.id == "SantaSuit") then
 					afterPick = true
 				end
 			end
@@ -184,6 +187,50 @@ T.describe("쪽지 선물 입히기", function()
 			end
 		end
 		T.ok(left == 3 and right == 3, "뿔 양쪽에 하나씩")
+	end)
+	T.it("산타 옷은 모자·가방 대신, 부위마다 옷 조각이 붙고 벗으면 다 사라진다", function()
+		local model = character()
+		for _, name in
+			{
+				"LeftUpperArm",
+				"LeftLowerArm",
+				"RightUpperArm",
+				"RightLowerArm",
+				"LowerTorso",
+				"LeftUpperLeg",
+				"LeftFoot",
+			}
+		do
+			part(model, name, Vector3.new(0.9, 1, 0.9), CFrame.new(0, 2, 0))
+		end
+		local details = Instance.new("Model")
+		details.Name = "UniformDetails"
+		details.Parent = model
+		local bear = part(details, "BearFace", Vector3.new(0.1, 0.3, 0.3), CFrame.new(0, 3.6, -0.53))
+		local suit = RewardGear.addLook(model, "SantaSuit")
+		T.eq(bear.Transparency, 1, "원복 곰돌이 패치 숨김")
+		T.ok(suit ~= nil, "산타 옷")
+		T.eq(model:FindFirstChild("KinderHat"), nil, "노란 모자 벗음")
+		T.eq(model:FindFirstChild(PicnicGear.BAG_NAME), nil, "가방 벗음")
+		T.ok(suit:FindFirstChild("SantaSuitHat") ~= nil, "산타 모자도 씀")
+		for _, name in { "UpperTorso", "LeftUpperArm", "RightLowerArm", "RightHand", "LowerTorso", "LeftFoot" } do
+			local cloth = suit:FindFirstChild("Suit" .. name)
+			local weld = cloth and cloth:FindFirstChildOfClass("Weld")
+			T.ok(weld and weld.Part0 == model[name], name .. " 옷 조각이 그 부위에 붙음")
+			T.ok(cloth.Size.X > model[name].Size.X, name .. " 몸보다 조금 큼")
+		end
+		for _, d in suit:GetDescendants() do
+			if d:IsA("BasePart") then
+				T.ok(d:FindFirstChildOfClass("Weld") ~= nil, d.Name .. " 붙어 있음")
+				T.ok(d.CanCollide == false and d.Massless == true, d.Name .. " 꾸미기만")
+			end
+		end
+		local color = model.UpperTorso.Color
+		RewardGear.clear(model)
+		T.eq(model:FindFirstChild(RewardGear.LOOK_NAME), nil, "벗으면 옷 조각이 사라짐")
+		T.eq(model.UpperTorso.Color, color, "몸 색은 그대로")
+		T.eq(bear.Transparency, 0, "벗으면 곰돌이 패치 다시 보임")
+		T.ok(RewardGear.preview("SantaSuit") ~= nil, "쪽지 그림")
 	end)
 	T.it("망토 선물은 가방 대신, 노란 모자는 그대로, 여러 조각이 몸통에 붙는다", function()
 		for _, id in { "HeroCape", "RoyalCape" } do
