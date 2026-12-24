@@ -25,7 +25,6 @@ local SearchController = {}
 local C = UIKit.COLORS
 local SEARCH = GameConfig.SEARCH
 local SCAN_INTERVAL = 0.1
-local FLOOR_GAP = 7 -- 건물 안 가구는 높이가 이만큼 넘게 다르면 다른 층이라 돋보기를 띄우지 않는다
 local ICON_LIFT = Vector3.new(0, 1.5, 0) -- 소품 맨 위에서 이만큼 위에 돋보기
 local EMPTY_LINES = { "Search.Empty1", "Search.Empty2", "Search.Empty3", "Search.Empty4" }
 local EMPTY_SECONDS = 1.3
@@ -227,8 +226,9 @@ local function scan()
 			if flat > SEARCH.ICON_DISTANCE then
 				continue
 			end
-			if model:GetAttribute("Indoor") and math.abs(at.Y - here.Y) > FLOOR_GAP then
-				continue
+			local roomMin, roomMax = model:GetAttribute("RoomMin"), model:GetAttribute("RoomMax")
+			if roomMin and roomMax and not Reach.inRoom(here, roomMin, roomMax) then
+				continue -- 벽 바깥이나 다른 층
 			end
 			shown[id] = true
 			badges[id] = badges[id] or makeBadge(at)

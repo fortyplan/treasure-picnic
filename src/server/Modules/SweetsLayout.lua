@@ -51,6 +51,33 @@ SweetsLayout.WATER = {
 	WaterWaveSpeed = 5,
 }
 
+-- 집 안이 눈부시지 않게: 벽과 바닥이 밝은 색이라 시간대 기본값이면 하얗게 뜬다 (Ambient = 실내 밝기)
+SweetsLayout.LIGHTING = {
+	Day = {
+		lighting = {
+			Brightness = 2.3,
+			Ambient = Color3.fromRGB(70, 68, 72),
+			OutdoorAmbient = Color3.fromRGB(122, 120, 124),
+			EnvironmentDiffuseScale = 0.5,
+			EnvironmentSpecularScale = 0.3,
+			ExposureCompensation = -0.2,
+		},
+	},
+	Sunset = {
+		lighting = {
+			Brightness = 1.9,
+			Ambient = Color3.fromRGB(78, 66, 64),
+			EnvironmentDiffuseScale = 0.5,
+			EnvironmentSpecularScale = 0.3,
+			ExposureCompensation = -0.05,
+		},
+	},
+	Night = {
+		lighting = { EnvironmentSpecularScale = 0.3, ExposureCompensation = 0.15 },
+		colorCorrection = { Brightness = 0.02 },
+	},
+}
+
 local function v(x: number, z: number): Vector3
 	return Vector3.new(x, 0, z)
 end
@@ -437,15 +464,20 @@ local function inStructure(x: number, z: number, pad: number?): boolean
 end
 SweetsLayout.inStructure = inStructure
 
--- 과자집 안인지 (봇이 돌아다닐 곳을 고를 때 쓴다)
-function SweetsLayout.isIndoors(x: number, z: number): boolean
+-- 어느 과자집 안인지 (벽 바깥이면 nil)
+function SweetsLayout.houseAt(x: number, z: number): string?
 	for _, house in SweetsLayout.HOUSES do
 		local lx, lz = SweetsLayout.mapToHouse(house, x, z)
 		if math.abs(lx) < house.size.X / 2 and math.abs(lz) < house.size.Z / 2 then
-			return true
+			return house.id
 		end
 	end
-	return false
+	return nil
+end
+
+-- 과자집 안인지 (봇이 돌아다닐 곳과 집 안 쪽지를 고를 때 쓴다)
+function SweetsLayout.isIndoors(x: number, z: number): boolean
+	return SweetsLayout.houseAt(x, z) ~= nil
 end
 
 -- 크리스마스 장식을 두지 않을 곳 (집 안에 눈사람이 들어가지 않게)
@@ -651,7 +683,12 @@ SweetsLayout.FURNITURE_PER_FLOOR = 4
 function SweetsLayout.indoorProps(rng)
 	local list = {}
 	for _, house in SweetsLayout.HOUSES do
+		local ix, iz = SweetsLayout.houseInner(house)
+		local a, b = SweetsLayout.houseToMap(house, -ix, -iz), SweetsLayout.houseToMap(house, ix, iz)
 		for floor, y in SweetsLayout.FLOORS do
+			-- 이 층의 방: 이 안에 있는 사람에게만 돋보기가 뜬다 (바닥 바로 밑 ~ 다음 층 바닥 바로 밑)
+			local low = Vector3.new(math.min(a.X, b.X), y - 1, math.min(a.Z, b.Z))
+			local high = Vector3.new(math.max(a.X, b.X), y + 14, math.max(a.Z, b.Z))
 			local slots = furnitureSlots(house, floor)
 			for k = 1, SweetsLayout.FURNITURE_PER_FLOOR do
 				local slot = table.remove(slots, rng.int(1, #slots)) :: any
@@ -663,6 +700,7 @@ function SweetsLayout.indoorProps(rng)
 					scale = rng.range(0.85, 1.2),
 					zone = house.id,
 					floor = floor,
+					room = { min = low, max = high },
 				})
 			end
 		end

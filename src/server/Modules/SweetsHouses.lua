@@ -2,7 +2,7 @@
 --
 -- 집마다 뼈대(벽·창문·계단·2층 바닥·미끄럼틀)는 같은 함수로 만들고, 색·지붕·가구는 테마마다 다르다.
 --   Ginger 생강 과자집(헨젤과 그레텔), Choco 초콜릿집, CakeShop 케이크집, IceParlor 아이스크림집, Candy 사탕집, Jelly 젤리집
--- 휴대폰 카메라를 위해: 층 높이 15, 방 안에 칸막이 없음, 창문·난간은 반투명(카메라가 통과해서 본다).
+-- 휴대폰 카메라를 위해: 층 높이 15, 방 안에 칸막이 없음, 창문·난간만 반투명(카메라가 통과해서 본다), 벽은 모두 불투명.
 -- 자리와 크기는 SweetsLayout.HOUSES에 있다. 뒤져 볼 가구는 여기가 아니라 LayoutBuilder가 배치마다 놓는다.
 
 local CollectionService = game:GetService("CollectionService")
@@ -85,10 +85,13 @@ local function makeTools(zone: Instance, house)
 			CanCollide = solid == true,
 		})
 	end
+	-- 밤에만 켜진다 (태그 NightLight). 그림자가 없는 빛은 벽과 바닥을 뚫고 겹쳐서, 낮에도 켜면 방이 하얗게 뜬다
 	function T.light(part: BasePart, range: number, color: Color3)
 		local light = Instance.new("PointLight")
 		light.Range = range
-		light.Brightness = 0.9
+		light.Brightness = 0.5
+		light.Enabled = false
+		CollectionService:AddTag(light, "NightLight")
 		light.Color = color
 		light.Shadows = false
 		light.Parent = part
@@ -126,7 +129,7 @@ local function wall(T, style, frontal: boolean, offset: number, length: number, 
 		end
 	end
 	local function solid(from, to, bottom, top)
-		piece("Wall", from, to, bottom, top, style.wall, { Transparency = style.wallClear or 0 })
+		piece("Wall", from, to, bottom, top, style.wall, nil)
 	end
 	local cursor = -length / 2
 	for _, hole in holes do
@@ -192,7 +195,7 @@ local function buildShell(T, house, style)
 			end
 		end
 	end
-	T.box("Ceiling", Vector3.new(T.w, SLAB, T.d), 0, TOP + SLAB / 2, 0, style.ceiling or CREAM)
+	T.box("Ceiling", Vector3.new(T.w, SLAB, T.d), 0, TOP + SLAB / 2, 0, style.wall:Lerp(CHOCO, 0.3))
 
 	-- 벽
 	local top1, top2 = F2, TOP
@@ -345,11 +348,10 @@ local function buildTrim(T, house, style)
 	local board = T.box("Sign", Vector3.new(13, 3, 0.6), 0, 12, T.hz + 0.8, style.sign or WAFER, { CanCollide = false })
 	sign(board, "Sign." .. house.id, style.name)
 	T.deco("SignFrame", Vector3.new(13.8, 3.8, 0.4), 0, 12, T.hz + 0.6, style.trim)
-	-- 층마다 매단 사탕 등. 집 안은 어두워서 낮에도 켜 둔다
+	-- 층마다 매단 사탕 등
 	for floor, y in { F2 - 3, TOP - 2.5 } do
-		local lamp =
-			T.ball("CandyLamp", 2, if floor == 1 and house.loft then 6.5 else 0, y, 0, GLASS, trim({ Material = NEON }))
-		T.light(lamp, 36, style.glow or Color3.fromRGB(255, 232, 196))
+		local lamp = T.ball("CandyLamp", 2, if floor == 1 and house.loft then 6.5 else 0, y, 0, GLASS, trim({}))
+		T.light(lamp, 24, style.glow or Color3.fromRGB(255, 232, 196))
 	end
 end
 
@@ -912,13 +914,11 @@ local STYLES = {
 	Jelly = {
 		name = "Jelly House",
 		wall = Color3.fromRGB(120, 220, 110),
-		wallClear = 0.35,
 		trim = CANDY[5],
 		cream = CREAM,
 		accent = CANDY[6],
 		floor = Color3.fromRGB(122, 176, 220),
 		floor2 = Color3.fromRGB(214, 130, 170),
-		ceiling = CANDY[1],
 	},
 }
 

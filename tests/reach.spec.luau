@@ -5,6 +5,16 @@ local GameConfig = T.load("src/shared/GameConfig")
 local D, H = GameConfig.COLLECT_DISTANCE, GameConfig.COLLECT_MAX_HEIGHT_DIFF
 local note = { id = "A", position = Vector3.new(0, 0, 0) }
 
+T.describe("집 안 가구 (Reach.inRoom)", function()
+	T.it("방 안에서만, 벽 바깥과 다른 층에서는 아님", function()
+		local min, max = Vector3.new(-20, -0.6, -15), Vector3.new(20, 14.4, 15)
+		T.ok(Reach.inRoom(Vector3.new(19, 3.4, 14), min, max), "방 안")
+		T.ok(Reach.inRoom(Vector3.new(0, 10.6, 0), min, max), "방 안에서 점프")
+		T.ok(not Reach.inRoom(Vector3.new(22.4, 3, 0), min, max), "벽 바깥")
+		T.ok(not Reach.inRoom(Vector3.new(0, 18.4, 0), min, max), "위층")
+	end)
+end)
+
 T.describe("줍기 대상", function()
 	T.it("거리 안에서 가장 가까운 것을 고른다", function()
 		local other = { id = "B", position = Vector3.new(3, 0, 0) }
