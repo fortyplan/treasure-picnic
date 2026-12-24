@@ -11,6 +11,7 @@
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
+local Vector3 = require("@lune/roblox").Vector3
 
 local H = require("./harness")
 H.boot(process.args[1] or "build/sim.rbxlx")
@@ -87,7 +88,7 @@ for id in GameConfig.NATURE_MODELS do
 	local map = H.workspace.Maps[id]
 	local layouts = ServerStorage.MapData[id].Layouts
 	local list = meshes(map)
-	local solid, unlooked, farHeavy, tris = 0, 0, 0, 0
+	local solid, unlooked, farHeavy, tris, split = 0, 0, 0, 0, 0
 	for _, part in list do
 		tris += triangles[part.MeshId]
 		if part.CanCollide or part.CanQuery or part.CanTouch or not part.Anchored then
@@ -95,6 +96,19 @@ for id in GameConfig.NATURE_MODELS do
 		end
 		if not part:FindFirstChildOfClass("SurfaceAppearance") then
 			unlooked += 1
+		end
+		if part.Name == "Bark" then
+			-- 줄기와 잎이 원본에서처럼 이어지는지: 놓인 자리를 원본 좌표(반 바퀴 돌아간)로 되돌려 견준다
+			local leaves = part.Parent.Foliage
+			local b = NatureKit.MESHES[part.MeshId:sub(7)]
+			local l = NatureKit.MESHES[leaves.MeshId:sub(7)]
+			local bs, ls = part.Size / b.size, leaves.Size / l.size
+			local turn = Vector3.new(-1, 1, -1)
+			local root1 = part.CFrame * (-(b.center * turn) * bs)
+			local root2 = leaves.CFrame * (-(l.center * turn) * ls)
+			if (root1 - root2).Magnitude > 0.05 then
+				split += 1
+			end
 		end
 		local p = part.Parent.Parent.Name
 		if (p == "Forest" or p == "Trees" or p == "Palms") and part.Name == "Bark" then
@@ -118,6 +132,7 @@ for id in GameConfig.NATURE_MODELS do
 	print(("    %s: 모델 %d개, 삼각형 %d + 소품 %d"):format(id, #list, tris, layoutTris))
 	check(#list > 50, id .. " 새 모델이 들어감", #list)
 	check(solid == 0, id .. " 모델은 보이기만 함", solid)
+	check(split == 0, id .. " 줄기와 잎의 밑동이 같은 자리", split)
 	check(unlooked == 0, id .. " 모델마다 텍스처", unlooked)
 	check(
 		farHeavy == 0,

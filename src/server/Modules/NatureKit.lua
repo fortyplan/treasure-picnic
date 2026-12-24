@@ -18,7 +18,8 @@ NatureKit.KITS = { 137198123988218, 108336183902267 } -- kit.glb, palms.glb
 NatureKit.LOAD_TRIES = 3
 NatureKit.LOAD_TIMEOUT = 15 -- 초. 넘으면 예전 모양으로 시작한다
 
--- 원본 모델에서 잰 크기와 가운데 (원점 = 나무 밑동)
+-- 원본 모델에서 잰 크기와 가운데 (원점 = 나무 밑동).
+-- Roblox는 모델을 가져올 때 반 바퀴 돌려 놓아서, 놓을 때는 불러온 묶음에서 다시 잰 가운데(centers)를 쓴다
 local MESHES = {
 	Tree1_Bark = { size = Vector3.new(2.624, 6.727, 2.469), center = Vector3.new(-0.045, 3.120, 0.110) },
 	Tree1_Leaves = { size = Vector3.new(4.311, 4.675, 4.578), center = Vector3.new(-0.039, 4.684, 0.064) },
@@ -54,6 +55,7 @@ local WHITE = Color3.new(1, 1, 1)
 local BARK = Color3.fromRGB(105, 66, 45) -- 도형으로 남는 낮은 가지 색 (모델 줄기와 비슷하게)
 
 local templates: { [string]: MeshPart }? = nil
+local centers: { [string]: Vector3 } = {}
 local looks: Instance? = nil
 
 -- 묶음에 필요한 메시가 다 있고 방향이 맞는지(크기 비율로) 확인한다
@@ -103,7 +105,7 @@ function NatureKit.adopt(kits: { Instance }): boolean
 			return false
 		end
 	end
-	local ready = {}
+	local ready, measured = {}, {}
 	for name, source in found do
 		local part = source:Clone()
 		part:ClearAllChildren()
@@ -114,8 +116,10 @@ function NatureKit.adopt(kits: { Instance }): boolean
 		part.Material = Enum.Material.SmoothPlastic
 		part.Color = WHITE
 		ready[name] = part
+		measured[name] = source.CFrame.Position * (MESHES[name].size.Y / source.Size.Y)
 	end
 	templates = ready
+	centers = measured
 	looks = script.Parent.Parent:FindFirstChild("NatureLooks")
 	return true
 end
@@ -179,7 +183,7 @@ local function put(
 	local part = (templates :: any)[mesh]:Clone()
 	part.Name = name
 	part.Size = info.size * scale
-	part.CFrame = base * CFrame.new(info.center * scale)
+	part.CFrame = base * CFrame.new(centers[mesh] * scale)
 	local source = looks and looks:FindFirstChild(look)
 	if source then
 		local appearance = source:Clone() :: any
@@ -284,7 +288,15 @@ function NatureKit.coverRock(part: BasePart, pick: number)
 		size *= 1.12
 	end
 	local scale = size / info.size
-	put(part.Parent :: Instance, mesh, "RockMesh", part.CFrame * CFrame.new(-info.center * scale), scale, "Rock", WHITE)
+	put(
+		part.Parent :: Instance,
+		mesh,
+		"RockMesh",
+		part.CFrame * CFrame.new(-centers[mesh] * scale),
+		scale,
+		"Rock",
+		WHITE
+	)
 	part.Transparency = 1
 	part.CastShadow = false
 end

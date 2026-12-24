@@ -69,6 +69,39 @@ if report.adopted then
 	report.placed = placed
 	if not placed then
 		table.insert(report.notes, tostring(why))
+	else
+		-- 줄기의 밑동과 잎의 밑동이 얼마나 벌어졌는지 (스터드, 0이어야 맞다)
+		report.checked = {}
+		for name in NatureKit.MESHES do
+			local group = name:match("^(.+)_Leaves$")
+			if group then
+				local function root(mesh: string, part: BasePart): Vector3
+					local center = NatureKit.MESHES[mesh].center * Vector3.new(-1, 1, -1)
+					return part.CFrame * (-center * part.Size / NatureKit.MESHES[mesh].size)
+				end
+				report.checked[group] = "-"
+				for _ = 1, 60 do
+					local at = Vector3.new(math.random(-500, 500), 500, math.random(-500, 500))
+					local make = if group:find("Palm") then NatureKit.palm else NatureKit.tree
+					make(workspace, "Check", at, 1, group:find("Far") ~= nil)
+				end
+				for _, model in workspace:GetChildren() do
+					local bark = model.Name == "Check" and model:FindFirstChild("Bark")
+					if bark then
+						local leaves = model:FindFirstChild("Foliage")
+						if
+							math.abs(
+								bark.Size.Y / leaves.Size.Y
+									- NatureKit.MESHES[group .. "_Bark"].size.Y / NatureKit.MESHES[name].size.Y
+							) < 0.001
+						then
+							report.checked[group] = (root(group .. "_Bark", bark) - root(name, leaves)).Magnitude
+						end
+						model:Destroy()
+					end
+				end
+			end
+		end
 	end
 end
 return game:GetService("HttpService"):JSONEncode(report)

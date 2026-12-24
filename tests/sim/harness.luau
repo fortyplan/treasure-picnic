@@ -345,7 +345,16 @@ function AssetService:LoadAssetAsync(id)
 		part.Name = node.name
 		part.MeshId = "kit://" .. node.name
 		part.Size = Vector3.new(box.max[1] - box.min[1], box.max[2] - box.min[2], box.max[3] - box.min[3]) * 3.5
-		part.Parent = model
+		-- 실제 Roblox에서 확인한 모양(roblox-check): 메시마다 <이름>_Node 모델로 감싸고, Y축으로 반 바퀴 돌려 놓는다
+		part.CFrame = CFrame.new(
+			-(box.max[1] + box.min[1]) / 2 * 3.5,
+			(box.max[2] + box.min[2]) / 2 * 3.5,
+			-(box.max[3] + box.min[3]) / 2 * 3.5
+		)
+		local wrap = Instance.new("Model")
+		wrap.Name = node.name .. "_Node"
+		part.Parent = wrap
+		wrap.Parent = model
 	end
 	return model
 end
