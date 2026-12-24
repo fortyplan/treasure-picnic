@@ -1,7 +1,7 @@
 --[[
 	과자 나라 맵 점검 (Lune)
 	  lune run tests/sim/sweets.luau build/sim.rbxlx
-	맵을 코드로 만들어 보고 쪽지 자리와 봇이 서는 자리가 구조물 속에 묻히지 않는지, 과자 집 문이 열려 있는지,
+	맵을 코드로 만들어 보고 쪽지 자리와 봇이 서는 자리가 구조물 속에 묻히지 않는지, 과자집마다 문·계단·2층 바닥·미끄럼틀이 제대로 이어지는지,
 	땅 색이 크림색 쪽지와 충분히 다른지, 초콜릿 강 색이 이 맵에서만 적용되는지, NPC 모자를 확인한다.
 ]]
 
@@ -84,13 +84,11 @@ local function examine(point)
 	if part then
 		table.insert(buried, point.id .. " ↔ " .. part.Name)
 	end
-	-- 봇·사람이 서는 자리: 몸통 높이에서 0.8스터드 안에 벽이 없다 (집 안 식탁 밑은 옆에서 줍는다)
-	if point.spot ~= "HouseTable" then
-		local stand = (point.approach or point.position) + Vector3.new(0, 2.5, 0)
-		local wall = inSolid(stand, 0.8)
-		if wall then
-			table.insert(blocked, point.id .. " ↔ " .. wall.Name)
-		end
+	-- 봇·사람이 서는 자리: 몸통 높이에서 0.8스터드 안에 벽이 없다
+	local stand = (point.approach or point.position) + Vector3.new(0, 2.5, 0)
+	local wall = inSolid(stand, 0.8)
+	if wall then
+		table.insert(blocked, point.id .. " ↔ " .. wall.Name)
 	end
 end
 local fixed = SpawnPlan.fixedPoints(SweetsLayout)
@@ -105,23 +103,71 @@ end
 check(#buried == 0, "쪽지 자리가 구조물에 묻히지 않음", table.concat(buried, ", "))
 check(#blocked == 0, "서는 자리가 구조물에 막히지 않음", table.concat(blocked, ", "))
 
--- 과자 집: 앞문에서 뒷문까지, 그리고 문에서 집 안 쪽지까지 사람이 지나갈 수 있다
-local house = SweetsLayout.ZONES.House
-local wall
-for z = house.Z + 20, house.Z - 20, -0.5 do
-	for _, y in { 1.6, 3, 5 } do
-		wall = wall or inSolid(o + Vector3.new(house.X, y, z), 1.2)
+-- 과자집 6채: 앞문 → 계단 → 2층 → 뒷문 미끄럼틀. 사람 크기(폭 2.4, 키 5)로 지나가 본다
+local F1, F2 = SweetsLayout.FLOORS[1], SweetsLayout.FLOORS[2]
+local STAIR, SLIDE = SweetsLayout.STAIR, SweetsLayout.SLIDE
+check(#SweetsLayout.HOUSES == 6, "과자집 6채")
+check(F2 - F1 >= 14, "층이 높아서 위아래 층 쪽지를 못 줍고 카메라가 천장에 덜 걸린다")
+for _, house in SweetsLayout.HOUSES do
+	local ix = SweetsLayout.houseInner(house)
+	local hz = house.size.Z / 2
+	local function at(x, y, z)
+		local p = SweetsLayout.houseToMap(house, x, z)
+		return o + Vector3.new(p.X, y, p.Z)
 	end
-end
-check(wall == nil, "과자 집을 앞문에서 뒷문까지 지나갈 수 있음", wall and wall.Name)
-local indoor = 0
-for _, point in fixed do
-	local p = point.position - o - house
-	if math.abs(p.X) < SweetsLayout.HOUSE_SIZE.X / 2 and math.abs(p.Z) < SweetsLayout.HOUSE_SIZE.Z / 2 then
-		indoor += 1
+	-- a에서 b까지(발 높이) 걸어갈 때 몸이 걸리는 파트
+	local function walk(a, b)
+		for k = 0, 40 do
+			local foot = a:Lerp(b, k / 40)
+			for _, y in { 1.8, 3, 5 } do
+				local part = inSolid(foot + Vector3.new(0, y, 0), 1)
+				if part then
+					return part.Name
+				end
+			end
+		end
+		return nil
 	end
+	local sx = ix - STAIR.width / 2
+	local slideX = -ix + SLIDE.inset
+	local steps = {
+		{ "앞문", at(0, F1, hz + 4), at(0, F1, hz - 4) },
+		{ "계단 앞", at(0, F1, hz - 4), at(sx, F1, STAIR.bottom + 2) },
+		{ "계단", at(sx, F1, STAIR.bottom), at(sx, F2, STAIR.top) },
+		{ "2층 뒤쪽", at(sx, F2, STAIR.top - 2), at(ix - STAIR.width - 3, F2, STAIR.top - 1) },
+		{ "2층 뒷문", at(slideX, F2, -hz + 5), at(slideX, F2, -hz) },
+	}
+	local wall
+	for _, step in steps do
+		local hit = walk(step[2], step[3])
+		wall = wall or (hit and step[1] .. " ↔ " .. hit)
+	end
+	check(wall == nil, house.id .. " 앞문에서 2층 뒷문까지 지나갈 수 있음", wall)
+
+	-- 층마다 뒤져 볼 가구와 눈에 보이는 쪽지 자리, 그리고 그 밑에 진짜 바닥
+	local floating
+	for i = 1, SweetsLayout.LAYOUT_COUNT do
+		local found = { 0, 0 }
+		for _, point in SpawnPlan.layout(SweetsLayout, i).points do
+			if point.indoor and point.zone == house.id then
+				local floor = if point.approach.Y > F2 - 1 then 2 else 1
+				found[floor] += 1
+				for _, p in { point.approach, point.liftFrom } do
+					if not inSolid(p - Vector3.new(0, 0.3, 0), 0.05) or inSolid(p + Vector3.new(0, 1.2, 0), 0.3) then
+						floating = point.id
+					end
+				end
+				if (string.sub(point.spot, -2) == "2F") ~= (floor == 2) then
+					floating = point.id .. " 힌트의 층이 다름"
+				end
+			end
+		end
+		if found[1] < 4 or found[2] < 4 then
+			floating = ("배치 %d: 1층 %d, 2층 %d"):format(i, found[1], found[2])
+		end
+	end
+	check(floating == nil, house.id .. " 층마다 가구 4개가 바닥 위에 있음", floating)
 end
-check(indoor == 5, "집 안 쪽지 자리 5곳", indoor)
 
 -- 크림색 쪽지가 묻히지 않는 땅 색 (해변 모래와 같은 기준: 밝기 0.5 아래)
 local function luminance(c)

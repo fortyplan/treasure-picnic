@@ -27,7 +27,7 @@ ChristmasDecor.MAX_TREE_CAPS = 110 -- 나무 위 눈 (맵마다 최대 개수)
 ChristmasDecor.SNOW_AMOUNT = { PicnicPark = 0.42, SunnyBeach = 0.25, DreamLand = 0.35, SweetsLand = 0.3 }
 
 -- 큰 트리를 세울 구역 (맵 ID → 구역 이름)
-ChristmasDecor.TREE_ZONE = { PicnicPark = "Plaza", SunnyBeach = "Palms", DreamLand = "Carousel", SweetsLand = "House" }
+ChristmasDecor.TREE_ZONE = { PicnicPark = "Plaza", SunnyBeach = "Palms", DreamLand = "Carousel", SweetsLand = "Square" }
 
 -- 눈이 덮을 수 있는 땅 (길·벽돌·바위는 눈을 치운 것처럼 그대로)
 local SNOWABLE = {

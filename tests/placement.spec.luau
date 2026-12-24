@@ -19,13 +19,14 @@ local function candidatesFor(layoutIndex, def)
 	return list
 end
 
-local function options(avoid)
+local function options(avoid, def)
 	return {
 		counts = { Normal = 24, Golden = 5, Special = 1, Dud = 3 },
 		zoneCap = GameConfig.TREASURE_ZONE_CAP,
 		minDistances = GameConfig.TREASURE_MIN_DISTANCES,
 		avoidSpecialZone = avoid,
 		hiddenCount = GameConfig.SEARCH.HIDDEN_COUNT,
+		outdoorCap = def and def.OUTDOOR_NOTES,
 	}
 end
 
@@ -65,7 +66,10 @@ for _, def in MAPS do
 					if c.liftFrom then
 						-- 소품 위·속에 숨긴 쪽지: 손이 닿는 높이, 봇·사람이 설 자리는 마른 땅이고 줍기 거리 안
 						local base = c.liftFrom - o
-						local height = p.Y - def.groundHeight(base.X, base.Z)
+						-- 건물 안 가구는 층 바닥에서 잰다 (바닥이 정말 있는지는 tests/sim/sweets.luau가 본다)
+						local floor = if c.indoor then base.Y else def.groundHeight(base.X, base.Z)
+						local height = p.Y - floor
+						T.ok(not c.indoor or math.abs(c.approach.Y - c.liftFrom.Y) < 0.01, c.id .. " 다른 층에 섬")
 						T.ok(height > 0 and height < 6.5, ("%s 높이 %.2f"):format(c.id, height))
 						local a = c.approach - o
 						local flat = Vector3.new(a.X - p.X, 0, a.Z - p.Z).Magnitude
@@ -99,7 +103,11 @@ for _, def in MAPS do
 				local plan = SpawnPlan.layout(def, i)
 				for a = 1, #plan.props do
 					for b = a + 1, #plan.props do
-						local d = (plan.props[a].position - plan.props[b].position) * Vector3.new(1, 0, 1)
+						local d = plan.props[a].position - plan.props[b].position
+						if math.abs(d.Y) > 12 then
+							continue -- 위아래 층
+						end
+						d *= Vector3.new(1, 0, 1)
 						T.ok(d.Magnitude > 6, ("배치 %d 소품 %d·%d 겹침"):format(i, a, b))
 					end
 				end
@@ -187,7 +195,9 @@ T.describe("SpawnPlan 맵 구조", function()
 	end)
 	T.it("맵이 충분히 넓고 언덕과 물이 있다", function()
 		for _, def in MAPS do
-			T.ok(def.HALF_SIZE * 2 >= 400, def.ID .. " 크기")
+			-- 과자 나라는 집 안(2층 집 6채)이 넓어서 바깥은 조금 작다
+			local smallest = if def.HOUSES then 340 else 400
+			T.ok(def.HALF_SIZE * 2 >= smallest, def.ID .. " 크기")
 			local high, wet = -math.huge, 0
 			for x = -def.HALF_SIZE, def.HALF_SIZE, 8 do
 				for z = -def.HALF_SIZE, def.HALF_SIZE, 8 do
@@ -230,11 +240,12 @@ T.describe("TreasurePlacement", function()
 		for round = 1, 1000 do
 			local layout = (round % SpawnPlan.LAYOUT_COUNT) + 1
 			local def = MAPS[(round % #MAPS) + 1]
-			local result = TreasurePlacement.select(candidatesFor(layout, def), options(nil), rng)
+			local result = TreasurePlacement.select(candidatesFor(layout, def), options(nil, def), rng)
 			T.eq(#result, 33, "개수")
 			local byType, perZone, ids = {}, {}, {}
-			local hidden = 0
+			local hidden, outdoor = 0, 0
 			for _, a in result do
+				outdoor += if a.candidate.indoor then 0 else 1
 				byType[a.treasureType] = (byType[a.treasureType] or 0) + 1
 				perZone[a.candidate.zone] = (perZone[a.candidate.zone] or 0) + 1
 				hidden += if a.candidate.search then 1 else 0
@@ -242,6 +253,7 @@ T.describe("TreasurePlacement", function()
 				ids[a.candidate.id] = true
 			end
 			T.eq(hidden, GameConfig.SEARCH.HIDDEN_COUNT, "뒤져야 나오는 쪽지 수")
+			T.ok(outdoor <= (def.OUTDOOR_NOTES or 33), def.ID .. " 집 밖 쪽지 " .. outdoor)
 			T.eq(byType.Normal, 24)
 			T.eq(byType.Golden, 5)
 			T.eq(byType.Special, 1)
