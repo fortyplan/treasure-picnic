@@ -21,3 +21,6 @@ https://www.patreon.com/quaternius
 -------------------------------------------------------
 Join the Discord Server:
 https://discord.gg/vJqnRUYRfT
+
+------------------------------------------------------
+palms.glb, palm_leaves.png, palm_bark.png: Stylized Nature Pack by Quaternius, CC0 1.0

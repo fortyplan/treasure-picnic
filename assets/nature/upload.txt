@@ -1,6 +1,5 @@
 # 다음 업로드 때 Roblox에 올릴 파일 (바꾸면 upload-assets가 돈다)
-kit.glb
-leaves.png
-needles.png
-bark.png
-rock.png
+# 이미 올린 것: kit.glb leaves.png needles.png bark.png rock.png (번호는 NatureKit.lua, NatureLooks.model.json)
+palms.glb
+palm_leaves.png
+palm_bark.png
