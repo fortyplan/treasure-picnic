@@ -1,6 +1,6 @@
 # Treasure Picnic
 
-최종 게임 기획서 및 개발 명세서 v1.23
+최종 게임 기획서 및 개발 명세서 v1.24
 
 * 프로젝트명: Treasure Picnic
 * 한국어 이름: 소풍 보물찾기 (영어 이름은 Treasure Picnic 그대로)
@@ -9,7 +9,11 @@
 * 개발 형태: 1인 개발 + AI 코딩 보조
 * 대상: Roblox 캐주얼 게임 이용자
 * 개발 목표: 작고 완성도 높은 MVP 출시 후 이용자 반응에 따라 확장
-* 문서 버전: 1.23 (2026-12-24, v1.22 + 네 번째 맵 "과자 나라")
+* 문서 버전: 1.24 (2026-12-24, v1.23 + 물을 건너는 동안 느려짐)
+
+## v1.23 → v1.24 변경 요약
+
+* 다리로 가지 않고 물로 들어가면 건너는 동안 이동 속도가 절반이 된다 (7.2절). 모든 맵, 사람과 봇에게 똑같이 적용한다.
 
 ## v1.22 → v1.23 변경 요약
 
@@ -576,6 +580,7 @@ FinalEvent는 별도 상태가 아니라 Playing 안의 구간(`isFinalEvent` �
 
 * Roblox 기본 캐릭터 이동: 걷기, 달리기, 점프.
 * 스태미나 없음. 이동 속도와 점프 능력은 모두 동일. 능력치 강화와 이동 속도 상품 없음.
+* 물(강·시냇물·연못·호수·바다)에 들어가 있는 동안에는 이동 속도가 절반(`GameConfig.WATER.SPEED_RATIO`)이 된다. 물 위에서 점프하는 동안에도 느리고, 땅이나 다리로 나오면 바로 돌아온다. 다리·선착장 위는 느려지지 않는다. 사람과 봇에게 똑같이 서버가 적용한다 (v1.24).
 * 발소리: Roblox 기본 발소리 대신, 걸은 거리에 맞춰 한 발씩 둔탁한 소리를 낸다. 다른 사람 발소리는 가까이에서만 들린다 (v1.16).
 
 ### 7.3 참가자 충돌
@@ -774,6 +779,7 @@ ServerScriptService/
   ServerMain.server.lua
   Services/      RoundService, TreasureService, SearchService(뒤지기), SpawnService, ScoreService,
                  PlayerService, DataService, BotService, VisibilityService, MapService,
+                 WaterService(물에서 느려지기),
                  NpcService(꾸밈·힌트 NPC), RewardService(쪽지 선물), PodiumService(시상식), DevService(Studio 전용)
   Modules/       MapRegistry(맵 목록), MapBuilder·BeachBuilder·DreamBuilder(맵 구조물),
                  ParkDetails·BeachDetails·DetailKit(장식), TerrainBuilder·TerrainShape(Terrain 지형),

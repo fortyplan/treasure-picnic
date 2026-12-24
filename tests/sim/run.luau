@@ -817,7 +817,11 @@ check(botsInBeach, "봇도 해변 출발선에서 시작")
 local bots2 = #H.workspace.Bots:GetChildren()
 check(bots2 == 8, "봇 8명 (2명 + 8)", bots2)
 -- 같은 보물 위에 두 사람을 세우고 같은 프레임에 요청
-local target = TreasureService.getExposed()[1]
+-- 특별 쪽지는 고르지 않는다. Alice가 주우면 모자 선물이 새로 생겨 아래 "황금 쪽지만 새로 받았을 때" 확인이 어긋난다
+local target
+for _, t in TreasureService.getExposed() do
+	target = target or (if t.type ~= "Special" then t else nil)
+end
 for _, p in { alice, bob } do
 	rootOf(p).CFrame = CFrame.new(target.position + Vector3.new(0, 3, 0))
 end
@@ -836,7 +840,7 @@ check(claims == 1, "두 명이 동시에 주워도 한 명만 점수", claims)
 do
 	local note
 	for _, t in TreasureService.getAvailable() do
-		note = if t.hidden then t else note
+		note = if t.hidden and t.type ~= "Special" then t else note
 	end
 	for _, p in { alice, bob } do
 		rootOf(p).CFrame = CFrame.new(note.approach + Vector3.new(0, 3, 0))

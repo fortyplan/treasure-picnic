@@ -36,6 +36,9 @@ jobs:
       - name: Bot give-up check
         run: lune run tests/sim/bots.luau build/sim.rbxlx
 
+      - name: Water slowdown check
+        run: lune run tests/sim/water.luau build/sim.rbxlx
+
       - name: Lobby playground check
         run: lune run tests/sim/lobby.luau build/sim.rbxlx
 

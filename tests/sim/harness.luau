@@ -69,8 +69,9 @@ local startClock = os.clock()
 roblox.implementMethod("Workspace", "GetServerTimeNow", function()
 	return os.clock() - startClock + 1000
 end)
-roblox.implementMethod("Workspace", "Raycast", function()
-	return nil
+H.raycast = nil -- (origin, direction, params) → 맞은 결과. 테스트가 바꿔 끼운다 (nil이면 아무것도 안 맞음)
+roblox.implementMethod("Workspace", "Raycast", function(_, origin, direction, params)
+	return H.raycast and H.raycast(origin, direction, params)
 end)
 
 ---------------------------------------------------------------------------
