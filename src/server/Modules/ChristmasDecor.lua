@@ -400,7 +400,7 @@ local function snowPatch(parent: Instance, ground: Vector3, size: number, seed: 
 		disc(
 			m,
 			"Snow" .. i,
-			ground + Vector3.new(math.cos(a) * r, 0.06 + i * 0.01, math.sin(a) * r),
+			ground + Vector3.new(math.cos(a) * r, 0.025 + i * 0.01, math.sin(a) * r), -- 잔디(0)와 길 윗면(0.2) 사이
 			size * (1 - (i - 1) * 0.25),
 			0.12,
 			trim({

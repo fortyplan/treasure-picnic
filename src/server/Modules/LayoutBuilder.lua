@@ -19,7 +19,7 @@ local TerrainBuilder = require(script.Parent.TerrainBuilder)
 local LayoutBuilder = {}
 
 -- 숨길 자리·소품 모양을 바꾸면 올린다. 예전에 만든 배치가 있으면 새로 만든다
-LayoutBuilder.VERSION = 7
+LayoutBuilder.VERSION = 8
 
 local function folder(parent: Instance, name: string): Folder
 	local existing = parent:FindFirstChild(name)
@@ -195,8 +195,8 @@ function PROP_BUILDERS.Stump(model: Model, base: CFrame, s: number)
 	}, Enum.PartType.Cylinder)
 	-- 가운데가 썩어 파인 구멍 (속을 들여다보는 그루터기)
 	part(model, "Hollow", {
-		Size = Vector3.new(0.1, 1.3 * s, 1.3 * s),
-		CFrame = base * CFrame.new(0, 1.62 * s, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(0.3, 1.3 * s, 1.3 * s),
+		CFrame = base * CFrame.new(0, 1.6 * s - 0.05, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = Color3.fromRGB(55, 38, 25),
 		Material = Enum.Material.Wood,
 		CanCollide = false,
@@ -232,8 +232,8 @@ function PROP_BUILDERS.Crate(model: Model, base: CFrame, _s: number)
 	})
 	for i, x in { -1.2, 1.2 } do
 		part(model, "Band" .. i, {
-			Size = Vector3.new(0.3, 1.5, 2.32),
-			CFrame = base * CFrame.new(x, 0.8, 0),
+			Size = Vector3.new(0.3, 1.4, 2.44),
+			CFrame = base * CFrame.new(x, 0.75, 0),
 			Color = dark,
 			Material = Enum.Material.Wood,
 			CanCollide = false,
@@ -246,7 +246,7 @@ function PROP_BUILDERS.Crate(model: Model, base: CFrame, _s: number)
 		Material = Enum.Material.WoodPlanks,
 	})
 	local latch = part(model, "Latch", {
-		Size = Vector3.new(0.4, 0.5, 0.12),
+		Size = Vector3.new(0.4, 0.5, 0.2),
 		CFrame = base * CFrame.new(0, 1.6, -1.22),
 		Color = Color3.fromRGB(225, 185, 80),
 		Material = Enum.Material.Metal,
@@ -259,14 +259,14 @@ end
 function PROP_BUILDERS.Basket(model: Model, base: CFrame, _s: number)
 	local wicker = Color3.fromRGB(196, 146, 84)
 	part(model, "Body", {
-		Size = Vector3.new(2.4, 1.2, 1.7),
-		CFrame = base * CFrame.new(0, 0.7, 0),
+		Size = Vector3.new(2.4, 1.08, 1.7),
+		CFrame = base * CFrame.new(0, 0.64, 0),
 		Color = wicker,
 		Material = Enum.Material.WoodPlanks,
 	})
 	part(model, "Cloth", {
-		Size = Vector3.new(2.5, 0.35, 1.8),
-		CFrame = base * CFrame.new(0, 1.15, 0),
+		Size = Vector3.new(2.64, 0.35, 1.94),
+		CFrame = base * CFrame.new(0, 1.125, 0),
 		Color = Color3.fromRGB(225, 70, 70),
 		Material = Enum.Material.SmoothPlastic,
 		CanCollide = false,
@@ -386,7 +386,7 @@ function PROP_BUILDERS.Cooler(model: Model, base: CFrame, s: number)
 		Material = Enum.Material.SmoothPlastic,
 	})
 	part(model, "Stripe", {
-		Size = Vector3.new(2.86, 0.25, 1.86),
+		Size = Vector3.new(3.02, 0.25, 2.02),
 		CFrame = base * CFrame.new(0, 0.9, 0),
 		Color = white,
 		Material = Enum.Material.SmoothPlastic,
@@ -436,8 +436,8 @@ function PROP_BUILDERS.Planter(model: Model, base: CFrame, s: number)
 		Material = Enum.Material.WoodPlanks,
 	})
 	part(model, "Soil", {
-		Size = Vector3.new(2.3, 0.1, 2.3),
-		CFrame = base * CFrame.new(0, 1.42, 0),
+		Size = Vector3.new(2.3, 0.3, 2.3),
+		CFrame = base * CFrame.new(0, 1.36, 0),
 		Color = Color3.fromRGB(90, 65, 45),
 		Material = Enum.Material.Ground,
 		CanCollide = false,
@@ -487,7 +487,7 @@ function PROP_BUILDERS.Bin(model: Model, base: CFrame, s: number)
 		Material = Enum.Material.SmoothPlastic,
 	}, Enum.PartType.Cylinder)
 	part(model, "Band", {
-		Size = Vector3.new(0.4, 1.86, 1.86),
+		Size = Vector3.new(0.4, 2, 2),
 		CFrame = base * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = Color3.fromRGB(250, 250, 245),
 		Material = Enum.Material.SmoothPlastic,

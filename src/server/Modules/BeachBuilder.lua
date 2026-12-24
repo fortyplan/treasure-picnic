@@ -57,13 +57,13 @@ local function palm(parent: Instance, name: string, pos: Vector3, scale: number,
 	else
 		-- 마디 4개, 위로 갈수록 기울고 가늘어진다
 		local at = pos
-		for i = 1, 4 do
+		for i, w in { 1.5, 1.25, 1.02, 0.78 } do
 			local bend = (i - 1) * 0.11
 			local dir = (Vector3.new(0, 1, 0) + leanDir * bend).Unit
 			local length = 3 * scale
 			local nextAt = at + dir * length
 			block(model, "Trunk" .. i, {
-				Size = Vector3.new(1.5 - i * 0.12, 1.5 - i * 0.12, length + 0.3) * Vector3.new(scale, scale, 1),
+				Size = Vector3.new(w, w, length + 0.3) * Vector3.new(scale, scale, 1),
 				CFrame = CFrame.lookAt((at + nextAt) / 2, nextAt),
 				Color = if i % 2 == 0 then bark else bark:Lerp(Color3.fromRGB(120, 85, 55), 0.5),
 				Material = Enum.Material.Wood,
@@ -149,7 +149,7 @@ local function buildPier(geometry: Instance)
 	while z > north do
 		for _, side in { -1, 1 } do
 			local floor = BeachLayout.groundHeight(x + side * (width / 2 - 0.7), z)
-			local height = top - floor + 1
+			local height = top - 0.4 - floor + 1 -- 데크 속에서 끝난다
 			block(zone, "Leg", {
 				Size = Vector3.new(1.2, height, 1.2),
 				CFrame = CFrame.new(at(x + side * (width / 2 - 0.7), floor - 1 + height / 2, z)),
