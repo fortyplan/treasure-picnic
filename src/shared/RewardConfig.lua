@@ -8,7 +8,7 @@
 
 export type RewardItem = {
 	id: string,
-	slot: string, -- "Head"(유치원 모자 대신), "Back"(가방 대신), "Hand"(손에 듦)
+	slot: string, -- "Head"(유치원 모자 대신), "Back"(가방 대신), "Body"(옷 한 벌: 원복·모자·가방 대신), "Hand"(손에 듦)
 	weight: number?, -- 뽑힐 몫 (없으면 1)
 }
 
@@ -27,11 +27,12 @@ RewardConfig.LOOKS = {
 } :: { RewardItem }
 
 -- 크리스마스 에디션 동안만 특별 쪽지 선물에 더해진다 (기획서 4.9절, EventTheme.christmas()).
--- 몫 3씩이라 크리스마스 동안 특별 쪽지 선물의 절반이 산타 모자나 루돌프다.
+-- 몫 2씩이라 크리스마스 동안 특별 쪽지 선물의 절반이 산타 모자·루돌프·산타 옷이다.
 -- 끝나는 날(GameConfig.CHRISTMAS_UNTIL)이 지나거나 스위치를 끄면 새로 여는 서버부터 저절로 빠진다.
 RewardConfig.CHRISTMAS_LOOKS = {
-	{ id = "SantaHat", slot = "Head", weight = 3 }, -- 산타 모자
-	{ id = "Rudolph", slot = "Head", weight = 3 }, -- 루돌프 빨간 코와 뿔
+	{ id = "SantaHat", slot = "Head", weight = 2 }, -- 산타 모자
+	{ id = "Rudolph", slot = "Head", weight = 2 }, -- 루돌프 빨간 코와 뿔
+	{ id = "SantaSuit", slot = "Body", weight = 2 }, -- 산타 옷 한 벌 (모자 포함, 원복·모자·가방 대신)
 } :: { RewardItem }
 
 -- 황금 쪽지 선물: 오른손에 들고 다닌다

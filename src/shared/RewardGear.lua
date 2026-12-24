@@ -1,7 +1,7 @@
 -- RewardGear: 쪽지 선물 모양 만들기 (기획서 4.8절)
 --
 --   * 특별 쪽지 선물(머리·등): 왕관, 마술사 모자, 해적 모자, 꽃 화관 / 영웅 망토, 임금님 망토
---     크리스마스 에디션 동안은 산타 모자, 루돌프 코와 뿔도 (RewardConfig.CHRISTMAS_LOOKS)
+--     크리스마스 에디션 동안은 산타 모자, 루돌프 코와 뿔, 산타 옷도 (RewardConfig.CHRISTMAS_LOOKS)
 --     모자는 노란 유치원 모자 대신 쓰고, 망토는 가방 대신 맨다. 원복은 그대로.
 --   * 황금 쪽지 선물(손): 헬륨 풍선, 왕사탕, 솜사탕. 오른손에 든다.
 --     풍선은 줄에 매달려 머리 옆 위에서 둥둥 떠다닌다 (몸통 위 지점을 부드럽게 따라감)
@@ -332,6 +332,116 @@ function HATS.Rudolph(folder: Model, top: CFrame, h: number, cw: number, head: B
 	glow.Parent = nose
 end
 
+-- 산타 옷 한 벌 (크리스마스 선물): 산타 모자 + 빨간 윗옷·바지, 하얀 털 테두리, 검은 허리띠와 금 버클,
+-- 하얀 장갑, 검은 장화. 몸 색을 바꾸지 않고 몸 부위마다 조금 큰 옷 조각을 덧입혀 붙인다
+-- (벗을 때 조각만 지우면 원복으로 돌아온다). 가방은 벗는다 (윗옷이 끈을 덮으므로).
+local SUIT_PIECES = {
+	-- 몸 부위, 색, 덧입는 두께
+	{ "UpperTorso", SANTA_RED, 0.12 },
+	{ "LowerTorso", SANTA_RED, 0.12 },
+	{ "Torso", SANTA_RED, 0.12 }, -- R6
+	{ "LeftUpperArm", SANTA_RED, 0.1 },
+	{ "RightUpperArm", SANTA_RED, 0.1 },
+	{ "LeftLowerArm", SANTA_RED, 0.1 },
+	{ "RightLowerArm", SANTA_RED, 0.1 },
+	{ "Left Arm", SANTA_RED, 0.1 },
+	{ "Right Arm", SANTA_RED, 0.1 },
+	{ "LeftHand", FUR, 0.08 },
+	{ "RightHand", FUR, 0.08 },
+	{ "LeftUpperLeg", SANTA_RED, 0.1 },
+	{ "RightUpperLeg", SANTA_RED, 0.1 },
+	{ "Left Leg", SANTA_RED, 0.1 },
+	{ "Right Leg", SANTA_RED, 0.1 },
+	{ "LeftLowerLeg", BLACK, 0.1 },
+	{ "RightLowerLeg", BLACK, 0.1 },
+	{ "LeftFoot", BLACK, 0.1 },
+	{ "RightFoot", BLACK, 0.1 },
+}
+
+local SUIT_HIDDEN = "HiddenBySuit" -- 산타 옷 때문에 숨긴 원복 장식 (원래 투명도)
+
+local function weldTo(p: BasePart, to: BasePart)
+	local weld = Instance.new("Weld")
+	weld.Name = "GearWeld"
+	weld.Part0 = to
+	weld.Part1 = p
+	weld.C0 = to.CFrame:ToObjectSpace(p.CFrame)
+	weld.C1 = CFrame.new()
+	weld.Parent = p
+end
+
+local function addSantaSuit(folder: Model, model: Model): boolean
+	local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
+	if not (torso and torso:IsA("BasePart")) then
+		return false
+	end
+	for _, piece in SUIT_PIECES do
+		local limb = model:FindFirstChild(piece[1])
+		if limb and limb:IsA("BasePart") then
+			local t = piece[3]
+			local cloth =
+				part(folder, "Suit" .. piece[1], limb.Size + Vector3.new(t, t * 0.4, t), piece[2], limb.CFrame)
+			weldTo(cloth, limb)
+			-- 소매 끝 하얀 털
+			if string.find(piece[1], "LowerArm") or piece[1] == "Left Arm" or piece[1] == "Right Arm" then
+				local cuff = part(
+					folder,
+					"Cuff",
+					Vector3.new(limb.Size.X + t * 1.8, 0.18, limb.Size.Z + t * 1.8),
+					FUR,
+					limb.CFrame * CFrame.new(0, -limb.Size.Y / 2 + 0.1, 0)
+				)
+				cuff.Material = Enum.Material.Sand
+				weldTo(cuff, limb)
+			end
+		end
+	end
+	-- 윗옷: 앞섶 하얀 털 줄, 아래 단 하얀 털, 허리띠와 버클 (몸통에 붙인다)
+	local s = torso.Size
+	local front = -(s.Z + 0.12) / 2
+	local hips = model:FindFirstChild("LowerTorso")
+	local hemAt = if hips and hips:IsA("BasePart")
+		then hips.CFrame * CFrame.new(0, -hips.Size.Y / 2 + 0.06, 0)
+		else torso.CFrame * CFrame.new(0, -s.Y / 2 + 0.06, 0)
+	local stripe = part(
+		folder,
+		"FurStripe",
+		Vector3.new(s.X * 0.18, s.Y, 0.06),
+		FUR,
+		torso.CFrame * CFrame.new(0, 0, front - 0.02)
+	)
+	stripe.Material = Enum.Material.Sand
+	local hem = part(folder, "FurHem", Vector3.new(s.X + 0.26, 0.24, s.Z + 0.26), FUR, hemAt)
+	hem.Material = Enum.Material.Sand
+	local beltAt = torso.CFrame * CFrame.new(0, -s.Y / 2 + 0.18, 0)
+	part(folder, "Belt", Vector3.new(s.X + 0.18, 0.28, s.Z + 0.18), BLACK, beltAt)
+	shine(
+		part(folder, "Buckle", Vector3.new(0.42, 0.34, 0.06), GOLD, beltAt * CFrame.new(0, 0, -(s.Z + 0.18) / 2 - 0.03)),
+		0.3
+	)
+	part(
+		folder,
+		"BuckleHole",
+		Vector3.new(0.24, 0.18, 0.04),
+		BLACK,
+		beltAt * CFrame.new(0, 0, -(s.Z + 0.18) / 2 - 0.05)
+	)
+	local collar = part(
+		folder,
+		"FurCollar",
+		Vector3.new(s.X * 0.62, 0.2, s.Z + 0.2),
+		FUR,
+		torso.CFrame * CFrame.new(0, s.Y / 2 + 0.02, 0)
+	)
+	collar.Material = Enum.Material.Sand
+	for _, p in folder:GetChildren() do
+		if p:IsA("BasePart") and not p:FindFirstChildOfClass("Weld") then
+			weldTo(p, if p == hem and hips and hips:IsA("BasePart") then hips else torso)
+		end
+	end
+	return true
+end
+
 ---------------------------------------------------------------------------
 -- 등 선물 (망토): 어깨에서 무릎까지, 아래로 갈수록 넓어지고 살짝 뒤로 펄럭인 모양
 ---------------------------------------------------------------------------
@@ -651,6 +761,16 @@ function RewardGear.clear(model: Model)
 		end
 	end
 	model:SetAttribute(RewardGear.HOLD_ATTRIBUTE, nil)
+	local details = model:FindFirstChild("UniformDetails")
+	if details then
+		for _, d in details:GetDescendants() do
+			local was = d:GetAttribute(SUIT_HIDDEN)
+			if d:IsA("BasePart") and was ~= nil then
+				d.Transparency = was
+				d:SetAttribute(SUIT_HIDDEN, nil)
+			end
+		end
+	end
 	local root = model:FindFirstChild("HumanoidRootPart")
 	local target = root and root:FindFirstChild("BalloonTarget")
 	if target then
@@ -674,6 +794,39 @@ function RewardGear.addLook(model: Model, itemId: string, lift: number?): Model?
 		end
 		HATS[itemId](folder, top, h, cw, head)
 		PicnicGear.weldAll(folder, head)
+	elseif itemId == "SantaSuit" then
+		-- 모자 먼저 (노란 모자 대신), 그다음 옷 조각. 모자 조각은 머리에, 옷 조각은 각 부위에 붙는다
+		local top, h, cw, head = headFrame(model, lift or 0)
+		if not top or not head then
+			return nil
+		end
+		local hat = Instance.new("Model")
+		hat.Name = "SantaSuitHat"
+		HATS.SantaHat(hat, top, h, cw)
+		PicnicGear.weldAll(hat, head)
+		if not addSantaSuit(folder, model) then
+			hat:Destroy()
+			return nil
+		end
+		local kinder = model:FindFirstChild("KinderHat")
+		if kinder then
+			kinder:Destroy()
+		end
+		local bag = model:FindFirstChild(PicnicGear.BAG_NAME)
+		if bag and bag:IsA("Model") then
+			bag:Destroy()
+		end
+		hat.Parent = folder
+		-- 원복 카라·곰돌이 패치가 윗옷 밖으로 비치지 않게 잠시 숨긴다 (벗을 때 clear가 되돌린다)
+		local details = model:FindFirstChild("UniformDetails")
+		if details then
+			for _, d in details:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 1 then
+					d:SetAttribute(SUIT_HIDDEN, d.Transparency)
+					d.Transparency = 1
+				end
+			end
+		end
 	elseif CAPES[itemId] then
 		local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
 		if not (torso and torso:IsA("BasePart")) then
@@ -748,7 +901,24 @@ function RewardGear.preview(itemId: string): (Model?, boolean)
 		Vector3.new(0.6, 0.4, 0.6),
 		CFrame.new(0, -1.5, 0) * CFrame.Angles(math.rad(RewardGear.GRIP_TILT), 0, 0)
 	)
-	local folder = if HATS[itemId] or CAPES[itemId]
+	if itemId == "SantaSuit" then
+		-- 옷 한 벌은 팔다리까지 있는 몸에 입혀 보여 준다 (몸은 투명)
+		body("LowerTorso", Vector3.new(2, 0.4, 1), CFrame.new(0, -1, 0))
+		for _, side in { -1, 1 } do
+			local name = if side < 0 then "Left" else "Right"
+			body(name .. "UpperArm", Vector3.new(0.9, 1.1, 0.9), CFrame.new(side * 1.45, 0.25, 0))
+			body(name .. "LowerArm", Vector3.new(0.85, 0.8, 0.85), CFrame.new(side * 1.45, -0.7, 0))
+			body(name .. "UpperLeg", Vector3.new(0.95, 1.1, 0.95), CFrame.new(side * 0.5, -1.75, 0))
+			body(name .. "LowerLeg", Vector3.new(0.9, 0.9, 0.9), CFrame.new(side * 0.5, -2.75, 0))
+			body(name .. "Foot", Vector3.new(0.95, 0.3, 1.1), CFrame.new(side * 0.5, -3.35, -0.05))
+		end
+		local hand = dummy:FindFirstChild("RightHand") :: BasePart
+		hand.CFrame = CFrame.new(1.45, -1.3, 0)
+		body("LeftHand", Vector3.new(0.6, 0.4, 0.6), CFrame.new(-1.45, -1.3, 0))
+	end
+	local folder = if HATS[itemId]
+			or CAPES[itemId]
+			or itemId == "SantaSuit"
 		then RewardGear.addLook(dummy, itemId)
 		else RewardGear.addHeld(dummy, itemId, RewardGear.BALLOON_COLORS[1])
 	if not folder then
@@ -792,7 +962,7 @@ end
 
 -- 시상식 등에서 쓸 이름 목록 (테스트용)
 function RewardGear.knows(itemId: string): boolean
-	return HATS[itemId] ~= nil or CAPES[itemId] ~= nil or HELD[itemId] ~= nil
+	return HATS[itemId] ~= nil or CAPES[itemId] ~= nil or HELD[itemId] ~= nil or itemId == "SantaSuit"
 end
 
 return RewardGear
