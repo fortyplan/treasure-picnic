@@ -67,6 +67,18 @@ local function flatDistance(a: Vector3, b: Vector3): number
 	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
 end
 
+-- 층이 다른지 (과자집 2층처럼). 몸 중심은 바닥에서 3스터드 위라서 여유를 둔다
+local LEVEL_GAP = 9
+local function sameLevel(a: Vector3, b: Vector3): boolean
+	return math.abs(a.Y - b.Y) <= LEVEL_GAP
+end
+
+-- 걸어갈 거리 어림. 층이 다르면 계단까지 돌아가는 만큼 멀게 본다
+local STAIRS_DETOUR = 30
+local function walkDistance(a: Vector3, b: Vector3): number
+	return flatDistance(a, b) + (if sameLevel(a, b) then 0 else STAIRS_DETOUR)
+end
+
 local function makeRaycastParams(): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -104,7 +116,7 @@ local function pickSearchSpot(brain, position: Vector3)
 	local skill = brain.skill
 	local best, bestDist = nil, skill.SIGHT_RADIUS
 	for id, spot in TreasureService.getSearchSpots() do
-		local d = flatDistance(spot.position, position)
+		local d = walkDistance(spot.position, position) -- 다른 층 가구는 눈에 안 띈다
 		if d <= skill.SIGHT_RADIUS and brain.wantsSearch[id] == nil then
 			brain.wantsSearch[id] = math.random() < skill.SEARCH_CHANCE
 		end
@@ -135,11 +147,11 @@ end
 local function nearestUnvisited(brain, spots: { Vector3 }, from: Vector3): Vector3?
 	local best, bestDist = nil, math.huge
 	for _, s in spots do
-		local d = flatDistance(s, from)
+		local d = walkDistance(s, from)
 		if d < bestDist and d > BOT.VISITED_RADIUS then
 			local visited = false
 			for _, p in brain.trail do
-				if flatDistance(s, p) <= BOT.VISITED_RADIUS then
+				if walkDistance(s, p) <= BOT.VISITED_RADIUS then
 					visited = true
 					break
 				end
@@ -181,7 +193,7 @@ local function pickWanderGoal(brain, from: Vector3): Vector3
 	local best, bestDist = nil, math.huge
 	for _ = 1, 3 do
 		local s = spots[math.random(1, #spots)]
-		local d = flatDistance(s, from)
+		local d = walkDistance(s, from)
 		if d > 10 and d < bestDist then
 			best, bestDist = s, d
 		end
@@ -193,17 +205,21 @@ local function pickWanderGoal(brain, from: Vector3): Vector3
 	local edge = def.HALF_SIZE - 10
 	local lx = math.clamp(best.X - o.X + (math.random() - 0.5) * jitter, -edge, edge)
 	local lz = math.clamp(best.Z - o.Z + (math.random() - 0.5) * jitter, -edge, edge)
+	local ground = def.groundHeight(lx, lz)
 	if def.isWater and def.isWater(lx, lz) then
 		return best -- 흔든 자리가 물이면 후보 지점 그대로
 	end
-	return o + Vector3.new(lx, def.groundHeight(lx, lz), lz)
+	if best.Y - o.Y - ground > LEVEL_GAP or (def.isIndoors and def.isIndoors(best.X - o.X, best.Z - o.Z)) then
+		return best -- 집 안·2층은 벽이나 가구 속을 고르지 않게 후보 지점 그대로
+	end
+	return o + Vector3.new(lx, ground, lz)
 end
 
 local function followPath(brain, humanoid: Humanoid, root: BasePart)
 	local position = root.Position
 	if brain.waypoints and brain.waypointIndex <= #brain.waypoints then
 		local wp = brain.waypoints[brain.waypointIndex]
-		if flatDistance(wp.Position, position) < 3 then
+		if flatDistance(wp.Position, position) < 3 and sameLevel(wp.Position, position) then
 			brain.waypointIndex += 1
 			wp = brain.waypoints[brain.waypointIndex]
 		end
@@ -249,7 +265,7 @@ local function think(brain)
 
 	lookAround(brain, root, now)
 	local lastTrail = brain.trail[#brain.trail]
-	if not lastTrail or flatDistance(lastTrail, position) > BOT.VISITED_RADIUS / 2 then
+	if not lastTrail or walkDistance(lastTrail, position) > BOT.VISITED_RADIUS / 2 then
 		table.insert(brain.trail, position)
 	end
 
@@ -278,7 +294,7 @@ local function think(brain)
 		for id, readyAt in brain.discovered do
 			local t = TreasureService.get(id)
 			if t and t.status == "Available" and not brain.ignored[id] and now >= readyAt then
-				local d = flatDistance(t.position, position)
+				local d = walkDistance(t.position, position)
 				if d < bestDist then
 					best, bestDist = t, d
 				end
@@ -298,7 +314,11 @@ local function think(brain)
 			brain.wantsSearch[spot.id] = false
 			brain.spot, brain.goal, spot = nil, nil, nil
 		end
-		if spot and flatDistance(spot.position, position) <= GameConfig.SEARCH.DISTANCE - 1 then
+		if
+			spot
+			and flatDistance(spot.position, position) <= GameConfig.SEARCH.DISTANCE - 1
+			and sameLevel(spot.position, position)
+		then
 			brain.wantsSearch[spot.id] = false
 			brain.spot, brain.goal, brain.waypoints = nil, nil, nil
 			brain.searching = SearchService.begin(
@@ -328,7 +348,7 @@ local function think(brain)
 
 	-- 돌아다니기
 	if not brain.chasing and not brain.spot then
-		if not brain.goal or flatDistance(brain.goal, position) < 4 or now - brain.goalSince > BOT.GIVE_UP_SECONDS then
+		if not brain.goal or walkDistance(brain.goal, position) < 4 or now - brain.goalSince > BOT.GIVE_UP_SECONDS then
 			computePath(brain, position, pickWanderGoal(brain, position))
 		end
 	end
@@ -395,7 +415,8 @@ function BotService.spawnBots(count: number, level: number)
 				AgentHeight = 5,
 				AgentCanJump = true,
 				WaypointSpacing = 6,
-				Costs = { Water = math.huge }, -- 물(연못·시냇물·바다)은 돌아가거나 다리로 건넌다
+				-- 물(연못·시냇물·바다)은 돌아가거나 다리로 건넌다. 과자집 미끄럼틀 대신 계단으로 다닌다
+				Costs = { Water = math.huge, Slide = math.huge },
 			}),
 		}
 		active[participant.participantId] = brain

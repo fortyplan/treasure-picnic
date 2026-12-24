@@ -7,6 +7,7 @@ local maps = {
 	T.load("src/server/Modules/MapLayout"),
 	T.load("src/server/Modules/BeachLayout"),
 	T.load("src/server/Modules/DreamLayout"),
+	T.load("src/server/Modules/SweetsLayout"),
 }
 
 local function seq(values)
@@ -100,6 +101,11 @@ T.describe("NPC 배치", function()
 		end
 		for _, key in GameConfig.NPC.CHAT_LINES do
 			T.ok(Strings[key], key)
+		end
+		for role, lines in GameConfig.NPC.ROLE_LINES do
+			for _, key in lines do
+				T.ok(Strings[key], role .. " " .. key)
+			end
 		end
 		for _, key in GameConfig.NPC.SANTA_LINES do
 			T.ok(Strings[key], key)

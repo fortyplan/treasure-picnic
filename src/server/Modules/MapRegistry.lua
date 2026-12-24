@@ -9,6 +9,8 @@ local DreamBuilder = require(script.Parent.DreamBuilder)
 local DreamLayout = require(script.Parent.DreamLayout)
 local MapBuilder = require(script.Parent.MapBuilder)
 local MapLayout = require(script.Parent.MapLayout)
+local SweetsBuilder = require(script.Parent.SweetsBuilder)
+local SweetsLayout = require(script.Parent.SweetsLayout)
 
 local MapRegistry = {}
 
@@ -25,6 +27,7 @@ MapRegistry.MAPS = {
 	{ def = MapLayout, build = MapBuilder.buildPark },
 	{ def = BeachLayout, build = BeachBuilder.build },
 	{ def = DreamLayout, build = DreamBuilder.build },
+	{ def = SweetsLayout, build = SweetsBuilder.build },
 }
 
 function MapRegistry.ids(): { string }

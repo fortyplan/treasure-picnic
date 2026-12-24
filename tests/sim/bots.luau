@@ -108,6 +108,43 @@ claimed, toNote, others = runBot(7, 3)
 check(not claimed and refused == 0, "너무 높은 곳에서는 줍기를 되풀이하지 않는다", refused)
 check(toNote >= 1 and others >= 1, "막혀 있으면 포기하고 다른 곳으로 간다", toNote .. "/" .. others)
 
+-- 아래층 봇은 바로 위층 가구를 뒤지러 멈추지 않는다 (과자집 2층)
+print("▶ 봇과 다른 층")
+for _, skill in BOT.SKILLS do
+	skill.SEARCH_CHANCE = 1
+end
+local SearchService = H.require(Services.SearchService)
+local begin = SearchService.begin
+local function searchesFrom(height: number): (number, number)
+	RoundState.set("Preparing")
+	TreasureService.prepareRound()
+	for _, t in TreasureService.getAvailable() do
+		t.status = "Removed"
+	end
+	local id, spot = next(TreasureService.getSearchSpots())
+	BotService.spawnBots(1, 0)
+	H.workspace.Bots:GetChildren()[1].PrimaryPart.CFrame = CFrame.new(spot.approach + Vector3.new(0, height, 0))
+	local started, refusedSearch = 0, 0
+	SearchService.begin = function(participant, spotId, ...)
+		local ok, reason = begin(participant, spotId, ...)
+		if ok and spotId == id then
+			started += 1
+		elseif reason == "too_far" then
+			refusedSearch += 1
+		end
+		return ok, reason
+	end
+	RoundState.set("Playing")
+	task.wait(0.6)
+	SearchService.begin = begin
+	BotService.removeAll()
+	return started, refusedSearch
+end
+local started, refusedSearch = searchesFrom(3)
+check(started == 1, "같은 층 가구는 뒤진다", started)
+started, refusedSearch = searchesFrom(3 - 15)
+check(started == 0 and refusedSearch == 0, "다른 층 가구는 헛되이 뒤지지 않는다", refusedSearch)
+
 if failures > 0 then
 	print(("실패 %d개"):format(failures))
 	process.exit(1)

@@ -24,13 +24,23 @@ ChristmasDecor.SNOW_CLEARANCE = 5 -- 쪽지 자리(반지름 2.5) 둘레 이만�
 ChristmasDecor.MAX_TREE_CAPS = 110 -- 나무 위 눈 (맵마다 최대 개수)
 
 -- 맵마다 눈이 덮는 정도 (0~1, 클수록 많이). 해변은 모래라서 조금만
-ChristmasDecor.SNOW_AMOUNT = { PicnicPark = 0.42, SunnyBeach = 0.25, DreamLand = 0.35 }
+ChristmasDecor.SNOW_AMOUNT = { PicnicPark = 0.42, SunnyBeach = 0.25, DreamLand = 0.35, SweetsLand = 0.3 }
 
 -- 큰 트리를 세울 구역 (맵 ID → 구역 이름)
-ChristmasDecor.TREE_ZONE = { PicnicPark = "Plaza", SunnyBeach = "Palms", DreamLand = "Carousel" }
+ChristmasDecor.TREE_ZONE = { PicnicPark = "Plaza", SunnyBeach = "Palms", DreamLand = "Carousel", SweetsLand = "Square" }
 
 -- 눈이 덮을 수 있는 땅 (길·벽돌·바위는 눈을 치운 것처럼 그대로)
-local SNOWABLE = { Grass = true, LeafyGrass = true, Sand = true, Ground = true }
+local SNOWABLE = {
+	Grass = true,
+	LeafyGrass = true,
+	Sand = true,
+	Ground = true,
+	-- 과자 나라의 크림색 땅 (눈이 설탕 가루처럼 보인다)
+	Limestone = true,
+	Concrete = true,
+	Salt = true,
+	Basalt = true,
+}
 
 ChristmasDecor.SNOW_COLOR = Color3.fromRGB(236, 242, 250)
 
@@ -528,6 +538,9 @@ local function mapGroundCheck(def)
 			if math.abs(def.groundHeight(px, pz) - h) > 1.2 then
 				return false
 			end
+		end
+		if def.blocksDecor and def.blocksDecor(x, z, r) then
+			return false
 		end
 		if def.pathDistance and def.pathDistance(x, z) < r + 2.5 then
 			return false

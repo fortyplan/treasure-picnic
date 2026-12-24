@@ -12,6 +12,7 @@ export type Candidate = {
 	zone: string,
 	position: Vector3,
 	search: boolean?, -- 뒤져 봐야 나오는 자리 (4.10절)
+	indoor: boolean?, -- 건물 안 (과자집)
 }
 
 export type Assignment = {
@@ -41,14 +42,19 @@ local function tryPick(
 	total: number,
 	zoneCap: number,
 	minDistance: number,
-	hiddenCount: number?
+	hiddenCount: number?,
+	outdoorCap: number?
 ): { Candidate }?
 	local picked: { Candidate } = {}
 	local hiddenLeft = hiddenCount or total
 	local openLeft = if hiddenCount then total - hiddenCount else total
+	local outdoorLeft = outdoorCap or total
 	local perZone: { [string]: number } = {}
 	for _, c in candidates do
 		local left = if c.search then hiddenLeft else openLeft
+		if not c.indoor and outdoorLeft <= 0 then
+			continue
+		end
 		if left > 0 and (perZone[c.zone] or 0) < zoneCap then
 			local ok = true
 			for _, p in picked do
@@ -63,6 +69,9 @@ local function tryPick(
 					hiddenLeft -= 1
 				else
 					openLeft -= 1
+				end
+				if not c.indoor then
+					outdoorLeft -= 1
 				end
 				perZone[c.zone] = (perZone[c.zone] or 0) + 1
 				if #picked == total then
@@ -81,6 +90,7 @@ export type SelectOptions = {
 	attemptsPerDistance: number?,
 	avoidSpecialZone: string?,
 	hiddenCount: number?, -- 뒤지는 자리에 숨길 수. 없으면 자리를 구분하지 않는다
+	outdoorCap: number?, -- 건물 밖에 둘 최대 수 (집 안을 뒤지는 맵). 없으면 제한 없음
 }
 
 function TreasurePlacement.select(candidates: { Candidate }, options: SelectOptions, rng: Rng): { Assignment }
@@ -106,7 +116,8 @@ function TreasurePlacement.select(candidates: { Candidate }, options: SelectOpti
 	local attempts = options.attemptsPerDistance or 4
 	for _, minDistance in options.minDistances do
 		for _ = 1, attempts do
-			picked = tryPick(shuffled(candidates, rng), total, options.zoneCap, minDistance, hiddenCount)
+			picked =
+				tryPick(shuffled(candidates, rng), total, options.zoneCap, minDistance, hiddenCount, options.outdoorCap)
 			if picked then
 				break
 			end

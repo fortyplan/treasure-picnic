@@ -18,6 +18,7 @@ local MapRegistry = require(Modules.MapRegistry)
 local LayoutBuilder = require(Modules.LayoutBuilder)
 local ServerStorage = game:GetService("ServerStorage")
 local LightingPresets = require(Modules.LightingPresets)
+local TerrainBuilder = require(Modules.TerrainBuilder)
 
 local MapService = {}
 
@@ -253,6 +254,7 @@ function MapService.setMap(mapId: string): boolean
 			applyPreset(LightingPresets[currentTimeOfDay], currentTimeOfDay) -- 맵별 조명 보정 다시 적용
 		end
 	end
+	TerrainBuilder.applyWater(MapRegistry.get(mapId)) -- 과자 나라에서는 물이 초콜릿색
 	workspace:SetAttribute("CurrentMap", mapId)
 	print("[MapService] 이번 맵: " .. mapId)
 	return true

@@ -78,6 +78,7 @@ function TreasureService.prepareRound()
 		minDistances = GameConfig.TREASURE_MIN_DISTANCES,
 		avoidSpecialZone = lastSpecialZone,
 		hiddenCount = GameConfig.SEARCH.HIDDEN_COUNT,
+		outdoorCap = MapService.getMapDef().OUTDOOR_NOTES, -- 과자 나라는 대부분 집 안에 숨긴다
 	}, rng)
 	-- ID 순서로 종류를 짐작할 수 없게 섞는다 (꽝 쪽지가 ID로 드러나지 않게)
 	assignments = TreasurePlacement.shuffled(assignments, rng)
@@ -181,7 +182,7 @@ end
 function TreasureService.getCandidatePositions(): { Vector3 }
 	local list = {}
 	for _, c in candidates do
-		table.insert(list, c.position)
+		table.insert(list, c.approach or c.position) -- 소품 위 쪽지는 그 앞에 서는 자리
 	end
 	return list
 end
