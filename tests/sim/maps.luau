@@ -13,6 +13,7 @@ local serde = require("@lune/serde")
 local Vector3 = roblox.Vector3
 
 local H = require("./harness")
+local flickers = require("./flicker")
 H.verbose = process.env.SIM_VERBOSE == "1"
 H.boot(process.args[1] or "build/sim.rbxlx")
 
@@ -232,6 +233,18 @@ for _, id in MapRegistry.ids() do
 end
 check(farOk, "시상대가 맵과 겹치지 않음")
 check(PodiumBuilder.build() == stage, "다시 불러도 무대 하나")
+do
+	local parts = {}
+	for _, d in stage:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+		end
+	end
+	local found = flickers(parts, {}, function()
+		return true
+	end)
+	check(#found == 0, "시상대에 색이 다른 면이 겹쳐 깜빡이는 곳이 없음", table.concat(found, ", "))
+end
 local lightsOk = true
 for _, d in stage:GetDescendants() do
 	if d:IsA("Light") and (d.Enabled or d.Brightness > 1) then
