@@ -21,29 +21,40 @@ for _, id in NatureKit.KITS do
 				children = #d:GetChildren(),
 				texture = d.TextureID,
 			}
-			-- 축마다 가장 끝에 있는 꼭짓점: 원본 GLB와 견주면 뒤집히거나 돌아갔는지 알 수 있다
-			local read, mesh = pcall(function()
-				return AssetService:CreateEditableMeshAsync(d.MeshContent)
+			-- 위에서 격자로 광선을 쏘아 높이를 잰다. 원본 GLB와 견주면 뒤집히거나 돌아갔는지 알 수 있다
+			local made, probe = pcall(function()
+				return AssetService:CreateMeshPartAsync(d.MeshContent, {
+					CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition,
+				})
 			end)
-			if read and mesh then
-				local ends = {}
-				for _, vertex in mesh:GetVertices() do
-					local p = mesh:GetPosition(vertex)
-					for axis, v in { p.X, p.Y, p.Z } do
-						if not ends[axis] or v < ends[axis][1][axis] then
-							ends[axis] = ends[axis] or {}
-							ends[axis][1] = { p.X, p.Y, p.Z }
-						end
-						if not ends[axis][2] or v > ends[axis][2][axis] then
-							ends[axis][2] = { p.X, p.Y, p.Z }
-						end
+			if made then
+				info.rawSize = { probe.Size.X, probe.Size.Y, probe.Size.Z }
+				local s = probe.Size
+				probe.Size = s * (40 / math.max(s.X, s.Y, s.Z))
+				s = probe.Size
+				probe.Anchored = true
+				probe.CFrame = CFrame.new(0, 3000, 0)
+				probe.Parent = workspace
+				local params = RaycastParams.new()
+				params.FilterType = Enum.RaycastFilterType.Include
+				params.FilterDescendantsInstances = { probe }
+				local heights = {}
+				for i = 0, 10 do
+					for k = 0, 10 do
+						local x, z = ((i + 0.5) / 11 - 0.5) * s.X, ((k + 0.5) / 11 - 0.5) * s.Z
+						local hit =
+							workspace:Raycast(Vector3.new(x, 3000 + s.Y, z), Vector3.new(0, -2 * s.Y, 0), params)
+						-- 0 = 바닥, 1 = 꼭대기, -1 = 안 맞음
+						table.insert(
+							heights,
+							if hit then math.round((((hit.Position.Y - 3000) / s.Y) + 0.5) * 100) / 100 else -1
+						)
 					end
 				end
-				info.ends = ends
-				info.triangles = #mesh:GetFaces()
-				mesh:Destroy()
+				info.heights = heights
+				probe:Destroy()
 			else
-				info.readError = tostring(mesh)
+				info.readError = tostring(probe)
 			end
 			table.insert(report.meshes, info)
 		end
