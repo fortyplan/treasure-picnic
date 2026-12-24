@@ -45,6 +45,9 @@ jobs:
       - name: Dream Land map check
         run: lune run tests/sim/dreamland.luau build/sim.rbxlx
 
+      - name: Sweets Land map check
+        run: lune run tests/sim/sweets.luau build/sim.rbxlx
+
       - name: Christmas edition check
         run: lune run tests/sim/christmas.luau build/sim.rbxlx
 

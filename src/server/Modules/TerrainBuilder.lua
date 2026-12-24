@@ -45,20 +45,41 @@ local function material(name: string): Enum.Material
 	return m
 end
 
--- 지형 전체 모양 설정 (물 색, 풀 흔들림). 한 번만 해도 된다
-local function styleTerrain(terrain: Terrain)
+-- 기본 물. 맵 정의에 def.WATER가 있으면 그 맵을 하는 동안 그 값으로 바꾼다 (과자 나라의 초콜릿 강)
+TerrainBuilder.WATER = {
+	WaterColor = Color3.fromRGB(60, 140, 170),
+	WaterTransparency = 0.6,
+	WaterWaveSize = 0.08,
+	WaterWaveSpeed = 8,
+	WaterReflectance = 0.35,
+}
+
+-- 물 모양은 Terrain 전체에 하나뿐이라, 맵을 고를 때마다 그 맵의 물로 바꾼다 (MapService.setMap)
+function TerrainBuilder.applyWater(def)
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if not terrain then
+		return
+	end
+	for key, value in TerrainBuilder.WATER do
+		local override = def and def.WATER and def.WATER[key]
+		pcall(function()
+			(terrain :: any)[key] = if override ~= nil then override else value
+		end)
+	end
+end
+
+-- 지형 재질 색과 풀 흔들림. 재질 색은 모든 맵이 함께 쓴다 (def.TERRAIN_COLORS는 그 맵만 쓰는 재질)
+local function styleTerrain(terrain: Terrain, def)
 	pcall(function()
-		terrain.WaterColor = Color3.fromRGB(60, 140, 170)
-		terrain.WaterTransparency = 0.6
-		terrain.WaterWaveSize = 0.08
-		terrain.WaterWaveSpeed = 8
-		terrain.WaterReflectance = 0.35
 		terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(106, 168, 79))
 		terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(88, 145, 64))
 		terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(210, 182, 128)) -- 크림색 쪽지가 묻히지 않게 조금 진한 모래색
 		terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(150, 118, 82))
 		terrain:SetMaterialColor(Enum.Material.Pavement, Color3.fromRGB(196, 190, 178))
 		terrain:SetMaterialColor(Enum.Material.WoodPlanks, Color3.fromRGB(170, 125, 80))
+		for name, color in def.TERRAIN_COLORS or {} do
+			terrain:SetMaterialColor((Enum.Material :: any)[name], color)
+		end
 		for name, color in TerrainBuilder.theme and TerrainBuilder.theme.colors or {} do
 			terrain:SetMaterialColor((Enum.Material :: any)[name], color)
 		end
@@ -138,7 +159,7 @@ function TerrainBuilder.build(def): boolean
 	if not terrain or not def.TERRAIN then
 		return false
 	end
-	styleTerrain(terrain)
+	styleTerrain(terrain, def)
 	local t = def.TERRAIN
 	local ok, err = pcall(function()
 		local x0 = t.minX

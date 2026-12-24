@@ -152,6 +152,13 @@ GameConfig.NPC = {
 	HINT_LINES = { "Npc.Hint1", "Npc.Hint2", "Npc.Hint3" },
 	CHAT_LINES = { "Npc.Chat1", "Npc.Chat2", "Npc.Chat3", "Npc.Chat4" },
 	SANTA_LINES = { "Npc.Santa1", "Npc.Santa2" }, -- 크리스마스 에디션 산타 잡담
+	-- 역할마다 따로 하는 잡담 (과자 나라)
+	ROLE_LINES = {
+		Hansel = { "Npc.Hansel1", "Npc.Hansel2" },
+		Gretel = { "Npc.Gretel1" },
+		Witch = { "Npc.Witch1", "Npc.Witch2" },
+		Baker = { "Npc.Baker1" },
+	},
 }
 
 -- 크리스마스 에디션 (기획서 v1.12, 4.9절)

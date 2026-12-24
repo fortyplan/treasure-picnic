@@ -5,7 +5,7 @@ T.describe("배경 소리", function()
 	local AudioConfig = T.load("src/shared/AudioConfig")
 
 	T.it("대기실과 모든 맵에 낮·밤 배경 소리가 있다", function()
-		for _, place in { "Lobby", "PicnicPark", "SunnyBeach", "DreamLand" } do
+		for _, place in { "Lobby", "PicnicPark", "SunnyBeach", "DreamLand", "SweetsLand" } do
 			local layers = AmbienceConfig.PLACES[place]
 			T.ok(layers ~= nil, place)
 			for _, timeOfDay in { "Day", "Sunset", "Night" } do

@@ -7,7 +7,8 @@ local BeachLayout = T.load("src/server/Modules/BeachLayout")
 local TerrainShape = T.load("src/server/Modules/TerrainShape")
 local TerrainBuilder = T.load("src/server/Modules/TerrainBuilder")
 local DreamLayout = T.load("src/server/Modules/DreamLayout")
-local MAPS = { MapLayout, BeachLayout, DreamLayout }
+local SweetsLayout = T.load("src/server/Modules/SweetsLayout")
+local MAPS = { MapLayout, BeachLayout, DreamLayout, SweetsLayout }
 
 local function candidatesFor(layoutIndex, def)
 	def = def or MapLayout

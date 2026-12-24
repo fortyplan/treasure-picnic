@@ -491,6 +491,179 @@ function PROP_BUILDERS.Bin(model: Model, base: CFrame, s: number)
 	}, Enum.PartType.Cylinder)
 end
 
+-- 과자 나라 소품 (SweetsLayout.PROP_SPOTS)
+local SWEET_COLORS = {
+	Color3.fromRGB(255, 82, 120),
+	Color3.fromRGB(64, 200, 240),
+	Color3.fromRGB(120, 214, 80),
+	Color3.fromRGB(176, 106, 240),
+	Color3.fromRGB(255, 140, 50),
+}
+local SWEET_CREAM = Color3.fromRGB(255, 248, 238)
+
+local function sweet(
+	model: Model,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	shape: Enum.PartType?,
+	collide: boolean?
+): Part
+	return part(model, name, {
+		Size = size,
+		CFrame = cf,
+		Color = color,
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = collide == true,
+	}, shape)
+end
+
+local function sweetDisc(
+	model: Model,
+	name: string,
+	base: CFrame,
+	y: number,
+	diameter: number,
+	h: number,
+	color: Color3,
+	collide: boolean?
+): Part
+	local cf = base * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90))
+	return sweet(model, name, Vector3.new(h, diameter, diameter), cf, color, Enum.PartType.Cylinder, collide)
+end
+
+-- 작은 막대사탕: 막대에 묶은 리본에 쪽지를 꽂는다
+function PROP_BUILDERS.LollipopTree(model: Model, base: CFrame, s: number)
+	local color = SWEET_COLORS[1 + math.floor(s * 40) % #SWEET_COLORS]
+	sweetDisc(model, "Stick", base, 4, 0.8, 8.4, SWEET_CREAM, true)
+	for i, ring in { 1, 0.76, 0.52, 0.28 } do
+		local d = 6.4 * s * ring
+		local head = base * CFrame.new(0, 9.4, 0) * CFrame.Angles(0, math.rad(90), 0)
+		sweet(
+			model,
+			"Swirl" .. i,
+			Vector3.new(0.9 + i * 0.1, d, d),
+			head,
+			if i % 2 == 1 then color else SWEET_CREAM,
+			Enum.PartType.Cylinder
+		)
+	end
+	for _, side in { -1, 1 } do
+		sweet(
+			model,
+			"Bow",
+			Vector3.new(1.2, 0.8, 0.35),
+			base * CFrame.new(side * 0.8, 3.75, 0) * CFrame.Angles(0, 0, side * 0.35),
+			color
+		)
+	end
+end
+
+-- 앉을 수 있는 납작한 도넛
+function PROP_BUILDERS.DonutSeat(model: Model, base: CFrame, s: number)
+	local color = SWEET_COLORS[1 + math.floor(s * 40) % #SWEET_COLORS]
+	for i = 1, 10 do
+		local seg = base
+			* CFrame.Angles(0, math.rad(i * 36), 0)
+			* CFrame.new(1.55, 0.8, 0)
+			* CFrame.Angles(0, math.rad(90), 0)
+		sweet(
+			model,
+			"Dough",
+			Vector3.new(1.5, 1.4, 1.4),
+			seg,
+			Color3.fromRGB(226, 164, 92),
+			Enum.PartType.Cylinder,
+			true
+		)
+		sweet(model, "Icing", Vector3.new(1.5, 1.28, 1.28), seg * CFrame.new(0, 0.14, 0), color, Enum.PartType.Cylinder)
+	end
+end
+
+-- 솜사탕 덤불 (뒤지는 소품)
+function PROP_BUILDERS.CottonBush(model: Model, base: CFrame, s: number)
+	local colors = { Color3.fromRGB(255, 172, 208), Color3.fromRGB(164, 216, 255), Color3.fromRGB(214, 184, 255) }
+	local color = colors[1 + math.floor(s * 40) % #colors]
+	for i, o in
+		{ Vector3.new(0, 1.3, 0), Vector3.new(1.4, 0.9, 0.6), Vector3.new(-1.3, 0.9, -0.5), Vector3.new(0.1, 0.8, 1.4) }
+	do
+		local puff = if i % 2 == 0 then color:Lerp(SWEET_CREAM, 0.35) else color
+		sweet(
+			model,
+			"Puff" .. i,
+			Vector3.one * (if i == 1 then 3.2 else 2.6) * s,
+			base * CFrame.new(o * s),
+			puff,
+			Enum.PartType.Ball,
+			true
+		)
+	end
+end
+
+-- 젤리 바위 (뒤지는 소품)
+function PROP_BUILDERS.JellyRock(model: Model, base: CFrame, s: number)
+	local pick = math.floor(s * 40)
+	for i, o in
+		{
+			{ Vector3.new(0, 1, 0), Vector3.new(3.2, 2.4, 2.8) },
+			{ Vector3.new(1.7, 0.6, 0.9), Vector3.new(1.8, 1.5, 1.8) },
+			{ Vector3.new(-1.6, 0.6, 0.8), Vector3.new(1.7, 1.6, 1.7) },
+		}
+	do
+		local cf = base * CFrame.new(o[1] * s) * CFrame.Angles(0, i * 0.7, 0)
+		local jelly = sweet(model, "Jelly" .. i, o[2] * s, cf, SWEET_COLORS[1 + (pick + i) % #SWEET_COLORS], nil, true)
+		jelly.Transparency = 0.15
+	end
+end
+
+-- 쿠키 통 (여는 소품)
+function PROP_BUILDERS.CookieJar(model: Model, base: CFrame, s: number)
+	local color = SWEET_COLORS[1 + math.floor(s * 40) % #SWEET_COLORS]
+	sweetDisc(model, "Jar", base, 1.05, 2.8, 2.1, color, true)
+	sweetDisc(model, "Band", base, 1.05, 2.9, 0.7, SWEET_CREAM)
+	sweet(
+		model,
+		"Label",
+		Vector3.new(0.12, 1.3, 1.3),
+		base * CFrame.new(0, 1.05, -1.45) * CFrame.Angles(0, math.rad(90), 0),
+		Color3.fromRGB(196, 130, 70),
+		Enum.PartType.Cylinder
+	)
+	lidded(model, base * CFrame.new(0, 2.1, 1.35), {
+		sweetDisc(model, "Lid", base, 2.3, 3.1, 0.4, SWEET_CREAM, true),
+		sweet(
+			model,
+			"Knob",
+			Vector3.one * 0.8,
+			base * CFrame.new(0, 2.75, 0),
+			Color3.fromRGB(196, 130, 70),
+			Enum.PartType.Ball
+		),
+	}, base * CFrame.new(0, 2.1, 0), Vector2.new(1.8, 1.8))
+end
+
+-- 컵케이크: 크림 뚜껑이 열린다 (여는 소품)
+function PROP_BUILDERS.Cupcake(model: Model, base: CFrame, s: number)
+	local color = SWEET_COLORS[1 + math.floor(s * 40) % #SWEET_COLORS]
+	sweetDisc(model, "CupFoot", base, 0.4, 2.3, 0.8, Color3.fromRGB(150, 92, 56), true)
+	sweetDisc(model, "Cup", base, 1, 2.7, 0.8, Color3.fromRGB(176, 112, 68), true)
+	local soft = color:Lerp(SWEET_CREAM, 0.35)
+	lidded(model, base * CFrame.new(0, 1.4, 1.35), {
+		sweetDisc(model, "Cream1", base, 1.7, 3, 0.6, soft, true),
+		sweetDisc(model, "Cream2", base, 2.2, 2.2, 0.6, soft:Lerp(SWEET_CREAM, 0.4)),
+		sweetDisc(model, "Cream3", base, 2.65, 1.3, 0.5, soft),
+		sweet(
+			model,
+			"Cherry",
+			Vector3.one * 0.8,
+			base * CFrame.new(0, 3.15, 0),
+			Color3.fromRGB(232, 48, 66),
+			Enum.PartType.Ball
+		),
+	}, base * CFrame.new(0, 1.41, 0), Vector2.new(1.7, 1.7))
+end
+
 function LayoutBuilder.mapFolder(mapId: string): Folder
 	return folder(folder(ServerStorage, "MapData"), mapId)
 end
