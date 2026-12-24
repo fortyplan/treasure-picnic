@@ -19,7 +19,7 @@ local folder, block, ball, disc = H.folder, H.block, H.ball, H.disc
 local PodiumBuilder = {}
 
 -- 모양을 바꾸면 올린다. 예전 버전 무대는 지우고 새로 만든다.
-PodiumBuilder.VERSION = 2
+PodiumBuilder.VERSION = 3
 PodiumBuilder.CENTER = Vector3.new(0, 0, -700) -- 공원(±220), 해변(+1200), 놀이공원(-1200), 대기실(z 450)과 멀리
 PodiumBuilder.FLOOR_TOP = 1 -- 바닥 윗면 높이 (CENTER 기준)
 
@@ -100,12 +100,13 @@ end
 local function buildPedestals(stage: Model)
 	for rank, p in PodiumBuilder.PEDESTALS do
 		local top = PodiumBuilder.FLOOR_TOP + p.height
+		local bodyHeight = p.height - 0.2 -- 윗면이 흰 테두리 윗면과 겹쳐 깜빡이지 않게 조금 낮게
 		local pedestal = block(
 			stage,
 			"Pedestal" .. rank,
 			plain({
-				Size = Vector3.new(p.width, p.height, p.width),
-				CFrame = CFrame.new(P(p.x, PodiumBuilder.FLOOR_TOP + p.height / 2, 0)),
+				Size = Vector3.new(p.width, bodyHeight, p.width),
+				CFrame = CFrame.new(P(p.x, PodiumBuilder.FLOOR_TOP + bodyHeight / 2, 0)),
 				Color = p.color,
 			})
 		)
