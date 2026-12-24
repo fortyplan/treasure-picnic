@@ -21,7 +21,7 @@ BeachLayout.ORIGIN = Vector3.new(1200, 0, 0) -- 공원·대기실과 멀리 떨�
 BeachLayout.SEED = 577
 BeachLayout.LAYOUT_COUNT = 4
 BeachLayout.PROPS_PER_LAYOUT = 56
-BeachLayout.VERSION = 3
+BeachLayout.VERSION = 4
 
 -- 시간대별 조명 보정 (MapService가 LightingPresets 위에 덮어쓴다).
 -- 낮에는 넓은 모래사장이 빛을 받아 눈부시고 크림색 쪽지가 묻혀서 조금 어둡고 대비를 높게.

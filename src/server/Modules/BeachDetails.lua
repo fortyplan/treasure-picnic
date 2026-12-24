@@ -184,7 +184,7 @@ local function pier(parent: Instance, avoid, H)
 		post(
 			zone,
 			"Water",
-			bucketAt + Vector3.new(0, 1.05, 0),
+			bucketAt + Vector3.new(0, 1.22, 0),
 			1.05,
 			0.1,
 			trim({ Color = rgb(90, 170, 210), Material = Enum.Material.Glass, Transparency = 0.3 })
@@ -361,8 +361,8 @@ local function huts(parent: Instance, avoid)
 			zone,
 			"Window",
 			trim({
-				Size = Vector3.new(1.9, 1.9, 0.22),
-				CFrame = CFrame.new(p + Vector3.new(0, 4.5, -wallZ - 0.12)),
+				Size = Vector3.new(1.9, 1.9, 0.2),
+				CFrame = CFrame.new(p + Vector3.new(0, 4.5, -wallZ - 0.2)),
 				Color = rgb(150, 210, 240),
 				Material = Enum.Material.Glass,
 				Transparency = 0.2,
@@ -375,7 +375,7 @@ local function huts(parent: Instance, avoid)
 			"Porthole",
 			trim({
 				Size = Vector3.new(0.1, 1, 1),
-				CFrame = CFrame.new(p + Vector3.new(0, 3.8, wallZ + 0.22)) * CFrame.Angles(0, math.rad(90), 0),
+				CFrame = CFrame.new(p + Vector3.new(0, 3.8, wallZ + 0.26)) * CFrame.Angles(0, math.rad(90), 0),
 				Color = rgb(150, 210, 240),
 				Material = Enum.Material.Glass,
 			}),
@@ -396,7 +396,7 @@ local function huts(parent: Instance, avoid)
 			"Trim",
 			trim({
 				Size = Vector3.new(size.X - 2.6, 0.5, size.Z - 1.6),
-				CFrame = CFrame.new(p + Vector3.new(0, size.Y - 2.2, 0)),
+				CFrame = CFrame.new(p + Vector3.new(0, size.Y - 2.4, 0)),
 				Color = stripe[i],
 				Material = Enum.Material.Wood,
 			})
@@ -529,7 +529,7 @@ local function volleyball(parent: Instance, avoid, H)
 				m,
 				"NetTape",
 				trim({
-					Size = Vector3.new(9, 0.25, 0.12),
+					Size = Vector3.new(9, 0.25, 0.3),
 					CFrame = CFrame.new(c + Vector3.new(0, 5.6, 0)),
 					Color = rgb(255, 255, 255),
 				})
@@ -609,7 +609,7 @@ local function sunbathing(parent: Instance, avoid)
 			zone,
 			"TowelStripe",
 			trim({
-				Size = Vector3.new(2.62, 0.11, 0.6),
+				Size = Vector3.new(2.8, 0.3, 0.6),
 				CFrame = CFrame.new(towelAt + Vector3.new(0, 0.1, 0))
 					* CFrame.Angles(0, math.rad(i * 23), 0)
 					* CFrame.new(0, 0, 1.4),

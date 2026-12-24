@@ -23,7 +23,7 @@ local folder, make, block, ball, disc, sign = H.folder, H.make, H.block, H.ball,
 local LobbyBuilder = {}
 
 -- 대기실 모양을 바꾸면 올린다. 예전 버전으로 코드가 만든 대기실은 지우고 새로 만든다.
-LobbyBuilder.VERSION = 4
+LobbyBuilder.VERSION = 5
 
 type Props = { [string]: any }
 
@@ -255,7 +255,7 @@ local function buildTrampolines(lobby: Instance)
 			Material = Enum.Material.SmoothPlastic,
 		})
 		-- 매트가 패드보다 살짝 위에 있어서 밟는 곳은 매트다
-		local mat = disc(model, "Mat", P(x, 2.25, z), 9.6, 0.62, {
+		local mat = disc(model, "Mat", P(x, 2.31, z), 9.6, 0.6, {
 			Color = Color3.fromRGB(45, 45, 60),
 			Material = Enum.Material.Fabric,
 		})
@@ -277,7 +277,7 @@ local function buildPlayTower(lobby: Instance)
 	local tx, tz = 44, -42
 	local floorY = 10
 	local postColor = BRIGHT[3]
-	for k, c in { { -4.6, -4.6 }, { 4.6, -4.6 }, { -4.6, 4.6 }, { 4.6, 4.6 } } do
+	for k, c in { { -4.7, -4.7 }, { 4.7, -4.7 }, { -4.7, 4.7 }, { 4.7, 4.7 } } do
 		block(tower, "Post" .. k, {
 			Size = Vector3.new(0.8, 17, 0.8),
 			CFrame = CFrame.new(P(tx + c[1], 8.5, tz + c[2])),
@@ -389,7 +389,7 @@ local function buildSeesaws(lobby: Instance)
 		for k, dx in { -8, 8 } do
 			-- 서로 마주 보게 앉는다
 			local seatCf = CFrame.lookAt(P(x + dx, 3.25 + 0.5 + 0.35, z), P(x, 3.25 + 0.5 + 0.35, z))
-			seat(moving, "Seat" .. k, seatCf, Vector3.new(2, 0.5, 2), WHITE)
+			seat(moving, "Seat" .. k, seatCf, Vector3.new(1.7, 0.5, 1.8), WHITE)
 			local hx = dx - math.sign(dx) * 1.8
 			block(moving, "HandlePost" .. k, {
 				Size = Vector3.new(0.4, 1.8, 0.4),
@@ -436,7 +436,7 @@ local function buildHorses(lobby: Instance)
 		part("Body", Vector3.new(1.8, 1.5, 3.6), CFrame.new(0, 2.9, 0))
 		part("Neck", Vector3.new(1.1, 2.2, 1.1), CFrame.new(0, 4, 1.5) * CFrame.Angles(math.rad(25), 0, 0))
 		part("Head", Vector3.new(1.1, 1.1, 2), CFrame.new(0, 5, 2.3))
-		part("Nose", Vector3.new(1, 0.8, 0.6), CFrame.new(0, 4.8, 3.3), WHITE)
+		part("Nose", Vector3.new(0.85, 0.64, 0.6), CFrame.new(0, 4.9, 3.3), WHITE)
 		for k, dx in { -0.35, 0.35 } do
 			part("Ear" .. k, Vector3.new(0.3, 0.6, 0.3), CFrame.new(dx, 5.8, 1.8))
 			ball(moving, "Eye" .. k, {
@@ -456,7 +456,7 @@ local function buildHorses(lobby: Instance)
 			part("Leg" .. k, Vector3.new(0.5, 0.9, 0.5), CFrame.new(leg[1], 1.85, leg[2]))
 		end
 		block(moving, "Saddle", {
-			Size = Vector3.new(1.9, 0.2, 1.6),
+			Size = Vector3.new(2.1, 0.2, 1.6),
 			CFrame = CFrame.new(base) * CFrame.new(0, 3.7, -0.3),
 			Color = BRIGHT[1],
 		})
@@ -543,7 +543,7 @@ local function buildSandbox(lobby: Instance)
 	box.Name = "Sandbox"
 	local x, z, w, d = -6, 50, 20, 14
 	block(box, "Sand", {
-		Size = Vector3.new(w, 0.6, d),
+		Size = Vector3.new(w - 0.4, 0.6, d - 0.4),
 		CFrame = CFrame.new(P(x, 0.3, z)),
 		Color = Color3.fromRGB(240, 220, 160),
 		Material = Enum.Material.Sand,
@@ -684,7 +684,7 @@ function LobbyBuilder.build(): Folder
 			CastShadow = false,
 		})
 		-- 발판 위 작은 동그라미 표시
-		disc(lobby, "SpotMark" .. i, P(xz[1], 1.03, xz[2]), 2.6, 0.06, {
+		disc(lobby, "SpotMark" .. i, P(xz[1], 1.01, xz[2]), 2.6, 0.2, {
 			Color = BRIGHT[(i - 1) % #BRIGHT + 1],
 			Material = Enum.Material.SmoothPlastic,
 			CanCollide = false,

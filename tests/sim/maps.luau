@@ -233,18 +233,41 @@ for _, id in MapRegistry.ids() do
 end
 check(farOk, "시상대가 맵과 겹치지 않음")
 check(PodiumBuilder.build() == stage, "다시 불러도 무대 하나")
-do
-	local parts = {}
-	for _, d in stage:GetDescendants() do
-		if d:IsA("BasePart") then
-			table.insert(parts, d)
+
+-- 색이 다른 면이 겹쳐 깜빡이는 곳 (과자 나라는 sweets.luau). 성탄 장식이 켜져 있으면 장식까지 본다
+print("▶ 겹친 면")
+local function checkFlicker(name: string, root, layouts)
+	local parts, layoutOf = {}, {}
+	local function add(from, layoutName: string?)
+		for _, d in from:GetDescendants() do
+			-- 롤러코스터 칸(Gap)은 만들 때 한자리에 있다가 게임에서 떨어진다. 첫 칸만 본다
+			if d:IsA("BasePart") and (d.Parent:GetAttribute("Gap") or 0) == 0 then
+				table.insert(parts, d)
+				layoutOf[d] = layoutName
+			end
 		end
 	end
-	local found = flickers(parts, {}, function()
-		return true
+	add(root)
+	for _, layout in if layouts then layouts:GetChildren() else {} do
+		add(layout.Props, layout.Name)
+	end
+	local found = flickers(parts, layoutOf, function()
+		return true -- 밑면은 땅이나 다른 파트에 닿아 있어 보지 않는다
 	end)
-	check(#found == 0, "시상대에 색이 다른 면이 겹쳐 깜빡이는 곳이 없음", table.concat(found, ", "))
+	check(
+		#found == 0,
+		name .. ": 색이 다른 면이 겹쳐 깜빡이는 곳이 없음",
+		#found .. "곳 " .. table.concat(found, ", ", 1, math.min(8, #found))
+	)
 end
+checkFlicker("시상대", stage)
+checkFlicker("대기실", H.workspace.Lobby)
+for _, id in MapRegistry.ids() do
+	if id ~= "SweetsLand" then
+		checkFlicker(id, H.workspace.Maps[id], ServerStorage.MapData[id].Layouts)
+	end
+end
+
 local lightsOk = true
 for _, d in stage:GetDescendants() do
 	if d:IsA("Light") and (d.Enabled or d.Brightness > 1) then

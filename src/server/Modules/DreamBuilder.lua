@@ -155,7 +155,7 @@ local function buildEntrance(geometry: Instance)
 		})
 		for k = 1, 3 do
 			block(zone, ("Stripe%d_%d"):format(i, k), {
-				Size = Vector3.new(3.1, 0.8, 3.1),
+				Size = Vector3.new(3.3, 0.8, 3.3),
 				CFrame = CFrame.new(base + Vector3.new(0, 2 + k * 4, 0)),
 				Color = WHITE,
 				Material = Enum.Material.SmoothPlastic,
@@ -190,7 +190,7 @@ local function buildEntrance(geometry: Instance)
 		cone(zone, "BoothRoof" .. i, booth + Vector3.new(0, 6, 0), 4.4, 3, Color3.fromRGB(240, 90, 110))
 	end
 	local arch = block(zone, "Arch", {
-		Size = Vector3.new(25, 4, 1.4),
+		Size = Vector3.new(24.6, 4, 1.4),
 		CFrame = CFrame.new(ground(0, z) + Vector3.new(0, 15, 0)),
 		Color = Color3.fromRGB(255, 235, 170),
 		Material = Enum.Material.SmoothPlastic,
@@ -404,7 +404,7 @@ local function horse(parent: Instance, name: string, cf: CFrame, color: Color3, 
 		model,
 		"Mane",
 		deco({
-			Size = Vector3.new(0.3, 1.5, 0.5),
+			Size = Vector3.new(0.3, 1.8, 0.5),
 			CFrame = cf * CFrame.new(0, 1.1, -0.9) * CFrame.Angles(math.rad(-25), 0, 0),
 			Color = mane,
 			Material = Enum.Material.SmoothPlastic,
@@ -470,7 +470,7 @@ local function buildCarousel(geometry: Instance)
 		Color = Color3.fromRGB(240, 225, 200),
 		Material = Enum.Material.Marble,
 	})
-	disc(zone, "BaseTrim", c + Vector3.new(0, 1.0, 0), r * 2 + 0.4, 0.3, {
+	disc(zone, "BaseTrim", c + Vector3.new(0, 0.9, 0), r * 2 + 0.4, 0.3, {
 		Color = Color3.fromRGB(220, 70, 90),
 		Material = Enum.Material.SmoothPlastic,
 		CanCollide = false,
@@ -657,7 +657,7 @@ local function buildCastle(geometry: Instance)
 	cone(zone, "CenterRoof", c + Vector3.new(0, size.Y + 12, -2), 5.6, 10, roof)
 	block(zone, "CenterFlag", {
 		Size = Vector3.new(0.1, 1.4, 2.4),
-		CFrame = CFrame.new(c + Vector3.new(0, size.Y + 24, -0.8)),
+		CFrame = CFrame.new(c + Vector3.new(0, size.Y + 24, -0.7)),
 		Color = Color3.fromRGB(255, 120, 150),
 		Material = Enum.Material.Fabric,
 		CanCollide = false,
@@ -682,7 +682,7 @@ local function buildCastle(geometry: Instance)
 			h,
 			{ Color = wall, Material = Enum.Material.Plaster }
 		)
-		disc(zone, "TowerBand" .. i, p + Vector3.new(0, h - 0.6, 0), tr * 2 + 0.6, 1.2, {
+		disc(zone, "TowerBand" .. i, p + Vector3.new(0, h - 0.75, 0), tr * 2 + 0.6, 1.2, {
 			Color = Color3.fromRGB(255, 215, 120),
 			Material = Enum.Material.SmoothPlastic,
 		})
@@ -728,7 +728,7 @@ local function buildCastle(geometry: Instance)
 			Material = Enum.Material.SmoothPlastic,
 		})
 		-- 깃발 현수막
-		local banner = gate + Vector3.new(side * 11, 10, 0.2)
+		local banner = gate + Vector3.new(side * 11, 10.15, 0.2)
 		block(zone, "Banner" .. side, {
 			Size = Vector3.new(3, 6, 0.2),
 			CFrame = CFrame.new(banner),
@@ -1275,8 +1275,8 @@ local function buildTeacups(geometry: Instance)
 			Material = Enum.Material.Metal,
 		})
 		block(zone, "FencePost" .. k, {
-			Size = Vector3.new(0.35, 2.5, 0.35),
-			CFrame = CFrame.new(p + Vector3.new(0, 1.25, 0)),
+			Size = Vector3.new(0.5, 2.3, 0.5),
+			CFrame = CFrame.new(p + Vector3.new(0, 1.15, 0)),
 			Color = Color3.fromRGB(240, 120, 150),
 			Material = Enum.Material.Metal,
 		})
@@ -1332,7 +1332,7 @@ local function stallTopper(parent: Instance, i: number, top: Vector3)
 		for k = 1, 4 do
 			local a = math.rad(k * 90)
 			block(parent, "BucketStripe" .. k, {
-				Size = Vector3.new(0.6, 3.25, 0.2),
+				Size = Vector3.new(0.6, 3.5, 0.2),
 				CFrame = CFrame.lookAt(
 					top + Vector3.new(math.cos(a) * 1.55, 1.6, math.sin(a) * 1.55),
 					top + Vector3.new(math.cos(a) * 3, 1.6, math.sin(a) * 3)
@@ -1439,7 +1439,7 @@ local function buildFoodCourt(geometry: Instance)
 			{ Color = WHITE, Material = Enum.Material.SmoothPlastic }
 		)
 		block(zone, "TableLeg" .. i, {
-			Size = Vector3.new(0.3, 2.5, 0.3),
+			Size = Vector3.new(0.4, 2.5, 0.4),
 			CFrame = CFrame.new(p + Vector3.new(0, 1.25, 0)),
 			Color = Color3.fromRGB(180, 180, 185),
 			Material = Enum.Material.Metal,
@@ -1525,7 +1525,7 @@ local function swanBoat(parent: Instance, name: string, p: Vector3, yaw: number,
 		Material = Enum.Material.SmoothPlastic,
 	})
 	block(model, "Trim", {
-		Size = Vector3.new(4.1, 0.3, 6.1),
+		Size = Vector3.new(4.3, 0.5, 6.3),
 		CFrame = base * CFrame.new(0, 1.0, 0),
 		Color = color,
 		Material = Enum.Material.SmoothPlastic,
@@ -1591,10 +1591,10 @@ local function buildLake(geometry: Instance)
 	while x < d.toX do
 		for _, s in { -1, 1 } do
 			local floor = DreamLayout.groundHeight(x, d.z + s * (d.width / 2 - 0.4))
-			local h = d.deckTop - floor + 1
+			local h = d.deckTop - 0.3 - floor + 1 -- 데크 속에서 끝난다
 			block(zone, "Pile", {
 				Size = Vector3.new(0.7, h, 0.7),
-				CFrame = CFrame.new(at(x, floor - 1 + h / 2, d.z + s * (d.width / 2 - 0.4))),
+				CFrame = CFrame.new(at(x, floor - 1 + h / 2, d.z + s * (d.width / 2 - 0.5))),
 				Color = Color3.fromRGB(110, 80, 55),
 				Material = Enum.Material.Wood,
 			})
@@ -1618,8 +1618,8 @@ local function buildLake(geometry: Instance)
 	})
 	sign(board, "Hint.Zone.Lake", "Swan Boats")
 	block(zone, "BoardPost", {
-		Size = Vector3.new(0.4, 4, 0.4),
-		CFrame = CFrame.new(at(d.fromX - 1, 2, d.z - 4.2)),
+		Size = Vector3.new(0.4, 3.5, 0.4),
+		CFrame = CFrame.new(at(d.fromX - 1, 1.75, d.z - 4.2)),
 		Color = WOOD,
 		Material = Enum.Material.Wood,
 	})
@@ -1687,13 +1687,13 @@ local function buildMaze(geometry: Instance)
 		for _, s in { -1, 1 } do
 			block(zone, name .. "Post", {
 				Size = Vector3.new(0.5, h + 2, 0.5),
-				CFrame = CFrame.new(g + Vector3.new(0, (h + 2) / 2, s * 3)),
+				CFrame = CFrame.new(g + Vector3.new(0, (h + 2) / 2, s * 3.1)),
 				Color = WHITE,
 				Material = Enum.Material.Wood,
 			})
 		end
 		block(zone, name .. "Top", {
-			Size = Vector3.new(0.6, 0.6, 6.5),
+			Size = Vector3.new(0.6, 0.6, 6.7),
 			CFrame = CFrame.new(g + Vector3.new(0, h + 2, 0)),
 			Color = WHITE,
 			Material = Enum.Material.Wood,

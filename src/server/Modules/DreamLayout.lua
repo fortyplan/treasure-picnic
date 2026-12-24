@@ -22,7 +22,7 @@ DreamLayout.ORIGIN = Vector3.new(-1200, 0, 0) -- 공원(0)·해변(+1200)·대�
 DreamLayout.SEED = 911
 DreamLayout.LAYOUT_COUNT = 4
 DreamLayout.PROPS_PER_LAYOUT = 56
-DreamLayout.VERSION = 1
+DreamLayout.VERSION = 2
 
 DreamLayout.HALF_SIZE = 220 -- 440 x 440
 DreamLayout.START_LINE_Z = 190

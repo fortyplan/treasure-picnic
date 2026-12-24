@@ -23,7 +23,7 @@ MapLayout.ORIGIN = Vector3.zero -- 맵 중심의 월드 위치
 MapLayout.SEED = 101 -- 소품 배치 난수 씨앗
 MapLayout.LAYOUT_COUNT = 4
 MapLayout.PROPS_PER_LAYOUT = 56
-MapLayout.VERSION = 4 -- 지형을 바꾸면 올린다. 예전에 만든 맵이 있으면 새로 만든다
+MapLayout.VERSION = 5 -- 지형을 바꾸면 올린다. 예전에 만든 맵이 있으면 새로 만든다
 
 MapLayout.PARK_HALF_SIZE = 220 -- 공원은 440 x 440 (울타리 안)
 MapLayout.HALF_SIZE = MapLayout.PARK_HALF_SIZE

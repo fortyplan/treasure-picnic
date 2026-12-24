@@ -151,7 +151,7 @@ local function pond(parent: Instance, avoid)
 	for i = 1, 9 do
 		local p = MapLayout.pondPoint(0.35 + (i % 5) * 0.11, i * 41 + 19)
 		if math.abs(p.X - Z.Pond.X) > 7 then
-			local at = Vector3.new(p.X, water + 0.06, p.Z)
+			local at = Vector3.new(p.X, water + 0.18, p.Z)
 			K.make(
 				"Part",
 				zone,
@@ -354,8 +354,8 @@ local function hill(parent: Instance, avoid)
 		kite,
 		"Cross",
 		trim({
-			Size = Vector3.new(2.9, 2.9, 0.2),
-			CFrame = CFrame.lookAt(kiteAt, stake) * CFrame.Angles(0, 0, math.rad(45)) * CFrame.new(0, 0, -0.05),
+			Size = Vector3.new(2.9, 2.9, 0.4),
+			CFrame = CFrame.lookAt(kiteAt, stake) * CFrame.Angles(0, 0, math.rad(45)),
 			Color = rgb(255, 220, 60),
 			Material = Enum.Material.Fabric,
 		})
@@ -401,7 +401,7 @@ local function playground(parent: Instance, avoid, H)
 	if avoid:free(saw, 3) and MapLayout.pathDistance(saw.X, saw.Z) > 2.5 then
 		local m = model(zone, "Seesaw")
 		block(m, "Pivot", {
-			Size = Vector3.new(1.2, 1.6, 1.2),
+			Size = Vector3.new(0.9, 1.6, 1.2),
 			CFrame = CFrame.new(saw + Vector3.new(0, 0.8, 0)),
 			Color = rgb(70, 120, 200),
 			Material = Enum.Material.Metal,
@@ -690,7 +690,7 @@ local function flowers(parent: Instance, avoid)
 				"Seeds",
 				trim({
 					Size = Vector3.new(0.3, 1.3, 1.3),
-					CFrame = head * CFrame.new(0.1, 0, 0),
+					CFrame = head * CFrame.new(0.15, 0, 0),
 					Color = rgb(110, 70, 35),
 				})
 			)

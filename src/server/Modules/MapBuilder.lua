@@ -316,14 +316,14 @@ local function bench(parent: Instance, name: string, cf: CFrame)
 		})
 		block(model, "Arm" .. i, {
 			Size = Vector3.new(0.35, 0.3, 1.8),
-			CFrame = cf * CFrame.new(dx * 1.08, 3, 0.05),
+			CFrame = cf * CFrame.new(dx * 1.2, 3, 0.05),
 			Color = iron,
 			Material = Enum.Material.Metal,
 			CanCollide = false,
 		})
 		block(model, "ArmPost" .. i, {
 			Size = Vector3.new(0.3, 2.1, 0.3),
-			CFrame = cf * CFrame.new(dx * 1.08, 2.0, 0.9),
+			CFrame = cf * CFrame.new(dx * 1.2, 2.0, 0.9),
 			Color = iron,
 			Material = Enum.Material.Metal,
 			CanCollide = false,
@@ -538,7 +538,7 @@ local function buildPlaza(geometry: Instance)
 		Color = Color3.fromRGB(200, 195, 185),
 		Material = Enum.Material.Concrete,
 	})
-	disc(zone, "FountainWater", c + Vector3.new(0, 1.62, 0), r * 2 - 1.6, 0.1, {
+	disc(zone, "FountainWater", c + Vector3.new(0, 1.66, 0), r * 2 - 1.6, 0.1, {
 		Color = Color3.fromRGB(90, 170, 210),
 		Material = Enum.Material.Glass,
 		Transparency = 0.25,
