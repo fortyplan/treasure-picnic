@@ -1,6 +1,5 @@
 -- LobbyController: 대기실 놀이터 (기획서 3.5절)
 --   * 트램펄린: 태그 "Trampoline"이 붙은 매트를 밟으면 위로 튕겨 준다
---   * 미끄럼틀: 태그 "SlideRamp" 위에 서 있으면 아래쪽으로 쭉 밀어 준다
 --   * 시소·흔들말·그네·뺑뺑이: 태그 "PlayRide" 모델에 누가 앉아 있으면 움직인다
 --   * 놀이공원 맵의 대관람차·회전목마·커피잔·롤러코스터 기차: 속성 AlwaysOn이면 늘 움직인다 (탈 수는 없음)
 -- 캐릭터 물리는 각자의 클라이언트가 계산하므로 놀이기구도 클라이언트에서 움직인다.
@@ -10,13 +9,14 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local SlideController = require(script.Parent.SlideController)
+
 local LobbyController = {}
 
 local player = Players.LocalPlayer
 local BOUNCE_COOLDOWN = 0.4
 local lastBounce = 0
 
-local SLIDE_SPEED = 42
 local RIDE_DRAW_DISTANCE = 160 -- 이보다 멀리 있는 놀이기구는 움직이지 않는다 (휴대폰 배려)
 
 local function rootPart(): BasePart?
@@ -55,7 +55,7 @@ local function setupPad(pad: Instance)
 end
 
 ---------------------------------------------------------------------------
--- 미끄럼틀
+-- 자리에서 내리기
 
 -- 서버가 순간이동하며 자리에서 내려 줬는데 앉은 자세가 남아 있으면 일으켜 세운다
 -- (막 앉는 순간을 잘못 잡지 않게 0.3초 넘게 그 상태일 때만)
@@ -63,7 +63,7 @@ local strandedSince: number? = nil
 local function standUpIfUnseated()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or not humanoid.Sit or humanoid.SeatPart ~= nil then
+	if not humanoid or not humanoid.Sit or humanoid.SeatPart ~= nil or SlideController.isSliding() then
 		strandedSince = nil
 		return
 	end
@@ -74,31 +74,6 @@ local function standUpIfUnseated()
 		humanoid.Sit = false
 		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
 	end
-end
-
-local function slideStep()
-	local root = rootPart()
-	if not root then
-		return
-	end
-	local ramps = CollectionService:GetTagged("SlideRamp")
-	if #ramps == 0 then
-		return
-	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = ramps
-	local hit = workspace:Raycast(root.Position, Vector3.new(0, -6, 0), params)
-	if not hit or not hit.Instance then
-		return
-	end
-	local ramp = hit.Instance :: BasePart
-	local down = ramp.CFrame.LookVector -- 미끄럼틀은 LookVector가 아래쪽을 본다
-	local v = root.AssemblyLinearVelocity
-	if v.Y > 5 then
-		return -- 점프 중에는 건드리지 않는다
-	end
-	root.AssemblyLinearVelocity = down * SLIDE_SPEED
 end
 
 ---------------------------------------------------------------------------
@@ -336,7 +311,6 @@ function LobbyController.init()
 	local stepped = (RunService :: any).PreSimulation or RunService.Heartbeat
 	stepped:Connect(function(dt)
 		rideStep(dt)
-		slideStep()
 		standUpIfUnseated()
 	end)
 end
