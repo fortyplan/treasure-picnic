@@ -1,6 +1,7 @@
 -- RewardGear: 쪽지 선물 모양 만들기 (기획서 4.8절)
 --
 --   * 특별 쪽지 선물(머리·등): 왕관, 마술사 모자, 해적 모자, 꽃 화관 / 영웅 망토, 임금님 망토
+--     크리스마스 에디션 동안은 산타 모자, 루돌프 코와 뿔도 (RewardConfig.CHRISTMAS_LOOKS)
 --     모자는 노란 유치원 모자 대신 쓰고, 망토는 가방 대신 맨다. 원복은 그대로.
 --   * 황금 쪽지 선물(손): 헬륨 풍선, 왕사탕, 솜사탕. 오른손에 든다.
 --     풍선은 줄에 매달려 머리 옆 위에서 둥둥 떠다닌다 (몸통 위 지점을 부드럽게 따라감)
@@ -213,6 +214,122 @@ function HATS.FlowerCrown(folder: Model, top: CFrame, h: number, cw: number)
 			"Ball"
 		)
 	end
+end
+
+-- 크리스마스 선물 (RewardConfig.CHRISTMAS_LOOKS). 크리스마스가 지나 목록에서 빠지면 더는 안 나온다.
+-- 걷어낼 때는 이 두 함수와 Strings의 Reward.SantaHat·Reward.Rudolph를 지운다.
+local SANTA_RED = Color3.fromRGB(215, 30, 40)
+local FUR = Color3.fromRGB(252, 252, 252)
+
+-- 산타 모자: 하얀 털 띠 + 위로 갈수록 가늘어지며 뒤로 꺾여 늘어지는 빨간 고깔 + 끝에 하얀 방울
+function HATS.SantaHat(folder: Model, top: CFrame, h: number, cw: number)
+	local base = top * CFrame.new(0, -h * 0.16, 0)
+	local bandH = h * 0.24
+	local band = part(
+		folder,
+		"Fur",
+		Vector3.new(bandH, cw * 1.08, cw * 1.08),
+		FUR,
+		base * CFrame.new(0, bandH / 2, 0) * UPRIGHT,
+		"Cylinder"
+	)
+	band.Material = Enum.Material.Sand -- 보송보송한 털 느낌
+	-- 고깔: 길쭉한 공 모양 조각 12개를 겹쳐 이으며 조금씩 뒤로 젖힌다 (매끈하게 가늘어지며 굽는다)
+	local cf = base * CFrame.new(0, bandH * 0.8, 0)
+	local radius = cw * 0.5
+	local seg = h * 0.115
+	part(
+		folder,
+		"Cone0",
+		Vector3.new(seg, radius * 2, radius * 2),
+		SANTA_RED,
+		cf * CFrame.new(0, seg / 2, 0) * UPRIGHT,
+		"Cylinder"
+	)
+	cf = cf * CFrame.new(0, seg * 0.5, 0)
+	for i = 1, 12 do
+		cf = cf * CFrame.Angles(math.rad(0.5 + i * 1.4), 0, 0) -- 뒤로 (+Z 쪽으로) 꺾인다
+		local r = radius * (1 - (i - 1) * 0.07)
+		part(
+			folder,
+			"Cone" .. i,
+			Vector3.new(r * 2, seg * 3.2, r * 2),
+			SANTA_RED,
+			cf * CFrame.new(0, seg / 2, 0),
+			"Ellipsoid"
+		)
+		cf = cf * CFrame.new(0, seg, 0)
+	end
+	local ball = h * 0.3
+	local pom = part(folder, "Pompom", Vector3.new(ball, ball, ball), FUR, cf * CFrame.new(0, ball * 0.15, 0), "Ball")
+	pom.Material = Enum.Material.Sand
+end
+
+-- 루돌프: 머리 위 빨간 머리띠에 달린 뿔 두 개 + 얼굴 가운데 반짝이는 빨간 코
+local ANTLER = Color3.fromRGB(120, 74, 40)
+local HEADBAND = Color3.fromRGB(200, 30, 40)
+function HATS.Rudolph(folder: Model, top: CFrame, h: number, cw: number, head: BasePart)
+	local base = top * CFrame.new(0, h * 0.03, 0)
+	-- 머리띠: 귀에서 귀로 머리 위를 넘어가는 반원 (짧은 조각 9개)
+	local r = cw * 0.53
+	for i = 0, 8 do
+		local a = math.rad(-90 + i * 22.5)
+		part(
+			folder,
+			"Band",
+			Vector3.new(h * 0.14, h * 0.12, r * 0.46),
+			HEADBAND,
+			base
+				* CFrame.new(math.sin(a) * r, (math.cos(a) - 1) * r * 0.85, 0)
+				* CFrame.Angles(0, 0, -a)
+				* CFrame.Angles(0, math.rad(90), 0)
+		)
+	end
+	-- 뿔: 바깥 위로 뻗은 줄기 + 가지 두 개 + 끝이 둥글게
+	local thick = h * 0.12
+	for _, side in { -1, 1 } do
+		local root = base * CFrame.new(side * cw * 0.26, -h * 0.02, 0)
+		local stemLen = h * 0.7
+		local stem = root * CFrame.Angles(0, 0, math.rad(-side * 22))
+		part(folder, "Antler", Vector3.new(thick, stemLen, thick), ANTLER, stem * CFrame.new(0, stemLen / 2, 0))
+		part(
+			folder,
+			"AntlerTip",
+			Vector3.new(thick * 1.2, thick * 1.2, thick * 1.2),
+			ANTLER,
+			stem * CFrame.new(0, stemLen, 0),
+			"Ball"
+		)
+		for k, at in { 0.42, 0.75 } do
+			local len = h * (if k == 1 then 0.34 else 0.26)
+			local branch = stem * CFrame.new(0, stemLen * at, 0) * CFrame.Angles(0, 0, math.rad(side * 55))
+			part(
+				folder,
+				"AntlerBranch",
+				Vector3.new(thick * 0.85, len, thick * 0.85),
+				ANTLER,
+				branch * CFrame.new(0, len / 2, 0)
+			)
+			part(folder, "AntlerTip", Vector3.new(thick, thick, thick), ANTLER, branch * CFrame.new(0, len, 0), "Ball")
+		end
+	end
+	-- 빨간 코: 얼굴 앞, 눈보다 조금 아래
+	local w, hh = PicnicGear.headSize(head)
+	local n = hh * 0.3
+	local nose = part(
+		folder,
+		"Nose",
+		Vector3.new(n, n, n),
+		Color3.fromRGB(235, 20, 30),
+		head.CFrame * CFrame.new(0, -hh * 0.06, -w / 2 - n * 0.18),
+		"Ball"
+	)
+	nose.Material = Enum.Material.Neon -- 밤에도 빛난다
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 60, 60)
+	glow.Range = 4
+	glow.Brightness = 1.2
+	glow.Parent = nose
 end
 
 ---------------------------------------------------------------------------
@@ -555,7 +672,7 @@ function RewardGear.addLook(model: Model, itemId: string, lift: number?): Model?
 		if kinder then
 			kinder:Destroy() -- 노란 유치원 모자 대신 쓴다
 		end
-		HATS[itemId](folder, top, h, cw)
+		HATS[itemId](folder, top, h, cw, head)
 		PicnicGear.weldAll(folder, head)
 	elseif CAPES[itemId] then
 		local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")

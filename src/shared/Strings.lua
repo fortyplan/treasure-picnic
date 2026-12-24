@@ -99,6 +99,8 @@ local Strings: { [string]: { [string]: string } } = {
 	["Reward.TopHat"] = { ko = "마술사 모자", en = "Magician Hat" },
 	["Reward.PirateHat"] = { ko = "해적 모자", en = "Pirate Hat" },
 	["Reward.FlowerCrown"] = { ko = "꽃 화관", en = "Flower Crown" },
+	["Reward.SantaHat"] = { ko = "산타 모자", en = "Santa Hat" },
+	["Reward.Rudolph"] = { ko = "루돌프 코와 뿔", en = "Rudolph Nose & Antlers" },
 	["Reward.HeroCape"] = { ko = "영웅 망토", en = "Hero Cape" },
 	["Reward.RoyalCape"] = { ko = "임금님 망토", en = "Royal Cape" },
 	["Reward.Balloon"] = { ko = "헬륨 풍선", en = "Helium Balloon" },
