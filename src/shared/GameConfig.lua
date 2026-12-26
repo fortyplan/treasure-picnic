@@ -158,6 +158,9 @@ GameConfig.NPC = {
 		Gretel = { "Npc.Gretel1" },
 		Witch = { "Npc.Witch1", "Npc.Witch2" },
 		Baker = { "Npc.Baker1" },
+		-- 밀림 유적지
+		Explorer = { "Npc.Explorer1", "Npc.Explorer2" },
+		Archaeologist = { "Npc.Archaeologist1", "Npc.Archaeologist2" },
 	},
 }
 
@@ -173,6 +176,7 @@ GameConfig.NATURE_MODELS = {
 	PicnicPark = true,
 	SunnyBeach = true,
 	DreamLand = true,
+	JungleRuins = true,
 }
 
 -- 맵 (4.3절)

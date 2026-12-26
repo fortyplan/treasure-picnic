@@ -1,5 +1,6 @@
--- StoryLook: 과자 나라 NPC의 모자 (기획서 v1.23, 4.7절)
+-- StoryLook: 과자 나라와 밀림 유적지 NPC의 모자 (기획서 v1.23, v1.30, 4.7절)
 --   마녀: 보라 띠를 두른 검은 고깔모자 / 제빵사: 하얀 주방장 모자 / 헨젤: 초록 모자와 깃털 / 그레텔: 빨간 머릿수건
+--   탐험가: 둥근 탐험 모자 / 고고학자: 챙 넓은 갈색 모자
 -- 파트는 PicnicGear·SantaLook처럼 Weld(C0 직접 지정)로 머리에 붙인다. 부딪히지 않고 무게도 없다.
 
 local StoryLook = {}
@@ -88,6 +89,22 @@ function HATS.Gretel(disc, ball)
 	disc("ScarfTop", 0.1, 0.9, 0.14, red)
 	ball("KnotL", -0.05, 0.36, red, -0.18, 0.62)
 	ball("KnotR", -0.05, 0.36, red, 0.18, 0.62)
+end
+
+function HATS.Explorer(disc, ball)
+	local khaki = Color3.fromRGB(222, 200, 150)
+	disc("Brim", -0.08, 1.65, 0.08, khaki)
+	disc("Band", 0.03, 1.16, 0.16, Color3.fromRGB(120, 84, 50))
+	disc("Crown", 0.2, 1.1, 0.24, khaki)
+	ball("Dome", 0.26, 0.95, khaki, 0, 0)
+end
+
+function HATS.Archaeologist(disc)
+	local brown = Color3.fromRGB(122, 84, 52)
+	disc("Brim", -0.08, 1.85, 0.07, brown)
+	disc("Band", 0.03, 1.14, 0.14, Color3.fromRGB(60, 42, 30))
+	disc("Crown", 0.22, 1.08, 0.28, brown)
+	disc("Top", 0.4, 0.8, 0.12, brown)
 end
 
 -- 역할에 맞는 모자가 있으면 씌운다. 원래 쓰고 있던 장신구는 머리카락까지 뗀다 (모자를 뚫고 나오지 않게)

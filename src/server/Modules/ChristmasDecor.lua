@@ -24,10 +24,12 @@ ChristmasDecor.SNOW_CLEARANCE = 5 -- 쪽지 자리(반지름 2.5) 둘레 이만�
 ChristmasDecor.MAX_TREE_CAPS = 110 -- 나무 위 눈 (맵마다 최대 개수)
 
 -- 맵마다 눈이 덮는 정도 (0~1, 클수록 많이). 해변은 모래라서 조금만
-ChristmasDecor.SNOW_AMOUNT = { PicnicPark = 0.42, SunnyBeach = 0.25, DreamLand = 0.35, SweetsLand = 0.3 }
+ChristmasDecor.SNOW_AMOUNT =
+	{ PicnicPark = 0.42, SunnyBeach = 0.25, DreamLand = 0.35, SweetsLand = 0.3, JungleRuins = 0.2 }
 
 -- 큰 트리를 세울 구역 (맵 ID → 구역 이름)
-ChristmasDecor.TREE_ZONE = { PicnicPark = "Plaza", SunnyBeach = "Palms", DreamLand = "Carousel", SweetsLand = "Square" }
+ChristmasDecor.TREE_ZONE =
+	{ PicnicPark = "Plaza", SunnyBeach = "Palms", DreamLand = "Carousel", SweetsLand = "Square", JungleRuins = "Idols" }
 
 -- 눈이 덮을 수 있는 땅 (길·벽돌·바위는 눈을 치운 것처럼 그대로)
 local SNOWABLE = {

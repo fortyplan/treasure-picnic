@@ -61,6 +61,12 @@ AmbienceConfig.PLACES = {
 	SweetsLand = {
 		{ name = "TwinkleToes", id = "rbxassetid://9046598509", volume = 0.1 },
 	},
+	-- 밀림 유적지: 밀림 새소리, 밤에는 풀벌레. 폭포 소리는 폭포 자리에서만 들린다 (JungleBuilder)
+	JungleRuins = {
+		{ name = "JungleBirds", id = "rbxassetid://9112803829", volume = 0.8, time = "Day" },
+		{ name = "Leaves", id = "rbxassetid://9116258282", volume = 1.2 },
+		{ name = "Crickets", id = "rbxassetid://9112764891", volume = 0.6, time = "Night" },
+	},
 } :: { [string]: { Layer } }
 
 -- 지금 들려야 할 장소. 시상식·결과 화면에서는 배경 소리를 끈다 (박수와 환호성이 잘 들리게)
