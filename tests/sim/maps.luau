@@ -42,7 +42,7 @@ local PART_LIMIT = 9000
 -- 쪽지 둘레 이만큼(가로)은 꾸밈 파트가 덮지 않는다 (높이 8 위의 나뭇잎·지붕은 괜찮다)
 local NOTE_CLEARANCE = 1.5
 -- 꾸밈(Geometry/Details)이 꼭 들어 있어야 하는 맵
-local DETAILED = { PicnicPark = true, SunnyBeach = true }
+local DETAILED = { PicnicPark = true, SunnyBeach = true, JungleRuins = true }
 -- 봇이 서는 자리 둘레 이만큼은 부딪히는 꾸밈이 없다
 local APPROACH_CLEARANCE = 2
 
@@ -52,6 +52,13 @@ local function boxContains(part, point: any, pad: number, padY: number): boolean
 	return math.abs(localPoint.X) <= half.X + pad
 		and math.abs(localPoint.Y) <= half.Y + padY
 		and math.abs(localPoint.Z) <= half.Z + pad
+end
+
+-- 미리보기 그림용 땅 기울기 (TerrainBuilder와 같은 뜻: 가로 1스터드에 오르는 높이)
+local function slopeAt(def, x: number, z: number): number
+	local dx = def.groundHeight(x + 2, z) - def.groundHeight(x - 2, z)
+	local dz = def.groundHeight(x, z + 2) - def.groundHeight(x, z - 2)
+	return math.sqrt(dx * dx + dz * dz) / 4
 end
 
 local function markersOf(mapId: string)
@@ -211,7 +218,7 @@ for _, entry in MapRegistry.MAPS do
 			local z = -half
 			while z <= half do
 				local h = def.groundHeight(x, z)
-				table.insert(row, { math.floor(h * 100) / 100, def.terrainMaterial(x, z, h, 0) })
+				table.insert(row, { math.floor(h * 100) / 100, def.terrainMaterial(x, z, h, slopeAt(def, x, z)) })
 				z += step
 			end
 			table.insert(grid, row)

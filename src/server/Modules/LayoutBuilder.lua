@@ -759,6 +759,124 @@ function PROP_BUILDERS.Cushions(model: Model, base: CFrame, s: number)
 	end
 end
 
+-- 밀림 유적지 소품 (JungleLayout.PROP_SPOTS)
+local RUIN_STONE = Color3.fromRGB(172, 150, 112)
+local RUIN_DARK = Color3.fromRGB(120, 102, 76)
+local RUIN_MOSS = Color3.fromRGB(94, 148, 58)
+local RUIN_GOLD = Color3.fromRGB(236, 184, 66)
+local RUIN_CLAY = {
+	Color3.fromRGB(186, 108, 68),
+	Color3.fromRGB(206, 146, 92),
+	Color3.fromRGB(150, 92, 66),
+}
+local STANDING = CFrame.Angles(0, 0, math.rad(90))
+
+local function ruin(
+	model: Model,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	shape: Enum.PartType?,
+	collide: boolean?
+): Part
+	return part(model, name, {
+		Size = size,
+		CFrame = cf,
+		Color = color,
+		Material = material,
+		CanCollide = collide == true,
+	}, shape)
+end
+
+-- 금테 두른 보물상자: 둥근 뚜껑이 열린다 (앞면 -Z)
+function PROP_BUILDERS.RuinChest(model: Model, base: CFrame, s: number)
+	local wood = if math.floor(s * 40) % 2 == 0 then Color3.fromRGB(134, 84, 48) else Color3.fromRGB(112, 66, 44)
+	local W, M = Enum.Material.WoodPlanks, Enum.Material.Metal
+	ruin(model, "Body", Vector3.new(3.6, 1.6, 2.3), base * CFrame.new(0, 0.8, 0), wood, W, nil, true)
+	for _, x in { -1.35, 1.35 } do
+		ruin(model, "Band", Vector3.new(0.4, 1.4, 2.6), base * CFrame.new(x, 0.75, 0), RUIN_GOLD, M)
+	end
+	local barrel = Enum.PartType.Cylinder
+	local lid = {
+		ruin(model, "Lid", Vector3.new(3.9, 2.2, 2.2), base * CFrame.new(0, 1.75, 0), wood, W, barrel, true),
+		ruin(model, "LidRim", Vector3.new(4.1, 0.3, 2.66), base * CFrame.new(0, 1.78, 0), RUIN_GOLD, M),
+		ruin(model, "Lock", Vector3.new(0.7, 0.8, 0.3), base * CFrame.new(0, 1.65, -1.42), RUIN_GOLD, M),
+	}
+	for _, x in { -1.35, 1.35 } do
+		local at = base * CFrame.new(x, 1.75, 0)
+		table.insert(lid, ruin(model, "LidBand", Vector3.new(0.4, 2.42, 2.42), at, RUIN_GOLD, M, barrel))
+	end
+	lidded(model, base * CFrame.new(0, 1.6, 1.15), lid, base * CFrame.new(0, 1.58, 0), Vector2.new(2.1, 1.9))
+end
+
+-- 무늬 항아리: 나무 뚜껑이 열린다. 옆에 작은 항아리 하나
+function PROP_BUILDERS.RuinJar(model: Model, base: CFrame, s: number)
+	local pick = math.floor(s * 40)
+	local clay = RUIN_CLAY[1 + pick % #RUIN_CLAY]
+	local paint = RUIN_CLAY[1 + (pick + 1) % #RUIN_CLAY]:Lerp(Color3.fromRGB(250, 236, 205), 0.6)
+	local MAT = Enum.Material.Sand
+	local tube, round = Enum.PartType.Cylinder, Enum.PartType.Ball
+	local function ring(name: string, y: number, d: number, h: number, color: Color3, collide: boolean?): Part
+		return ruin(model, name, Vector3.new(h, d, d), base * CFrame.new(0, y, 0) * STANDING, color, MAT, tube, collide)
+	end
+	ring("Foot", 0.25, 1.7, 0.5, clay, true)
+	ruin(model, "Belly", Vector3.one * 2.9, base * CFrame.new(0, 1.6, 0), clay, MAT, round, true)
+	ring("Stripe1", 1.6, 2.98, 0.3, paint)
+	ring("Stripe2", 2.15, 2.8, 0.16, paint)
+	ring("Neck", 2.85, 1.5, 0.7, clay, true)
+	ring("Rim", 3.2, 1.9, 0.2, paint)
+	for _, side in { -1, 1 } do
+		ruin(
+			model,
+			"Handle",
+			Vector3.new(0.3, 1, 0.4),
+			base * CFrame.new(side * 1.25, 2.55, 0) * CFrame.Angles(0, 0, side * 0.55),
+			clay,
+			MAT
+		)
+	end
+	local small = base * CFrame.new(1.95, 0, 0.9)
+	ruin(model, "SmallBelly", Vector3.one * 1.5, small * CFrame.new(0, 0.7, 0), paint, MAT, round)
+	ruin(model, "SmallNeck", Vector3.new(0.5, 0.8, 0.8), small * CFrame.new(0, 1.5, 0) * STANDING, clay, MAT, tube)
+	local top = ring("Lid", 3.46, 1.65, 0.24, Color3.fromRGB(122, 86, 54))
+	local knob = ruin(model, "Knob", Vector3.one * 0.5, base * CFrame.new(0, 3.7, 0), RUIN_DARK, MAT, round)
+	lidded(
+		model,
+		base * CFrame.new(0, 3.34, 0.8),
+		{ top, knob },
+		base * CFrame.new(0, 3.32, 0),
+		Vector2.new(0.95, 0.95)
+	)
+end
+
+-- 이끼 낀 작은 석상 (둥근 눈으로 웃는 얼굴이 -Z를 본다)
+function PROP_BUILDERS.MiniIdol(model: Model, base: CFrame, s: number)
+	local stone = RUIN_STONE:Lerp(RUIN_DARK, (math.floor(s * 40) % 3) * 0.2)
+	local MAT = Enum.Material.Slate
+	local function piece(name: string, size: Vector3, at: Vector3, color: Color3, collide: boolean?)
+		return ruin(model, name, size, base * CFrame.new(at), color, MAT, nil, collide)
+	end
+	piece("Base", Vector3.new(2.9, 0.7, 2.5), Vector3.new(0, 0.35, 0), RUIN_DARK, true)
+	piece("Body", Vector3.new(1.9, 1.5, 1.5), Vector3.new(0, 1.45, 0), stone, true)
+	piece("Head", Vector3.new(2.5, 1.7, 2), Vector3.new(0, 3, 0), stone, true)
+	piece("Brow", Vector3.new(2.2, 0.35, 0.4), Vector3.new(0, 3.5, -1.05), RUIN_DARK)
+	piece("Nose", Vector3.new(0.45, 0.7, 0.45), Vector3.new(0, 3, -1.12), RUIN_DARK)
+	for _, side in { -1, 1 } do
+		piece("Arm", Vector3.new(0.5, 1.1, 1.1), Vector3.new(side * 1.1, 1.5, -0.4), RUIN_DARK)
+		piece("Ear", Vector3.new(0.4, 0.8, 0.8), Vector3.new(side * 1.4, 2.95, 0), RUIN_DARK)
+		piece("Smile", Vector3.new(0.35, 0.35, 0.3), Vector3.new(side * 0.6, 2.45, -1.02), RUIN_DARK)
+		local eye = piece("Eye", Vector3.new(0.45, 0.45, 0.24), Vector3.new(side * 0.62, 3.1, -1.02), RUIN_GOLD)
+		eye.Material = Enum.Material.Neon
+	end
+	piece("Mouth", Vector3.new(1.1, 0.22, 0.3), Vector3.new(0, 2.32, -1.04), RUIN_DARK)
+	local moss = piece("Moss", Vector3.new(2.7, 0.3, 2.2), Vector3.new(0, 3.95, 0), RUIN_MOSS)
+	moss.Material = Enum.Material.Grass
+	local drip = piece("MossDrip", Vector3.new(0.6, 0.9, 0.2), Vector3.new(0.95, 3.6, 1.06), RUIN_MOSS)
+	drip.Material = Enum.Material.Grass
+end
+
 function LayoutBuilder.mapFolder(mapId: string): Folder
 	return folder(folder(ServerStorage, "MapData"), mapId)
 end

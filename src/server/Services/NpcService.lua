@@ -57,6 +57,9 @@ local ROLE_LOOKS = {
 	Gretel = { body = "Man", shirt = Color3.fromRGB(240, 110, 130), pants = Color3.fromRGB(250, 235, 215), scale = 0.8 },
 	Witch = { body = "Man", shirt = Color3.fromRGB(110, 70, 150), pants = Color3.fromRGB(56, 42, 76) },
 	Baker = { body = "Man", shirt = Color3.fromRGB(250, 248, 242), pants = Color3.fromRGB(120, 78, 52) },
+	-- 밀림 유적지 (모자는 StoryLook)
+	Explorer = { body = "Man", shirt = Color3.fromRGB(214, 188, 136), pants = Color3.fromRGB(120, 96, 62) },
+	Archaeologist = { body = "Man", shirt = Color3.fromRGB(120, 150, 110), pants = Color3.fromRGB(96, 78, 58) },
 }
 
 -- 크리스마스 에디션 (기획서 v1.12, 4.9절): 선생님은 산타클로스 옷을 입고 "산타 할아버지"로 불린다

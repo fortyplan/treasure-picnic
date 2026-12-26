@@ -8,7 +8,8 @@ local TerrainShape = T.load("src/server/Modules/TerrainShape")
 local TerrainBuilder = T.load("src/server/Modules/TerrainBuilder")
 local DreamLayout = T.load("src/server/Modules/DreamLayout")
 local SweetsLayout = T.load("src/server/Modules/SweetsLayout")
-local MAPS = { MapLayout, BeachLayout, DreamLayout, SweetsLayout }
+local JungleLayout = T.load("src/server/Modules/JungleLayout")
+local MAPS = { MapLayout, BeachLayout, DreamLayout, SweetsLayout, JungleLayout }
 
 local function candidatesFor(layoutIndex, def)
 	def = def or MapLayout
@@ -61,7 +62,8 @@ for _, def in MAPS do
 				for _, c in candidatesFor(i, def) do
 					local p = c.position - o
 					T.ok(math.abs(p.X) < edge and math.abs(p.Z) < edge, c.id .. " 맵 밖")
-					T.ok(p.Y < 30, c.id .. " 높이 " .. p.Y)
+					-- 땅 높이 상한 + 손이 닿는 높이 (산이 중심인 맵은 상한이 높다)
+					T.ok(p.Y < (def.MAX_NOTE_GROUND or 23.5) + 6.5, c.id .. " 높이 " .. p.Y)
 					T.ok(not (p.Z > def.START_LINE_Z - 10 and math.abs(p.X) < 30), c.id .. " 출발선 근처")
 					if c.liftFrom then
 						-- 소품 위·속에 숨긴 쪽지: 손이 닿는 높이, 봇·사람이 설 자리는 마른 땅이고 줍기 거리 안

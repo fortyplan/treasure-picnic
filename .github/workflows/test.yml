@@ -54,6 +54,9 @@ jobs:
       - name: Sweets Land map check
         run: lune run tests/sim/sweets.luau build/sim.rbxlx
 
+      - name: Jungle Ruins map check
+        run: lune run tests/sim/jungle.luau build/sim.rbxlx
+
       - name: 3D nature models check
         run: lune run tests/sim/nature.luau build/sim.rbxlx
 

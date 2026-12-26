@@ -8,6 +8,7 @@ local maps = {
 	T.load("src/server/Modules/BeachLayout"),
 	T.load("src/server/Modules/DreamLayout"),
 	T.load("src/server/Modules/SweetsLayout"),
+	T.load("src/server/Modules/JungleLayout"),
 }
 
 local function seq(values)
