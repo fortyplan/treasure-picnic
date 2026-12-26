@@ -49,6 +49,7 @@ src/server/
     MapRegistry.lua      맵 목록 (라운드마다 여기서 무작위로 고름)
     MapLayout.lua        소풍 공원 좌표·구역·후보 지점·NPC 자리 (순수 데이터)
     BeachLayout.lua      햇살 해변 좌표·구역·후보 지점·NPC 자리 (순수 데이터)
+    JungleLayout.lua     밀림 유적지 좌표·산길 높이·실내 3곳·후보 지점·NPC 자리 (순수 데이터)
     NpcHints.lua         힌트 NPC 선정·힌트 쪽지 고르기·장소 말 만들기 (순수 로직)
     BotSkill.lua         라이벌·보통·느긋한 봇 나누기, 라이벌 세기 조절 (순수 로직)
     CharacterRig.lua     봇과 NPC가 함께 쓰는 사람 모델
@@ -58,6 +59,7 @@ src/server/
     MapBuilder.lua       공원 파트 생성 (다리, 동상, 정자, 숲 등), 맵 공용 도우미
     LobbyBuilder.lua     대기실 유치원 놀이터 (트램펄린, 미끄럼틀, 시소, 흔들말, 그네, 뺑뺑이)
     BeachBuilder.lua     해변 파트 생성 (부두, 망루, 오두막, 매점, 야자수 등)
+    JungleBuilder.lua    밀림 유적지 파트 생성 (대신전, 보물 창고, 폭포와 동굴, 수로, 석상, 등불 등)
     DetailKit.lua        맵 꾸밈 공용 도구 (잔디 포기, 들꽃, 쓰레기통, 파라솔, 표지판, 깃발 줄), 쪽지 자리 피하기
     NatureKit.lua        나무·덤불·바위·야자수 3D 모델 (4.12절, 맵별 스위치 GameConfig.NATURE_MODELS, 텍스처는 NatureLooks.model.json)
     ParkDetails.lua      공원 꾸밈 (분수 물줄기, 시소·흔들말, 도시락, 해바라기, 돔 텐트, 연, 잔디·들꽃 등) → Geometry/Details
